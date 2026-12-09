@@ -1,5 +1,10 @@
 # LANCTL
 
+La presentación pública de [LANCTL en Victor.dev](https://cctrgy.github.io/lanctl/)
+se prepara en [`.web/`](.web/README.md). `main` es desarrollo; la entrega
+estable publicada tiene su propia rama inmutable `stable/0.3.3` y Release
+`v0.3.3`. Cambiar `.web/` no publica automáticamente la web.
+
 Interfaces de los seis launchers: [CLI y TUI](docs/LAUNCHER-INTERFACES.md).
 
 Interfaz de escritorio de LANIP: [GUI de LANIP](docs/LANIP-GUI.md).
@@ -17,7 +22,7 @@ La [LANCTL Reference](reference/index.html) ofrece un índice web con búsqueda,
 sintaxis, opciones y ejemplos de todos los launchers y comandos, además de
 proyectos VLF, plugins LCP y el catálogo de documentación.
 
-> Versión actual: **0.3.3**, canal estable. Consulta las
+> Entrega estable publicada: **v0.3.3**. Consulta las
 > [notas y limitaciones](docs/RELEASE-0.3.3.md).
 > Conserva copias de seguridad; no utilices el programa como única fuente de inventario.
 
