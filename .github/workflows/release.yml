@@ -21,7 +21,7 @@ env:
 
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   prepare:
@@ -233,7 +233,7 @@ jobs:
           export LANCTL_SECRET_DIR="$sandbox/secrets"
           package="$PWD/dist/release/lanctl_${version}_${{ matrix.arch }}.deb"
           package_version="$(dpkg-deb --field "$package" Version)"
-          expected_version="${version/-/~}"
+          expected_version="${version/-/\~}"
           [[ "$package_version" == "$expected_version" ]]
           if [[ "$version" == *-* ]]; then
             dpkg --compare-versions "$package_version" lt "${version%%-*}"

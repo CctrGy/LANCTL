@@ -5,7 +5,7 @@ VERSION="${1:?usage: package-linux.sh VERSION}"
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$ROOT"
 python3 scripts/verify-version.py "$VERSION"
 # Debian prereleases must sort below the final upstream version.
-DEBIAN_VERSION="${VERSION/-/~}"
+DEBIAN_VERSION="${VERSION/-/\~}"
 REVISION="$(git rev-parse HEAD)"
 case "$(uname -m)" in x86_64|amd64) ARCH=amd64;; aarch64|arm64) ARCH=arm64;; *) exit 1;; esac
 # Version checks are read-only and must not migrate or touch user data.
