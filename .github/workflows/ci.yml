@@ -77,7 +77,10 @@ jobs:
       - name: Dependency vulnerabilities
         run: python -m pip_audit . --strict
       - run: python -m compileall -q src tests
-      - run: bash -n install.sh scripts/build-linux.sh
+      - run: |
+          for script in install.sh scripts/build-linux.sh scripts/package-linux.sh packaging/debian/postinst packaging/debian/prerm packaging/debian/postrm; do
+            bash -n "$script"
+          done
       - run: git diff --check
       - uses: actions/upload-artifact@v4
         with:

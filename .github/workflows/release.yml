@@ -116,8 +116,11 @@ jobs:
       - name: Dependency vulnerability gate
         run: python -m pip_audit . --strict
       - run: python -m compileall -q src tests
-      - run: bash -n install.sh scripts/build-linux.sh
-      - run: shellcheck install.sh scripts/build-linux.sh packaging/debian/postinst packaging/debian/prerm
+      - run: |
+          for script in install.sh scripts/build-linux.sh scripts/package-linux.sh packaging/debian/postinst packaging/debian/prerm packaging/debian/postrm; do
+            bash -n "$script"
+          done
+      - run: shellcheck install.sh scripts/build-linux.sh scripts/package-linux.sh packaging/debian/postinst packaging/debian/prerm packaging/debian/postrm
       - name: Repository hygiene and secret guard
         run: python tools/check_repository_hygiene.py
       - run: git diff --check
