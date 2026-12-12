@@ -67,6 +67,7 @@ for _paths, _interfaces, _launchers in (
     (
         (
             "ip.workers ip.timeout ip.maxHosts ip.discovery ip.scanProfile ip.scanOrder "
+            "ip.echoScan ip.echoBroadcast ip.echoPort ip.echoTimeout ip.echoAttempts "
             "ip.serviceIdentification ip.disconnectedRetention ip.disconnectedRetentionTarget "
             "ip.disconnectedRetentionScope wol.port wol.repeat wol.interval wol.wait wol.method"
         ),

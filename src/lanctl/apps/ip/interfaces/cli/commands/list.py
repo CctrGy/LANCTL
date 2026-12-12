@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import ipaddress
+import sys
 from datetime import datetime
 
 from lanctl.apps.ip.infrastructure.services.discovery_provider import RealDiscoveryProvider
@@ -41,6 +42,17 @@ def register_list_command(commands: argparse._SubParsersAction) -> None:
                 "LANCTL.UI.HELP.PERFORM_A_BASIC_IP_MAC_SCAN_UPDATE_THE_DATABASE_BY_MAC_AND_ALSO_SHOW_UNDETECTED_DEVICES"
             )
         ),
+    )
+    from lanctl.apps.ip.interfaces.cli.commands.echo import add_echo_options
+
+    add_echo_options(command)
+    command.add_argument(
+        "-echo",
+        "--echo",
+        "--echo-only",
+        dest="echo_only",
+        action="store_true",
+        help=t("LANCTL.ECHO.HELP.FILTER"),
     )
     command.add_argument(
         "--network",
@@ -270,6 +282,8 @@ def ip_in_range(value: str, configured_range: str | None) -> bool:
 def filter_rows(devices, activity, args):
     selected = []
     for device, active in zip(devices, activity):
+        if getattr(args, "echo_only", False) and "ECHO" not in device.discovery_methods:
+            continue
         if args.connected and not active:
             continue
         if args.disconnected and active:
@@ -295,6 +309,9 @@ def run_list(args: argparse.Namespace) -> int:
         raise ValueError("--timeout debe ser mayor que cero")
     if args.max_hosts < 1:
         raise ValueError("--max-hosts debe ser mayor que cero")
+    from lanctl.apps.ip.infrastructure.services.echo import EchoOptions
+
+    echo_options = EchoOptions.configured(load_config(), args)
 
     from lanctl.apps.ip.lab import LabDiscoveryProvider, LabRepository
 
@@ -369,9 +386,13 @@ def run_list(args: argparse.Namespace) -> int:
             registered_total=registered_total,
             registered_identities=registered_identities,
         )
+        if echo_options.enabled:
+            scan_options["echo_options"] = echo_options
         provider = scanner if lab_active else RealDiscoveryProvider(scanner)
         discovery_result = provider.discover(**({} if lab_active else scan_options))
         records = list(discovery_result.devices)
+        for issue in getattr(scanner, "echo_issues", []):
+            print(f"{issue['message']} ({issue['errorId']})", file=sys.stderr)
     finally:
         progress.clear()
     seen_at = datetime.now().astimezone().isoformat(timespec="seconds")
@@ -411,8 +432,10 @@ def run_list(args: argparse.Namespace) -> int:
     if args.format == "table" and not args.basic and "ms" not in columns:
         ip_index = columns.index("ip") + 1 if "ip" in columns else 0
         columns.insert(ip_index, "ms")
-    if args.show_discovery and "discovery" not in columns:
+    if (args.show_discovery or getattr(args, "echo_only", False)) and "discovery" not in columns:
         columns.append("discovery")
+    if getattr(args, "echo_only", False) and "detected-by" not in columns:
+        columns.append("detected-by")
     if args.show_detection:
         for column in ("detected-by", "last-seen"):
             if column not in columns:
@@ -458,6 +481,8 @@ def run_list(args: argparse.Namespace) -> int:
                 "icmp": icmp_count,
                 "arp": arp_count,
                 "cache": cache_count,
+                "echo": len(getattr(scanner, "echo_responses", {})),
+                "echoIssues": getattr(scanner, "echo_issues", []),
             }
         )
     ok(
@@ -477,4 +502,6 @@ def run_list(args: argparse.Namespace) -> int:
             value10=f"{cache_count}",
         ),
     )
-    return 0
+    if echo_options.enabled and not lab_active:
+        ok("LanEcho", t("LANCTL.ECHO.SUMMARY.RESPONSES", count=len(scanner.echo_responses)))
+    return 1 if getattr(scanner, "echo_issues", []) else 0

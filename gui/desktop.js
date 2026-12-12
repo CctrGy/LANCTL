@@ -134,7 +134,7 @@ function filterInventory() {
   const mapping = {vendor:"manufacturer", group:"groups", latency:"responseMs", state:"active"};
   const key = mapping[sortColumn] || sortColumn;
   const devices = (inventorySnapshot.devices||[]).filter(device =>
-    (filter === "all" || (filter === "active" ? device.active : !device.active)) &&
+    (filter === "all" || (filter === "echo" ? device.echoKnown : filter === "active" ? device.active : !device.active)) &&
     (!group || device.groups.includes(group)) &&
     (!vendor || device.manufacturer===vendor) &&
     (!protocol || device.protocols.includes(protocol)) &&

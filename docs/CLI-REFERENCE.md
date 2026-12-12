@@ -6,7 +6,8 @@ No lo edites manualmente; ejecuta `python tools/generate_cli_reference.py`.
 ## `LANCTL`
 
 ```text
-Usage: LANCTL [-h] [--version] [--cli | -tui | --gui] [-web | -github | -reference] [--admin]
+Usage: LANCTL [-h] [--version] [--deep-scan | --cli | -tui | --gui] [-web | -github | -reference]
+              [--admin]
               LAUNCHER ...
 
 Root orchestrator for the LANCTL suite applications.
@@ -30,6 +31,7 @@ Arguments:
 Options:
   -h, --help               Show this help and exit.
   --version                Show the common suite version and exit.
+  --deep-scan              L2/L3 discovery and physical topology by evidence; --deep-scan --help
   --cli, -cli              Open the main console.
   -tui, --tui              Open the main TUI.
   --gui                    Open the LANCTL graphical hub.
@@ -37,6 +39,39 @@ Options:
   -github, --github        Show and open the official GitHub.
   -reference, --reference  Show and open the official reference.
   --admin                  Explicitly request UAC for an installed launcher on Windows.
+```
+
+## `LANCTL --deep-scan`
+
+```text
+Usage: lanctl --deep-scan [-h] [--network CIDR] [--switch IP=DRIVER] [--timeout TIMEOUT]
+                          [--workers WORKERS] [--max-hosts MAX_HOSTS] [--output OUTPUT]
+                          [--echo-scan | --no-echo-scan] [-broadcast | --echo-unicast]
+                          [--echo-port ECHO_PORT] [--echo-timeout ECHO_TIMEOUT]
+                          [--echo-attempts ECHO_ATTEMPTS]
+
+L2/L3 discovery and physical topology by evidence using read-only SSH queries.
+
+Options:
+  -h, --help                  Show this help and exit.
+  --network CIDR              Authorized scope; repeatable. Default: local interface networks.
+  --switch IP=DRIVER          Managed switch with a bound SSH credential; repeatable. Drivers:
+                              cisco_ios, cisco_nxos, arista_eos
+  --timeout TIMEOUT           Seconds per SSH connection/query; host probes use at most one
+                              second.
+  --workers WORKERS           Concurrent host probes (1-128).
+  --max-hosts MAX_HOSTS       Maximum total hosts in the authorized scope.
+  --output OUTPUT             Save the JSON report and topology.
+  --echo-scan                 Enable the final LanEcho discovery phase
+  --no-echo-scan              Disable the final LanEcho discovery phase
+  -broadcast, --broadcast, --echo-broadcast
+                              Use IPv4 broadcast on the exact local interface network
+  --echo-unicast              Query each authorized IPv4 address directly
+  --echo-port ECHO_PORT       LanEcho UDP port (1-65535)
+  --echo-timeout ECHO_TIMEOUT
+                              LanEcho wait per round in seconds (0.1-10)
+  --echo-attempts ECHO_ATTEMPTS
+                              LanEcho rounds (1-5)
 ```
 
 ## `LANIP`
@@ -100,9 +135,10 @@ Options:
   --first-scan                Request first scan confirmation when opening the GUI; do not scan
                               automatically.
   --cli, -cli                 Open the persistent interactive LANCTL terminal.
-  -tui, --tui [VENTANA]       Open the advanced full-screen terminal interface. Can open PLUGINS,
+  -tui [VENTANA], --tui [VENTANA]
+                              Open the advanced full-screen terminal interface. Can open PLUGINS,
                               PROJECTS or SETTINGS directly.
-  -project, --project ARCHIVO.vlf
+  -project ARCHIVO.vlf, --project ARCHIVO.vlf
                               Select a VLF project before opening the TUI or running a command.
 ```
 
@@ -134,11 +170,14 @@ Options:
 ## `LANIP list`
 
 ```text
-Usage: LANIP list [-h] [--network NETWORK] [--interface INTERFACE] [--database DATABASE]
-                  [--groups GROUPS] [-f {table,json,csv,html,xml,yaml}] [-o OUTPUT] [-recurrent]
-                  [--where WHERE] [-w WORKERS] [-t TIMEOUT]
-                  [--scan-order {ascending,descending,random}] [--include-unknown]
-                  [--resolve-names] [--max-hosts MAX_HOSTS] [--discovery {icmp,arp,hybrid}]
+Usage: LANIP list [-h] [--echo-scan | --no-echo-scan] [-broadcast | --echo-unicast]
+                  [--echo-port ECHO_PORT] [--echo-timeout ECHO_TIMEOUT]
+                  [--echo-attempts ECHO_ATTEMPTS] [-echo] [--network NETWORK]
+                  [--interface INTERFACE] [--database DATABASE] [--groups GROUPS]
+                  [-f {table,json,csv,html,xml,yaml}] [-o OUTPUT] [-recurrent] [--where WHERE]
+                  [-w WORKERS] [-t TIMEOUT] [--scan-order {ascending,descending,random}]
+                  [--include-unknown] [--resolve-names] [--max-hosts MAX_HOSTS]
+                  [--discovery {icmp,arp,hybrid}]
                   [--profile {fast,normal,accurate} | --fast | --normal | --accurate]
                   [--progress | --no-progress] [--show-discovery] [--include-arp-cache]
                   [--show-detection] [--active | -disconnected] [-basic] [-cnf {O,X,-,S,F}]
@@ -148,19 +187,33 @@ Perform a basic IP/MAC scan, update the database by MAC and also show undetected
 
 Options:
   -h, --help                  Show this help and exit.
+  --echo-scan                 Enable the final LanEcho discovery phase
+  --no-echo-scan              Disable the final LanEcho discovery phase
+  -broadcast, --broadcast, --echo-broadcast
+                              Use IPv4 broadcast on the exact local interface network
+  --echo-unicast              Query each authorized IPv4 address directly
+  --echo-port ECHO_PORT       LanEcho UDP port (1-65535)
+  --echo-timeout ECHO_TIMEOUT
+                              LanEcho wait per round in seconds (0.1-10)
+  --echo-attempts ECHO_ATTEMPTS
+                              LanEcho rounds (1-5)
+  -echo, --echo, --echo-only  Only list devices with a historical LanEcho response; discovery
+                              shows current evidence
   --network NETWORK           CIDR network. Detects the LAN as /24 by default.
   --interface INTERFACE       Local IPv4 source or interface ID; uses its actual mask. ICMP/ARP
                               only, without DNS or external discovery.
   --database DATABASE         Element JSON file.
   --groups GROUPS             Group JSON file.
-  -f, --format {table,json,csv,html,xml,yaml}
+  -f {table,json,csv,html,xml,yaml}, --format {table,json,csv,html,xml,yaml}
                               Output format (default: table).
-  -o, --output OUTPUT         Save output to a file.
+  -o OUTPUT, --output OUTPUT  Save output to a file.
   -recurrent, --recurrent     List recurring elements without scanning the LAN or showing IP.
   --where WHERE               Composable query, for example: "active and group=IOT and
                               vendor~Amazon".
-  -w, --workers WORKERS       Concurrent checks.
-  -t, --timeout TIMEOUT       Base timeout in seconds per operation and host; the profile may
+  -w WORKERS, --workers WORKERS
+                              Concurrent checks.
+  -t TIMEOUT, --timeout TIMEOUT
+                              Base timeout in seconds per operation and host; the profile may
                               adjust it.
   --scan-order {ascending,descending,random}
                               IP probe order: ascending, descending or random.
@@ -185,9 +238,10 @@ Options:
   -disconnected, --disconnected, -offline
                               Show only devices not currently detected.
   -basic, --basic             Compact view: IP, alias and description.
-  -cnf, --cnf-state {O,X,-,S,F}
+  -cnf {O,X,-,S,F}, --cnf-state {O,X,-,S,F}
                               Filter by CNF state: O, X, -, S or F.
-  -group, --group GRUPO       Show only elements in a group.
+  -group GRUPO, --group GRUPO
+                              Show only elements in a group.
   -dhcp, --dhcp-only          Show only IPs within the configured DHCP range.
 ```
 
@@ -201,9 +255,9 @@ Show recurring identities by MAC. Does not include IP because it can change on e
 Options:
   -h, --help                  Show this help and exit.
   -list, --list               List all recurring elements without their IPs.
-  -f, --format {table,json,csv,html,xml,yaml}
+  -f {table,json,csv,html,xml,yaml}, --format {table,json,csv,html,xml,yaml}
                               Output format (default: table).
-  -o, --output OUTPUT         Save output to a file.
+  -o OUTPUT, --output OUTPUT  Save output to a file.
 ```
 
 ## `LANIP ping`
@@ -265,7 +319,10 @@ Options:
 ## `LANIP settings`
 
 ```text
-Usage: LANIP settings [-h] [--startup-interface {cli,tui,gui}] [--close-gui-on-launch {on,off}]
+Usage: LANIP settings [-h] [--echo-scan {active,disabled,on,off}]
+                      [--echo-broadcast {active,disabled,on,off}] [--echo-port ECHO_PORT]
+                      [--echo-timeout ECHO_TIMEOUT] [--echo-attempts ECHO_ATTEMPTS]
+                      [--startup-interface {cli,tui,gui}] [--close-gui-on-launch {on,off}]
                       [-range CIDR] [-list-fields CAMPO [CAMPO ...]] [-dhcp-range INICIO-FIN]
                       [-credentials ARCHIVO] [-discovery {icmp,arp,hybrid}]
                       [--scan-profile {fast,normal,accurate}] [--progress {on,off}]
@@ -291,19 +348,28 @@ Usage: LANIP settings [-h] [--startup-interface {cli,tui,gui}] [--close-gui-on-l
 
 Options:
   -h, --help                  Show this help and exit.
+  --echo-scan {active,disabled,on,off}
+                              Enable the final LanEcho discovery phase
+  --echo-broadcast {active,disabled,on,off}
+                              Use IPv4 broadcast on the exact local interface network
+  --echo-port ECHO_PORT       LanEcho UDP port (1-65535)
+  --echo-timeout ECHO_TIMEOUT
+                              LanEcho wait per round in seconds (0.1-10)
+  --echo-attempts ECHO_ATTEMPTS
+                              LanEcho rounds (1-5)
   --startup-interface {cli,tui,gui}
                               Preferred interface when opening any LANCTL launcher without
                               arguments.
   --close-gui-on-launch {on,off}
                               Close the main GUI when the requested launcher is available.
   -range CIDR                 Default LAN range, for example 192.168.1.1/24.
-  -list-fields, --list-fields, -list CAMPO [CAMPO ...]
+  -list-fields CAMPO [CAMPO ...], --list-fields CAMPO [CAMPO ...], -list CAMPO [CAMPO ...]
                               Columns displayed by list, separated by spaces or commas.
-  -dhcp-range, --dhcp-range, -dhcp INICIO-FIN
+  -dhcp-range INICIO-FIN, --dhcp-range INICIO-FIN, -dhcp INICIO-FIN
                               Manual DHCP range. Use 'off' to leave it unconfigured.
-  -credentials, --credentials ARCHIVO
+  -credentials ARCHIVO, --credentials ARCHIVO
                               Path to the encrypted credential store.
-  -discovery, --discovery {icmp,arp,hybrid}
+  -discovery {icmp,arp,hybrid}, --discovery {icmp,arp,hybrid}
                               Default method used by list.
   --scan-profile {fast,normal,accurate}
                               Default list profile: fast, normal or accurate.
@@ -331,18 +397,18 @@ Options:
                               diagnostics).
   --projects-directory DIRECTORIO
                               Default folder for relative VLF project names.
-  -save-mode, --save-mode MODO
+  -save-mode MODO, --save-mode MODO
                               VLF save policy. Use 'list' to query built-in and plugin-provided
                               options.
-  -save-interval, --save-interval MINUTOS
+  -save-interval MINUTOS, --save-interval MINUTOS
                               Interval for automatic.timeToSave in minutes (minimum 0.1).
   --cli-exit-save-prompt {on,off}
                               Ask whether to save after each individual console command.
   --cli-command-chaining {on,off}
                               Allow command chaining with ; in the interactive CLI.
-  -log-cleanup, --log-cleanup {on,off}
+  -log-cleanup {on,off}, --log-cleanup {on,off}
                               Enable or disable automatic cleanup of old logs.
-  -log-retention-days, --log-retention-days DÍAS
+  -log-retention-days DÍAS, --log-retention-days DÍAS
                               Number of days to retain log files.
   --remote-access {on,off}    Enable restricted SSH access.
   --remote-bind IP            Local IPv4 address for SSH listening.
@@ -388,7 +454,7 @@ Arguments:
 
 Options:
   -h, --help                  Show this help and exit.
-  -f, --field {ip,cnf,mac,alias,name,group,description,manufacturer,default-name,device-id,protocols}
+  -f {ip,cnf,mac,alias,name,group,description,manufacturer,default-name,device-id,protocols}, --field {ip,cnf,mac,alias,name,group,description,manufacturer,default-name,device-id,protocols}
                               Returned field (default: ip).
   --json                      Return the complete record as JSON.
   --database DATABASE         Element JSON file.
@@ -411,25 +477,43 @@ Options:
 ## `LANIP scan`
 
 ```text
-Usage: LANIP scan [-h] [--ports LISTA] [--all-ports] [--timeout TIMEOUT] [--workers WORKERS]
-                  [--banners] [--identify] [--json] [--database DATABASE]
-                  selector
+Usage: LANIP scan [-h] [-echo] [-broadcast | --echo-unicast] [--echo-port ECHO_PORT]
+                  [--echo-timeout ECHO_TIMEOUT] [--echo-attempts ECHO_ATTEMPTS]
+                  [-target ECHO_TARGET] [--network ECHO_NETWORK] [--interface ECHO_INTERFACE]
+                  [--max-hosts ECHO_MAX_HOSTS] [--ports LISTA] [--all-ports] [--timeout TIMEOUT]
+                  [--workers WORKERS] [--banners] [--identify] [--json] [--database DATABASE]
+                  [selector]
 
 Resolve an element by IP, MAC or alias and check identity, availability and TCP ports. Does not modify the device.
 
 Arguments:
-  selector             IP, MAC or alias registered in LANCTL.
+  selector                    IP, MAC or alias registered in LANCTL.
 
 Options:
-  -h, --help           Show this help and exit.
-  --ports LISTA        Ports or ranges: 22,80,443,8000-8100 (default: common).
-  --all-ports          Explicitly authorize a TCP 1-65535 scan.
-  --timeout TIMEOUT    Maximum timeout per connection, in seconds.
-  --workers WORKERS    Maximum number of concurrent connections.
-  --banners            Read passive banners; do not send protocol-specific probes.
-  --identify           Recognize services and infer device type from evidence.
-  --json               JSON output.
-  --database DATABASE  Element JSON file.
+  -h, --help                  Show this help and exit.
+  -echo, --echo               Discover LanEcho responders instead of scanning TCP ports
+  -broadcast, --broadcast, --echo-broadcast
+                              Use IPv4 broadcast on the exact local interface network
+  --echo-unicast              Query each authorized IPv4 address directly
+  --echo-port ECHO_PORT       LanEcho UDP port (1-65535)
+  --echo-timeout ECHO_TIMEOUT
+                              LanEcho wait per round in seconds (0.1-10)
+  --echo-attempts ECHO_ATTEMPTS
+                              LanEcho rounds (1-5)
+  -target ECHO_TARGET, --target ECHO_TARGET
+                              Target IPv4, registered MAC/alias, or remote name/alias with
+                              broadcast
+  --network ECHO_NETWORK      Authorized IPv4 CIDR for LanEcho discovery
+  --interface ECHO_INTERFACE  Local source IPv4 or interface ID
+  --max-hosts ECHO_MAX_HOSTS  Maximum authorized LanEcho hosts
+  --ports LISTA               Ports or ranges: 22,80,443,8000-8100 (default: common).
+  --all-ports                 Explicitly authorize a TCP 1-65535 scan.
+  --timeout TIMEOUT           Maximum timeout per connection, in seconds.
+  --workers WORKERS           Maximum number of concurrent connections.
+  --banners                   Read passive banners; do not send protocol-specific probes.
+  --identify                  Recognize services and infer device type from evidence.
+  --json                      JSON output.
+  --database DATABASE         Element JSON file.
 ```
 
 ## `LANIP cnf`
@@ -460,7 +544,8 @@ Arguments:
 
 Options:
   -h, --help                  Show this help and exit.
-  -user, --username USERNAME  Remote username.
+  -user USERNAME, --username USERNAME
+                              Remote username.
   --database DATABASE         Element JSON file.
   --store STORE               Encrypted credential store.
 ```
@@ -606,11 +691,13 @@ Arguments:
 
 Options:
   -h, --help                  Show this help and exit.
-  -if, --if CONDICIÓN         Condición AND adicional (repetible).
+  -if CONDICIÓN, --if CONDICIÓN
+                              Condición AND adicional (repetible).
   --if-all CONDICIÓN          Condición AND adicional.
   --if-any CONDICIÓN          Condición OR adicional.
   --if-not CONDICIÓN          Condición negada.
-  -t, --time SCHEDULE         Momento del apagado programado.
+  -t SCHEDULE, --time SCHEDULE
+                              Momento del apagado programado.
   --message MESSAGE           Mensaje remoto, si el transporte lo admite.
   --force                     Solicita cierre forzado al transporte.
   --cancel                    Cancela una programación, si el transporte lo admite.
@@ -807,14 +894,15 @@ Options:
 Usage: LANIP terminal [-h] [-p PROTOCOL] [--native] [--database DATABASE] [--store STORE] selector
 
 Arguments:
-  selector                 Element IP, MAC or alias.
+  selector                    Element IP, MAC or alias.
 
 Options:
-  -h, --help               Show this help and exit.
-  -p, --protocol PROTOCOL  Protocol when multiple terminals are available.
-  --native                 Use the native SSH client without LANCTL's color layer.
-  --database DATABASE      Element JSON file.
-  --store STORE            Encrypted credential store.
+  -h, --help                  Show this help and exit.
+  -p PROTOCOL, --protocol PROTOCOL
+                              Protocol when multiple terminals are available.
+  --native                    Use the native SSH client without LANCTL's color layer.
+  --database DATABASE         Element JSON file.
+  --store STORE               Encrypted credential store.
 ```
 
 ## `LANIP switch`
@@ -855,8 +943,9 @@ Options:
 ## `LANIP group`
 
 ```text
-Usage: LANIP group [-h] [-new | -del | -rename NUEVO | -description TEXTO | -add ELEMENT |
-                   -remove ELEMENT | -list] [--database DATABASE] [--groups GROUPS]
+Usage: LANIP group [-h]
+                   [-new | -del | -rename NUEVO | -description TEXTO | -add ELEMENT | -remove ELEMENT | -list]
+                   [--database DATABASE] [--groups GROUPS]
                    [name]
 
 Arguments:
@@ -895,15 +984,20 @@ Arguments:
 Options:
   -h, --help                  Show this help and exit.
   -add MAC                    Add a new element using its MAC address.
-  -name, --name NEW_NAME      Assign NAME to the specified element.
-  -ip, --ip NEW_IP            Assign an IPv4 address.
-  -alias, --alias NEW_ALIAS   Assign ALIAS to the specified element.
-  -description, --description NEW_DESCRIPTION
+  -name NEW_NAME, --name NEW_NAME
+                              Assign NAME to the specified element.
+  -ip NEW_IP, --ip NEW_IP     Assign an IPv4 address.
+  -alias NEW_ALIAS, --alias NEW_ALIAS
+                              Assign ALIAS to the specified element.
+  -description NEW_DESCRIPTION, --description NEW_DESCRIPTION
                               Assign DESCRIPTION to the specified element.
-  -cnf, --cnf NEW_CNF         Assign the CNF state.
-  -idf, --idf NEW_IDF         Assign a unique IDF (2-5 letters and 2-5 digits).
-  -group, --group NEW_GROUP   Add the element to the group.
-  -protocol, --protocol NEW_PROTOCOL
+  -cnf NEW_CNF, --cnf NEW_CNF
+                              Assign the CNF state.
+  -idf NEW_IDF, --idf NEW_IDF
+                              Assign a unique IDF (2-5 letters and 2-5 digits).
+  -group NEW_GROUP, --group NEW_GROUP
+                              Add the element to the group.
+  -protocol NEW_PROTOCOL, --protocol NEW_PROTOCOL
                               Enable a protocol.
   -delete, --delete           Completely delete the specified element.
   --database DATABASE         Element JSON file.
@@ -918,18 +1012,19 @@ Usage: LANIP project [-h] ACCIÓN ...
 
 Arguments:
   ACCIÓN
-    status           Show the active project.
-    create           Create an empty VLF project by default.
-    update           Update active data while preserving supplementary information.
-    save             Manually save the active VLF project.
-    import-physical  Copy a historical IDF database into the active empty physical project.
-    info             Show project metadata.
-    verify           Check hashes, structure and SQLite.
-    use              Select the VLF project that receives the audit.
-    list             List internal contents without extracting them.
+    status         Show the active project.
+    create         Create an empty VLF project by default.
+    update         Update active data while preserving supplementary information.
+    save           Manually save the active VLF project.
+    import-physical
+                   Copy a historical IDF database into the active empty physical project.
+    info           Show project metadata.
+    verify         Check hashes, structure and SQLite.
+    use            Select the VLF project that receives the audit.
+    list           List internal contents without extracting them.
 
 Options:
-  -h, --help         Show this help and exit.
+  -h, --help       Show this help and exit.
 ```
 
 ## `LANIP project status`
@@ -1057,23 +1152,25 @@ Usage: LANIP plugin [-h] ACCIÓN ...
 
 Arguments:
   ACCIÓN
-    list         List installed plugins.
-    catalog      Show the bundled official catalog.
-    info         Show manifest, permissions and state.
-    install      Verify and install a disabled .lcp package.
-    enable       Grant permissions and enable a plugin.
-    disable      Desactiva el complemento.
-    reload       Recarga un complemento activo.
-    uninstall    Desinstala el complemento.
-    verify       Verify a .lcp or installed plugin.
-    permissions  Show requested and granted permissions.
-    revoke       Revoke a plugin's permissions and trust.
-    publisher    Manage Ed25519 fingerprints of trusted LCP publishers.
-    extensions   List extensions for CLI, TUI and the future GUI.
-    pack         Build a .lcp package from a directory.
+    list       List installed plugins.
+    catalog    Show the bundled official catalog.
+    info       Show manifest, permissions and state.
+    install    Verify and install a disabled .lcp package.
+    enable     Grant permissions and enable a plugin.
+    disable    Desactiva el complemento.
+    reload     Recarga un complemento activo.
+    uninstall  Desinstala el complemento.
+    verify     Verify a .lcp or installed plugin.
+    permissions
+               Show requested and granted permissions.
+    revoke     Revoke a plugin's permissions and trust.
+    publisher  Manage Ed25519 fingerprints of trusted LCP publishers.
+    extensions
+               List extensions for CLI, TUI and the future GUI.
+    pack       Build a .lcp package from a directory.
 
 Options:
-  -h, --help     Show this help and exit.
+  -h, --help   Show this help and exit.
 ```
 
 ## `LANIP plugin list`
@@ -1383,8 +1480,8 @@ Options:
 ## `LANIP database`
 
 ```text
-Usage: LANIP database [-h] (--diagnose | --export ARCHIVO.zip | --verify ARCHIVO.zip |
-                      --import ARCHIVO.zip | --restore ARCHIVO.bak)
+Usage: LANIP database [-h]
+                      (--diagnose | --export ARCHIVO.zip | --verify ARCHIVO.zip | --import ARCHIVO.zip | --restore ARCHIVO.bak)
                       [--target {database,groups,physical}] [--yes] [--json]
 
 Options:
@@ -1737,7 +1834,7 @@ Arguments:
 Options:
   -h, --help          Show this help and exit.
   --digits {2,3,4,5}  Number of counter digits (2 to 5).
-  -more, --more N     Create N consecutive IDFs.
+  -more N, --more N   Create N consecutive IDFs.
 ```
 
 ## `LANWIRE idf`
@@ -1826,8 +1923,8 @@ Options:
 ## `LANWIRE idf new`
 
 ```text
-Usage: LANWIRE idf new [-h] [-name NAME] [-alias ALIAS] [-description DESCRIPTION]
-                       -type ELEMENT_TYPE
+Usage: LANWIRE idf new [-h] [-name NAME] [-alias ALIAS] [-description DESCRIPTION] -type
+                       ELEMENT_TYPE
                        code
 
 Arguments:
@@ -1837,7 +1934,7 @@ Options:
   -h, --help                  Show this help and exit.
   -name NAME                  Record name.
   -alias ALIAS                Optional alias.
-  -description, -descriptionn DESCRIPTION
+  -description DESCRIPTION, -descriptionn DESCRIPTION
                               Optional description.
   -type ELEMENT_TYPE          Physical profile.
 ```
@@ -1854,7 +1951,7 @@ Options:
   -h, --help                  Show this help and exit.
   -name NAME                  Record name.
   -alias ALIAS                Optional alias.
-  -description, -descriptionn DESCRIPTION
+  -description DESCRIPTION, -descriptionn DESCRIPTION
                               Optional description.
 ```
 
@@ -2080,7 +2177,8 @@ Options:
 Usage: LANACCESS [-h] [--version] [--database DATABASE] [--store STORE]
                  [--cipher {auto,dpapi,portable}] [--scope {program,windows,project}]
                  [--project-dir PROJECT_DIR] [--gui | -tui | --cli]
-                 {remote-setup,list,ls,show,set,delete,del,credential,doctor,settings,protocol,user} ...
+                 {remote-setup,list,ls,show,set,delete,del,credential,doctor,settings,protocol,user}
+                 ...
 
 Manage encrypted credentials in the LANCTL environment.
 
@@ -2154,7 +2252,8 @@ Arguments:
 
 Options:
   -h, --help                  Show this help and exit.
-  --username, -user USERNAME  Remote username.
+  --username USERNAME, -user USERNAME
+                              Remote username.
 ```
 
 ## `LANACCESS delete`

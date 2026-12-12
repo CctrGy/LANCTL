@@ -45,6 +45,11 @@ def build_parser() -> LANCTLArgumentParser:
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
+        "--deep-scan",
+        action="store_true",
+        help=t("LANCTL.DEEP_SCAN.HELP"),
+    )
+    mode.add_argument(
         "--cli", "-cli", action="store_true", help=t("LANCTL.UI.TEXT.OPEN_THE_MAIN_CONSOLE")
     )
     mode.add_argument(
@@ -149,6 +154,10 @@ def main(argv: list[str] | None = None) -> int:
     initialize_language()
     configure_utf8_stdio()
     arguments = normalize_help_arguments(list(sys.argv[1:] if argv is None else argv))
+    if arguments and arguments[0] == "--deep-scan":
+        from lanctl.core.deep_scan import main as deep_scan_main
+
+        return deep_scan_main(arguments[1:])
     if arguments and arguments[0] == "shortcut":
         from lanctl.apps.suite.shortcuts_cli import run_shortcut
 

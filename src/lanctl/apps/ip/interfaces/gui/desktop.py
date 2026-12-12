@@ -41,6 +41,11 @@ class DesktopProgress(ScanProgress):
 
 # Explicit allow-list: never expose arbitrary CLI execution through the WebView.
 SETTINGS = (
+    ("Escaneo", "echoScan", "LANCTL.ECHO.SETTINGS.ENABLED", "--echo-scan"),
+    ("Escaneo", "echoBroadcast", "LANCTL.ECHO.SETTINGS.BROADCAST", "--echo-broadcast"),
+    ("Escaneo", "echoPort", "LANCTL.ECHO.SETTINGS.PORT", "--echo-port"),
+    ("Escaneo", "echoTimeout", "LANCTL.ECHO.SETTINGS.TIMEOUT", "--echo-timeout"),
+    ("Escaneo", "echoAttempts", "LANCTL.ECHO.SETTINGS.ATTEMPTS", "--echo-attempts"),
     ("Inicio", "startupInterface", "Inicio de LANCTL: cli / tui / gui", "--startup-interface"),
     ("Inicio", "closeGuiOnLaunch", "Cerrar LANCTL al abrir un launcher", "--close-gui-on-launch"),
     ("Red", "range", "Red autorizada (CIDR)", "-range"),
@@ -92,6 +97,7 @@ class DesktopApi(GuiSupportMixin, GuiApi):
 
     def _serialize(self, device):
         result = super()._serialize(device)
+        result["echoKnown"] = "ECHO" in device.discovery_methods
         result["active"] = self._activity.get(device.device_id, False)
         result["editableCnf"] = device.cnf
         result["editRevision"] = self._edit_revision(device)
@@ -594,7 +600,7 @@ class DesktopApi(GuiSupportMixin, GuiApi):
                     {
                         "section": section,
                         "key": key,
-                        "label": label,
+                        "label": t(label) if label.startswith("LANCTL.") else label,
                         "value": ("on" if config[key] else "off")
                         if type(config.get(key)) is bool
                         else (
@@ -656,7 +662,7 @@ def run_gui():
         raise RuntimeError('Instala la interfaz gráfica con: pip install -e ".[gui]"') from error
     api = DesktopApi()
     window = webview.create_window(
-        t("LANCTL.UI.PROMPT.LANIP_NETWORK_INVENTORY"),
+        str(t("LANCTL.UI.PROMPT.LANIP_NETWORK_INVENTORY")),
         bundled_path("gui/index.html").as_uri(),
         js_api=api,
         width=1280,

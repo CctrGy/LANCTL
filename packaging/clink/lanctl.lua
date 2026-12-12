@@ -34,8 +34,14 @@ local protocols = values({
 local selector = history_value("IP, MAC, alias o nombre")
 local file_arg = clink.argmatcher():addarg(clink.filematches)
 local dir_arg = clink.argmatcher():addarg(clink.dirmatches)
+local echo_flags = {
+    "--echo-scan", "--no-echo-scan", "-broadcast", "--broadcast", "--echo-broadcast",
+    "--echo-unicast", "--echo-port" .. history_value("Puerto UDP"),
+    "--echo-timeout" .. history_value("Segundos"), "--echo-attempts" .. integer_range(1, 5)
+}
 
 local list = clink.argmatcher()
+    :addflags(echo_flags)
     :addflags({
         "-h", "--help", "/?",
         "--network" .. history_value("Red CIDR"),
@@ -45,6 +51,7 @@ local list = clink.argmatcher()
         "-f" .. formats, "--format" .. formats,
         "-o" .. file_arg, "--output" .. file_arg,
         "-recurrent", "--recurrent",
+        "-echo", "--echo-only",
         "--where" .. history_value("Consulta de filtrado"),
         "-w" .. history_value("Workers"), "--workers" .. history_value("Workers"),
         "-t" .. history_value("Segundos"), "--timeout" .. history_value("Segundos"),
@@ -118,6 +125,10 @@ local settings = clink.argmatcher()
         "-discovery" .. discovery, "--discovery" .. discovery,
         "--scan-profile" .. profiles, "--progress" .. on_off,
         "--service-identification" .. on_off,
+        "--echo-scan" .. values({ "ACTIVE", "DISABLED", "on", "off" }),
+        "--echo-broadcast" .. values({ "ACTIVE", "DISABLED", "on", "off" }),
+        "--echo-port" .. history_value("Puerto UDP"),
+        "--echo-timeout" .. history_value("Segundos"), "--echo-attempts" .. integer_range(1, 5),
         "--disconnected-retention" .. values({ "permanent", "session", "forget" }),
         "--disconnected-target" .. values({ "unconfirmed", "all" }),
         "--disconnected-scope" .. values({ "all", "dhcp" }),
@@ -167,10 +178,14 @@ local search = clink.argmatcher()
     :nofiles()
 
 local scan = clink.argmatcher()
+    :addflags(echo_flags)
     :addarg({ fromhistory = true, hint = "IP, MAC o alias" })
     :addflags({
         "-h", "--help", "/?", "--ports" .. history_value("Puertos o rangos"),
         "--all-ports", "--timeout" .. history_value("Segundos"),
+        "-echo", "--echo", "-target" .. selector, "--target" .. selector,
+        "--network" .. history_value("Red CIDR"), "--interface" .. history_value("IPv4 local"),
+        "--max-hosts" .. history_value("Máximo"),
         "--workers" .. history_value("Workers"), "--banners", "--identify",
         "--json", "--database" .. file_arg
     }):nofiles()
@@ -656,9 +671,19 @@ for _, launcher in ipairs(suite_launchers) do
     table.insert(suite_commands, launcher)
 end
 
+local deep_scan = clink.argmatcher():addflags(echo_flags):addflags({
+    "-h", "--help", "/?",
+    "--network" .. history_value("Red CIDR"),
+    "--switch" .. history_value("IP=cisco_ios|cisco_nxos|arista_eos"),
+    "--timeout" .. history_value("Segundos"),
+    "--workers" .. history_value("Workers"),
+    "--max-hosts" .. history_value("Máximo"),
+    "--output" .. file_arg
+}):nofiles()
+
 clink.argmatcher("lanctl", "lanctl.exe", "LANCTL.exe")
     :addarg(suite_commands)
-    :addflags({ "--gui",
+    :addflags({ "--gui", "--deep-scan" .. deep_scan,
         "-h", "--help", "/?", "--version", "--cli", "-cli", "-tui", "--tui", "--admin",
         "-web", "--web", "-github", "--github", "-reference", "--reference"
     })

@@ -29,6 +29,8 @@ def start_desktop(module_name, api_name, *arguments):
     ):
         assert module.run_gui(*arguments) == 0
     webview.start.assert_called_once()
+    # Python.NET rejects str subclasses (including TranslatedText) as System.String.
+    assert type(webview.create_window.call_args.args[0]) is str
     return Path(webview.start.call_args.kwargs["icon"])
 
 

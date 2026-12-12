@@ -196,6 +196,8 @@ def _should_close_active_project(interactive_launch: bool, settings: dict) -> bo
 def main(argv: list[str] | None = None, *, program_name: str = "LANCTL") -> int:
     configure_utf8_stdio()
     arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0] == "-scan":
+        arguments[0] = "list"
     interactive_launch = not arguments or any(
         argument in ("--cli", "-cli", "--gui", "--tui", "-tui") for argument in arguments
     )

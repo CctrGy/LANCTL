@@ -143,6 +143,8 @@ class LanScanner:
         self.discovery_methods: dict[str, set[str]] = {}
         self.confirmed_devices: set[str] = set()
         self.response_times_ms: dict[str, dict[str, float]] = {}
+        self.echo_responses: dict[str, dict[str, str]] = {}
+        self.echo_issues: list[dict] = []
 
     def _arp(self, ip):
         if self.interface:
@@ -299,7 +301,7 @@ class LanScanner:
         methods = set(self.discovery_methods.get(f"ip:{device.ip}", set()))
         if device.mac:
             methods.update(self.discovery_methods.get(f"mac:{device.mac.upper()}", set()))
-        order = ("ICMP", "ARP", "MDNS", "SSDP", "WSD", "LOCAL", "BASIC", "CACHE")
+        order = ("ICMP", "ARP", "MDNS", "SSDP", "WSD", "ECHO", "LOCAL", "BASIC", "CACHE")
         return "+".join(method for method in order if method in methods) or "-"
 
     def is_confirmed(self, device: Device) -> bool:
@@ -478,6 +480,7 @@ class LanScanner:
         progress=None,
         registered_total: int = 0,
         registered_identities: dict[str, str] | None = None,
+        echo_options=None,
     ) -> list[Device]:
         discovery = discovery.casefold()
         if discovery not in DISCOVERY_MODES:
@@ -502,6 +505,8 @@ class LanScanner:
         self.discovery_methods = {}
         self.confirmed_devices = set()
         self.response_times_ms = {}
+        self.echo_responses = {}
+        self.echo_issues = []
         attempts = max(1, attempts)
         hosts = self._ordered_hosts()
         if len(hosts) > self.max_hosts:
@@ -515,6 +520,7 @@ class LanScanner:
             + (len(host_strings) if discovery in ("arp", "hybrid") else 0)
             + len(extra_methods)
             + (len(host_strings) if resolve_names else 0)
+            + int(echo_options is not None and echo_options.enabled)
         )
         if progress:
             progress.begin(
@@ -550,9 +556,52 @@ class LanScanner:
         self._include_local_device(records)
         records = self._include_special_devices(records, arp_entries)
         self._enrich_records(records, resolve_names, len(host_strings), progress)
+        if echo_options is not None and echo_options.enabled:
+            self._discover_echo(records, host_strings, echo_options, progress)
+            if progress:
+                progress.advance()
         if progress:
             progress.complete()
         return records
+
+    def _discover_echo(self, records, addresses, options, progress):
+        from lanctl.apps.ip.infrastructure.services.echo import discover_echo
+        from lanctl.core.errors import errors
+        from lanctl.shared.i18n import t
+
+        if progress:
+            progress.phase("LanEcho")
+        try:
+            self.echo_responses = discover_echo(
+                self.network,
+                addresses,
+                options,
+                source_address=self.interface["address"] if self.interface else None,
+                progress=progress,
+                max_hosts=self.max_hosts,
+            )
+        except InterruptedError:
+            raise
+        except (OSError, ValueError) as exc:
+            event = errors.emit(
+                origin="LANCTL.Scanner.Echo.Discovery",
+                code="SCANNER.ECHO.DISCOVERY",
+                level=36,
+                message=t("LANCTL.ECHO.ERROR.DISCOVERY"),
+                print_output=False,
+                details={"exceptionType": type(exc).__name__, "reason": str(exc)},
+            )
+            self.echo_issues.append(event.to_dict())
+            return
+        by_ip = {record.ip: record for record in records}
+        for ip in self.echo_responses:
+            record = by_ip.get(ip)
+            if record is None:
+                record = Device(ip=ip)
+                records.append(record)
+            self._mark_discovery(ip, record.mac, "ECHO")
+            if progress:
+                progress.found(ip, record.mac)
 
     @staticmethod
     def _make_record(

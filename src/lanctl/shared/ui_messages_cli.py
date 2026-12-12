@@ -1,6 +1,106 @@
 """Reviewed bilingual help messages for advanced commands and shared services."""
 
 CLI_MESSAGES = {
+    "LANCTL.DEEP_SCAN.ERROR.ARGUMENTS": (
+        "Invalid deep-scan arguments. Check --help.",
+        "Argumentos de deep-scan no válidos. Consulta --help.",
+    ),
+    "LANCTL.DEEP_SCAN.ERROR.SCOPE": (
+        "Invalid or excessive discovery scope. Check --network, --switch and --max-hosts.",
+        "Alcance de descubrimiento no válido o excesivo. Revisa --network, --switch y --max-hosts.",
+    ),
+    "LANCTL.DEEP_SCAN.ERROR.INTERFACES": (
+        "Cannot read the local IPv4 interface inventory. Specify --network or check the adapters.",
+        "No se puede leer el inventario de interfaces IPv4 locales. Indica --network o revisa los adaptadores.",
+    ),
+    "LANCTL.DEEP_SCAN.ERROR.CONFIGURATION": (
+        "Cannot initialize the discovery configuration or inventory.",
+        "No se puede inicializar la configuración o el inventario del descubrimiento.",
+    ),
+    "LANCTL.DEEP_SCAN.ERROR.NETWORK": (
+        "Discovery failed on this network; the remaining networks will continue.",
+        "Ha fallado el descubrimiento en esta red; se continuará con las demás.",
+    ),
+    "LANCTL.DEEP_SCAN.ERROR.CREDENTIAL": (
+        "Cannot use the SSH credential bound to this switch. Check LANACCESS and the inventory.",
+        "No se puede usar la credencial SSH vinculada a este switch. Revisa LANACCESS y el inventario.",
+    ),
+    "LANCTL.DEEP_SCAN.ERROR.DEPENDENCY": (
+        "SSH collection dependency unavailable. Check the Netmiko installation.",
+        "Dependencia de consultas SSH no disponible. Revisa la instalación de Netmiko.",
+    ),
+    "LANCTL.DEEP_SCAN.ERROR.CONNECTION": (
+        "Cannot open or close the switch SSH session. Check connectivity, authentication and known_hosts.",
+        "No se puede abrir o cerrar la sesión SSH del switch. Revisa conectividad, autenticación y known_hosts.",
+    ),
+    "LANCTL.DEEP_SCAN.ERROR.TABLE": (
+        "Cannot read or parse a switch table; coverage is incomplete.",
+        "No se puede leer o interpretar una tabla del switch; la cobertura está incompleta.",
+    ),
+    "LANCTL.DEEP_SCAN.ERROR.NEIGHBOR": (
+        "A neighbor advertisement lacks an identity or port; physical adjacency remains unresolved.",
+        "Un anuncio de vecino carece de identidad o puerto; la adyacencia física queda sin resolver.",
+    ),
+    "LANCTL.DEEP_SCAN.ERROR.COVERAGE": (
+        "No managed switches selected. The report only includes host discovery.",
+        "No se han seleccionado switches gestionables. El informe solo incluye descubrimiento de hosts.",
+    ),
+    "LANCTL.DEEP_SCAN.ERROR.OUTPUT": (
+        "Cannot save the discovery report. Check the output path and permissions.",
+        "No se puede guardar el informe de descubrimiento. Revisa la ruta de salida y los permisos.",
+    ),
+    "LANCTL.DEEP_SCAN.ERROR.UNEXPECTED": (
+        "Unexpected deep-scan failure. Consult the diagnostic identifier.",
+        "Fallo inesperado de deep-scan. Consulta el identificador de diagnóstico.",
+    ),
+    "LANCTL.DEEP_SCAN.ERROR.CANCELLED": (
+        "Deep discovery cancelled by the user.",
+        "Descubrimiento profundo cancelado por el usuario.",
+    ),
+    "LANCTL.DEEP_SCAN.HELP": (
+        "L2/L3 discovery and physical topology by evidence; --deep-scan --help",
+        "Descubrimiento L2/L3 y mapa físico por evidencia; --deep-scan --help",
+    ),
+    "LANCTL.DEEP_SCAN.DESCRIPTION": (
+        "L2/L3 discovery and physical topology by evidence using read-only SSH queries.",
+        "Descubrimiento L2/L3 y topología física por evidencia mediante consultas SSH de lectura.",
+    ),
+    "LANCTL.DEEP_SCAN.NETWORK": (
+        "Authorized scope; repeatable. Default: local interface networks.",
+        "Alcance autorizado; repetible. Por defecto: redes de interfaces locales.",
+    ),
+    "LANCTL.DEEP_SCAN.SWITCH": (
+        "Managed switch with a bound SSH credential; repeatable. Drivers: {drivers}",
+        "Switch gestionable con credencial SSH vinculada; repetible. Drivers: {drivers}",
+    ),
+    "LANCTL.DEEP_SCAN.OUTPUT": (
+        "Save the JSON report and topology.",
+        "Guardar el informe JSON y la topología.",
+    ),
+    "LANCTL.DEEP_SCAN.TIMEOUT": (
+        "Seconds per SSH connection/query; host probes use at most one second.",
+        "Segundos por conexión/consulta SSH; las sondas a hosts usan como máximo un segundo.",
+    ),
+    "LANCTL.DEEP_SCAN.WORKERS": (
+        "Concurrent host probes (1-128).",
+        "Sondas concurrentes a hosts (1-128).",
+    ),
+    "LANCTL.DEEP_SCAN.MAX_HOSTS": (
+        "Maximum total hosts in the authorized scope.",
+        "Máximo total de hosts en el alcance autorizado.",
+    ),
+    "LANCTL.DEEP_SCAN.LIMIT_ADJACENCY": (
+        "LLDP/CDP advertises adjacency; it does not verify cables, panels, outlets or locations.",
+        "LLDP/CDP anuncia adyacencias; no verifica cableado, paneles, rosetas ni ubicación.",
+    ),
+    "LANCTL.DEEP_SCAN.LIMIT_MAC": (
+        "Learned MAC addresses may be behind trunks, LAGs, phones, APs or unmanaged switches.",
+        "Las MAC pueden estar detrás de trunks, LAG, teléfonos, AP o switches no gestionables.",
+    ),
+    "LANCTL.DEEP_SCAN.LIMIT_ROUTES": (
+        "Routes and ARP provide L3 context; subnets outside the scope are not probed.",
+        "Rutas y ARP son contexto L3; no se exploran subredes fuera del alcance.",
+    ),
     "LANCTL.SHORTCUT.HELP": (
         "Preview or create a desktop shortcut.",
         "Previsualizar o crear un acceso directo.",

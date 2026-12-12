@@ -93,6 +93,17 @@ VALUE_CHOICES = {
 
 
 def validate_value(path, value, default):
+    if path.startswith("ip.echo"):
+        from lanctl.apps.ip.infrastructure.services.echo import EchoOptions
+
+        field = {
+            "ip.echoScan": "enabled",
+            "ip.echoBroadcast": "broadcast",
+            "ip.echoPort": "port",
+            "ip.echoTimeout": "timeout",
+            "ip.echoAttempts": "attempts",
+        }[path]
+        EchoOptions(**{field: value})
     if path.startswith("gui.") and path != "gui.schemaVersion":
         from lanctl.core.gui_preferences import validate_preferences
 

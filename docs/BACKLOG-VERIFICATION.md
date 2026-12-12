@@ -24,6 +24,55 @@
   y actualización para incorporar esta corrección. Pendiente confirmar la
   plataforma/versión del incidente del usuario y verificar su instalable.
 
+## Auditoría y viabilidad multilenguaje — 24/10/2026
+
+Base: `9f0722c8f15c03cd55e80ac5d6809b94b3db6bf0`, versión `0.3.4-alpha.1`.
+El árbol estaba limpio al empezar; documentación en `codex/data-tasks-audit`.
+El usuario aclara que el objetivo es valorar una migración, pide registrar los
+hallazgos y amplía la evaluación a C#/.NET, Rust, Go, arquitectura híbrida y
+bibliotecas Python propias en C/C++. No se implementan correcciones ni migraciones.
+
+- Se añaden **12 defectos: 1 Crítico, 7 Altos y 4 Medios**, con 15 observaciones
+  reproducidas, y **7 riesgos por inspección**. Detalles y casos en
+  [DATA-TASKS-AUDIT-2026-10-24.md](DATA-TASKS-AUDIT-2026-10-24.md).
+- La evidencia local usa datos temporales, transportes simulados, fallos inyectados
+  y barreras; no se ejecutan comandos en equipos ni se usan credenciales reales.
+  Los 15 `confirmed=true` del JSON indican defectos presentes, no correcciones.
+- La prioridad pasa a **REF-ACCESS-wol-permissions**, seguida de integridad de
+  importaciones/workspaces y contexto/ciclo del monitor. No se alteran cierres
+  anteriores ni se da por resuelto el bloqueo de firmas P40/P42.
+- MIG-01 queda completada como evaluación documental inicial. MIG-02 a MIG-06
+  quedan pendientes, con dependencias y riesgo en
+  [LANGUAGE-MIGRATION-ASSESSMENT-2026-10-24.md](LANGUAGE-MIGRATION-ASSESSMENT-2026-10-24.md).
+  No hay benchmarks de los candidatos ni decisión de retirar Python.
+
+Suite integral local aislada: **1.690 aprobadas, 1 fallo, 1 omisión POSIX y
+1.008 subpruebas aprobadas**, 396,71 s; incluye `legacy_gui` y navegador habilitado.
+El único fallo fue `test_web_reference_artifact_is_current_and_self_contained`:
+se incorporaron documentos sin regenerar todavía `reference/catalog.js`.
+Se regenera el artefacto y se vuelve a verificar por separado: **las 2 pruebas de
+`tests/test_web_reference.py` pasan** (0,86 s), incluido el caso que fallaba.
+No se atribuye a producción ni se presenta como una integral limpia de una sola pasada.
+No se midió cobertura nueva ni se ejecutó CI remoto.
+
+Ruff, formato (529 archivos), Bandit al umbral de CI, pip check, catálogo de
+1.623 puntos y referencia CLI pasaron durante la revisión. Referencia web,
+higiene y `git diff --check` correctos al cierre. La configuración local conserva
+el SHA-256 anterior. El diff confirma que no cambian fuentes, tests, GUI, packaging,
+dependencias, workflows ni catálogo de errores; los contratos públicos y permisos
+permanecen iguales porque no se modifica su implementación.
+
+Un primer intento de comprobación focalizada nombró además un archivo inexistente
+`tests/test_cli_reference.py` y no ejecutó pruebas. Se corrigió la selección al
+archivo real de referencia web; la CLI se verifica mediante su generador `--check`.
+
+Evidencia local no versionada: `.tool-reports/audit_data_tasks_20261024.py`,
+`data-tasks-probes-20261024.json`, `data-tasks-audit-20261024.log`/`.xml`,
+`data-tasks-reference-final.xml`, `migration-inventory-20261024.json`.
+Solo cambian BACKLOG, esta verificación, los dos informes nuevos y la referencia
+web generada. No se compila, instala, publica ni certifica
+una versión estable. Las correcciones registradas siguen pendientes.
+
 ## P69 — separación de preferencias por interfaz y launcher (22/10/2026)
 
 Validación y planificación antes de implementar:

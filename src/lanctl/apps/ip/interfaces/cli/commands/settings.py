@@ -46,6 +46,22 @@ def register_settings_command(commands: argparse._SubParsersAction) -> None:
         "settings",
         help=t("LANCTL.UI.HELP.QUERY_OR_CHANGE_LANCTL_S_PERSISTENT_CONFIGURATION"),
     )
+    for option, kind, key in (
+        ("echo-scan", str, "ENABLED"),
+        ("echo-broadcast", str, "BROADCAST"),
+        ("echo-port", int, "PORT"),
+        ("echo-timeout", float, "TIMEOUT"),
+        ("echo-attempts", int, "ATTEMPTS"),
+    ):
+        command.add_argument(
+            f"--{option}",
+            **(
+                {"choices": ("active", "disabled", "on", "off"), "type": str.casefold}
+                if kind is str
+                else {"type": kind}
+            ),
+            help=t(f"LANCTL.ECHO.HELP.{key}"),
+        )
     command.add_argument(
         "--startup-interface",
         choices=("cli", "tui", "gui"),
@@ -332,6 +348,16 @@ def _run_settings(args: argparse.Namespace) -> int:
         raise ValueError("Preferencias de otra interfaz: solo lectura desde la CLI remota")
     if (
         args.network_range is None
+        and all(
+            getattr(args, name, None) is None
+            for name in (
+                "echo_scan",
+                "echo_broadcast",
+                "echo_port",
+                "echo_timeout",
+                "echo_attempts",
+            )
+        )
         and getattr(args, "startup_interface", None) is None
         and getattr(args, "close_gui_on_launch", None) is None
         and args.list_fields is None
@@ -395,6 +421,21 @@ def _run_settings(args: argparse.Namespace) -> int:
         return 0
 
     changes: list[str] = []
+    for name, key in (
+        ("echo_scan", "echoScan"),
+        ("echo_broadcast", "echoBroadcast"),
+        ("echo_port", "echoPort"),
+        ("echo_timeout", "echoTimeout"),
+        ("echo_attempts", "echoAttempts"),
+    ):
+        value = getattr(args, name, None)
+        if value is not None:
+            if name in ("echo_scan", "echo_broadcast"):
+                if value not in ("active", "disabled", "on", "off"):
+                    raise ValueError(t("LANCTL.ECHO.ERROR.STATE"))
+                value = value in ("active", "on")
+            config[key] = value
+            changes.append(t("LANCTL.ECHO.SUMMARY.SETTING", setting=key, value=value))
     if getattr(args, "startup_interface", None) is not None:
         config["startupInterface"] = args.startup_interface
         changes.append(

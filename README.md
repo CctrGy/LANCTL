@@ -7,6 +7,8 @@
 
 Interfaces de los seis launchers: [CLI y TUI](docs/LAUNCHER-INTERFACES.md).
 
+Descubrimiento opcional de agentes: [LanEcho: escaneo, filtros y configuración](docs/LANECHO.md).
+
 Centro de administración GUI: `lanctl --gui`; consulta [GUI de LANCTL](docs/LANCTL-GUI.md).
 
 Interfaz de escritorio de LANIP: [GUI de LANIP](docs/LANIP-GUI.md).

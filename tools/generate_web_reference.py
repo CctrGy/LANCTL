@@ -17,6 +17,7 @@ from lanctl.apps.rack.cli import build_parser as rack_parser  # noqa: E402
 from lanctl.apps.wire.cli.main import build_parser as wire_parser  # noqa: E402
 from lanctl.bootstrap.lanctl import build_parser as suite_parser  # noqa: E402
 from lanctl.bootstrap.lanmon import build_parser as monitor_parser  # noqa: E402
+from lanctl.core.deep_scan import build_parser as deep_scan_parser  # noqa: E402
 
 OUTPUT = ROOT / "reference" / "catalog.js"
 REPOSITORY = "https://github.com/CctrGy/LANCTL"
@@ -33,6 +34,7 @@ def compatibility() -> dict[str, str]:
 
 ROOTS = (
     (("LANCTL",), suite_parser, False),
+    (("LANCTL", "--deep-scan"), deep_scan_parser, False),
     (("LANIP",), lambda: ip_parser(program_name="LANIP"), True),
     (("LANWIRE",), wire_parser, True),
     (("LANRACK",), rack_parser, True),

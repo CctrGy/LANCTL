@@ -271,6 +271,8 @@ class LanctlTui:
             ]
         if mode == "group":
             return [device for device in source if device.in_group(value)]
+        if mode == "echo":
+            return [device for device in source if "ECHO" in device.discovery_methods]
         if mode in ("dhcp", "statics"):
 
             def in_dhcp(device):
@@ -322,6 +324,8 @@ class LanctlTui:
         ]
         if self.dhcp_range:
             views.extend((("dhcp", ""), ("statics", "")))
+        if any("ECHO" in getattr(device, "discovery_methods", []) for device in self.all_devices):
+            views.append(("echo", ""))
 
         try:
             position = views.index(self.list_filter)
@@ -1576,6 +1580,46 @@ class LanctlTui:
                     ("exit", t("LANCTL.UI.TEXT.QUIT")),
                 )
                 if action in FOOTER_ACTIONS
+            ),
+            *tuple(
+                ("ESCANEO", key, t(label), option, hint, t(description))
+                for key, label, option, hint, description in (
+                    (
+                        "echoScan",
+                        "LANCTL.ECHO.SETTINGS.ENABLED",
+                        "--echo-scan",
+                        "on | off",
+                        "LANCTL.ECHO.HELP.ENABLED",
+                    ),
+                    (
+                        "echoBroadcast",
+                        "LANCTL.ECHO.SETTINGS.BROADCAST",
+                        "--echo-broadcast",
+                        "on | off",
+                        "LANCTL.ECHO.HELP.BROADCAST",
+                    ),
+                    (
+                        "echoPort",
+                        "LANCTL.ECHO.SETTINGS.PORT",
+                        "--echo-port",
+                        "1-65535",
+                        "LANCTL.ECHO.HELP.PORT",
+                    ),
+                    (
+                        "echoTimeout",
+                        "LANCTL.ECHO.SETTINGS.TIMEOUT",
+                        "--echo-timeout",
+                        "0.1-10",
+                        "LANCTL.ECHO.HELP.TIMEOUT",
+                    ),
+                    (
+                        "echoAttempts",
+                        "LANCTL.ECHO.SETTINGS.ATTEMPTS",
+                        "--echo-attempts",
+                        "1-5",
+                        "LANCTL.ECHO.HELP.ATTEMPTS",
+                    ),
+                )
             ),
         )
         fields = []
@@ -4267,6 +4311,8 @@ def _parse_list_filter(parts: list[str]) -> tuple[str, str]:
     if not parts or [part.casefold() for part in parts] in (["--all"], ["-all"]):
         return "all", ""
     lowered = [part.casefold() for part in parts]
+    if lowered in (["-echo"], ["--echo"], ["--echo-only"]):
+        return "echo", ""
     if lowered in (["--connected"], ["-connected"], ["--active"]):
         return "connected", ""
     if lowered in (

@@ -18,6 +18,108 @@ from lanctl.shared.ui_messages_web import WEB_MESSAGES
 from lanctl.shared.ui_messages_words import WORD_MESSAGES
 
 UI_MESSAGES = {
+    "LANCTL.ECHO.SETTINGS.ENABLED": ("LanEcho discovery", "Descubrimiento LanEcho"),
+    "LANCTL.ECHO.SETTINGS.BROADCAST": ("LanEcho broadcast", "Broadcast LanEcho"),
+    "LANCTL.ECHO.SETTINGS.PORT": ("LanEcho UDP port", "Puerto UDP LanEcho"),
+    "LANCTL.ECHO.SETTINGS.TIMEOUT": ("LanEcho wait (seconds)", "Espera LanEcho (segundos)"),
+    "LANCTL.ECHO.SETTINGS.ATTEMPTS": ("LanEcho rounds", "Rondas LanEcho"),
+    "LANCTL.ECHO.FILTER.KNOWN": ("With LanEcho history", "Con detección LanEcho"),
+    "LANCTL.ECHO.ERROR.MODE": (
+        "LanEcho options require scan -echo",
+        "Las opciones LanEcho requieren scan -echo",
+    ),
+    "LANCTL.ECHO.ERROR.TCP": (
+        "TCP port and banner options cannot be combined with scan -echo",
+        "Las opciones de puertos TCP y banners no pueden combinarse con scan -echo",
+    ),
+    "LANCTL.ECHO.HELP.SCAN": (
+        "Discover LanEcho responders instead of scanning TCP ports",
+        "Descubrir respondedores LanEcho en lugar de escanear puertos TCP",
+    ),
+    "LANCTL.ECHO.HELP.ENABLED": (
+        "Enable the final LanEcho discovery phase",
+        "Activar la fase final de descubrimiento LanEcho",
+    ),
+    "LANCTL.ECHO.HELP.DISABLED": (
+        "Disable the final LanEcho discovery phase",
+        "Desactivar la fase final de descubrimiento LanEcho",
+    ),
+    "LANCTL.ECHO.HELP.BROADCAST": (
+        "Use IPv4 broadcast on the exact local interface network",
+        "Usar broadcast IPv4 en la red exacta de la interfaz local",
+    ),
+    "LANCTL.ECHO.HELP.UNICAST": (
+        "Query each authorized IPv4 address directly",
+        "Consultar directamente cada dirección IPv4 autorizada",
+    ),
+    "LANCTL.ECHO.HELP.PORT": ("LanEcho UDP port (1-65535)", "Puerto UDP de LanEcho (1-65535)"),
+    "LANCTL.ECHO.HELP.TIMEOUT": (
+        "LanEcho wait per round in seconds (0.1-10)",
+        "Espera LanEcho por ronda en segundos (0.1-10)",
+    ),
+    "LANCTL.ECHO.HELP.ATTEMPTS": ("LanEcho rounds (1-5)", "Rondas LanEcho (1-5)"),
+    "LANCTL.ECHO.HELP.TARGET": (
+        "Target IPv4, registered MAC/alias, or remote name/alias with broadcast",
+        "IPv4 destino, MAC/alias registrado o nombre/alias remoto con broadcast",
+    ),
+    "LANCTL.ECHO.HELP.NETWORK": (
+        "Authorized IPv4 CIDR for LanEcho discovery",
+        "CIDR IPv4 autorizado para descubrir LanEcho",
+    ),
+    "LANCTL.ECHO.HELP.INTERFACE": (
+        "Local source IPv4 or interface ID",
+        "IPv4 de origen local o ID de interfaz",
+    ),
+    "LANCTL.ECHO.HELP.MAX_HOSTS": (
+        "Maximum authorized LanEcho hosts",
+        "Máximo de hosts LanEcho autorizados",
+    ),
+    "LANCTL.ECHO.HELP.FILTER": (
+        "Only list devices with a historical LanEcho response; discovery shows current evidence",
+        "Listar solo equipos con respuesta LanEcho histórica; discovery muestra la evidencia actual",
+    ),
+    "LANCTL.ECHO.ERROR.LIMITS": (
+        "Invalid LanEcho limits: UDP port 1-65535, wait 0.1-10 s, rounds 1-5",
+        "Límites LanEcho no válidos: puerto UDP 1-65535, espera 0.1-10 s, rondas 1-5",
+    ),
+    "LANCTL.ECHO.ERROR.TARGET": (
+        "LanEcho target must contain 1-128 characters",
+        "El destino LanEcho debe tener entre 1 y 128 caracteres",
+    ),
+    "LANCTL.ECHO.ERROR.SCOPE": (
+        "LanEcho scope exceeds the authorized range or host limit",
+        "El alcance LanEcho supera el rango autorizado o el límite de hosts",
+    ),
+    "LANCTL.ECHO.ERROR.BROADCAST": (
+        "LanEcho broadcast requires one local interface with exactly the requested network and a prefix below /31",
+        "El broadcast LanEcho requiere una interfaz local con exactamente la red solicitada y un prefijo menor que /31",
+    ),
+    "LANCTL.ECHO.ERROR.LAB": (
+        "Real LanEcho discovery is unavailable while a LANLAB scenario is active",
+        "El descubrimiento LanEcho real no está disponible con un escenario LANLAB activo",
+    ),
+    "LANCTL.ECHO.ERROR.SELECTOR": (
+        "Use either a positional selector or --target",
+        "Usa un selector posicional o --target",
+    ),
+    "LANCTL.ECHO.ERROR.UNKNOWN": (
+        "Target is not registered; use an IPv4 address or broadcast to find a remote name/alias",
+        "El destino no está registrado; usa una IPv4 o broadcast para encontrar un nombre/alias remoto",
+    ),
+    "LANCTL.ECHO.ERROR.REQUIRED": (
+        "Provide an element selector or use scan -echo",
+        "Indica un selector de elemento o usa scan -echo",
+    ),
+    "LANCTL.ECHO.ERROR.STATE": (
+        "LanEcho state must be ACTIVE/DISABLED or on/off",
+        "El estado LanEcho debe ser ACTIVE/DISABLED u on/off",
+    ),
+    "LANCTL.ECHO.ERROR.DISCOVERY": (
+        "The LanEcho phase failed; other scan results were retained",
+        "La fase LanEcho ha fallado; se han conservado los demás resultados del escaneo",
+    ),
+    "LANCTL.ECHO.SUMMARY.RESPONSES": ("LanEcho responses: {count}", "Respuestas LanEcho: {count}"),
+    "LANCTL.ECHO.SUMMARY.SETTING": ("LanEcho {setting}: {value}", "LanEcho {setting}: {value}"),
     "LANCTL.MONITOR.VIEW.REQUESTED": (
         "The requested view was sent to LANMON",
         "Se ha enviado a LANMON la vista solicitada",

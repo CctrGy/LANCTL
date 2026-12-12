@@ -1,5 +1,15 @@
 # Trabajo pendiente de LANCTL
 
+## Escaneo automático al arrancar LANIP — 15/11/2026
+
+- [ ] **P141 · Media · Desarrollo pendiente.**
+  Añadir una preferencia booleana de LANIP para controlar el escaneo de red al
+  abrir su interfaz interactiva. Con `true`, iniciar un escaneo al arrancar;
+  con `false` o si la preferencia no existe, abrir la interfaz sin escanear.
+  La opción no afecta al escaneo manual ni a la solicitud de primer escaneo
+  del instalador (P47). Las invocaciones de comandos, ayuda y versión no
+  disparan el escaneo automático.
+
 ## Revisión de estado — 12/11/2026
 
 **57 entradas abiertas:** 53 P, tres REF y una revisión visual sin ID. Incluyen
@@ -2161,9 +2171,81 @@ nuevas mantienen su estado; no se ha compilado ni publicado una distribución.
   consta apertura de GUI. No se confirma que estos avisos tengan la misma causa
   que P90. Faltan pasos exactos de reproducción y traceback para determinarla.
 
-## Estado vigente — 22/10/2026, cierre de P69
+## Estado vigente — 24/10/2026, auditoría de datos y tareas
 
-Esta sección prevalece sobre los resultados históricos de ciclos anteriores.
+Se revisan persistencia, proyectos compartidos, monitor, secuencias, procesos,
+plugins, acceso remoto y coordinación. **12 hallazgos nuevos: 1 Crítico, 7 de
+gravedad Alta y 4 de gravedad Media; 15 observaciones reproducidas en datos temporales.**
+No son correcciones implementadas ni una certificación estable. Las fuentes y los
+recursos visuales de GUI-DESIGN permanecen iguales al commit examinado
+`9f0722c8f15c03cd55e80ac5d6809b94b3db6bf0`.
+
+Informe, escenarios, archivos, impacto y pruebas requeridas:
+[DATA-TASKS-AUDIT-2026-10-24.md](DATA-TASKS-AUDIT-2026-10-24.md).
+Los cierres anteriores conservan su alcance; estos hallazgos amplían las rutas y
+los escenarios comprobados. Se anteponen las pérdidas de datos y mezclas de
+contexto a nuevas funcionalidades. **Primera corrección recomendada:
+REF-ACCESS-wol-permissions; después REF-DATA-import.**
+
+El usuario precisa que la revisión solicitada buscaba evaluar migrar el proyecto
+a otro lenguaje. Solicita añadir todos los fallos al backlog y comparar C#/.NET,
+Rust y Go, además de una arquitectura multilenguaje sincronizada y bibliotecas
+Python propias escritas en C/C++. La entrega es de análisis y documentación; no inicia estas
+correcciones ni una reescritura. Véase
+[LANGUAGE-MIGRATION-ASSESSMENT-2026-10-24.md](LANGUAGE-MIGRATION-ASSESSMENT-2026-10-24.md).
+
+| Orden | Pendiente de iniciar | Alcance / dependencia |
+| --- | --- | --- |
+| 0 | REF-ACCESS-wol-permissions · Crítica | DT-12: `wol.send` permite configurar plantillas y solicitar comandos SSH con credenciales vinculadas; autorización por acción y efectos. |
+| 1 | REF-DATA-import · Alta | DT-01: snapshot validado y rollback bajo lock; límites de importación R-03. |
+| 2 | REF-DATA-workspace · Alta | DT-02: recuperación de materialización conjunta de devices/grupos/físico/metadatos. |
+| 3 | REF-MON-context · Alta | DT-03/04: proyecto solicitado = inventario ejecutado; muestras/estados separados por proyecto, migración explícita. |
+| 4 | REF-MON-lifecycle · Alta | DT-05/09: singleton, arranque/parada confirmados y compensación de submit; revisar R-05/06. Depende del contrato de contexto anterior. |
+| 5 | REF-DATA-autosave · Alta | DT-07: recuperación del temporizador y escritor terminado antes de cierre; preservar consolas físicas y coordinación GUI-DESIGN. |
+| 6 | REF-WOL-execution · Alta | DT-10 antes de DT-06: origen de timeout y políticas efectivas por paso, cooldown e intentos. |
+| 7 | REF-MON-retention · Media | DT-08: agregados históricos conservados al purgar; depende del ámbito/migraciones monitor. |
+| 8 | REF-PLUGIN-storage · Media | DT-11: rechazar esquemas futuros antes de modificar; previo a migrar observaciones/plugins. |
+
+- [ ] Completar REF-ACCESS-wol-permissions con regresiones de mínimo privilegio,
+  variantes sintácticas y separación entre envío, configuración y ejecución SSH.
+- [ ] Completar REF-DATA-import y sus regresiones de escritor concurrente,
+  sustitución del ZIP, fallo parcial y recuperación.
+- [ ] Completar REF-DATA-workspace y comprobar fallos en cada escritura y reapertura.
+- [ ] Completar REF-MON-context sin atribuir automáticamente datos históricos ambiguos.
+- [ ] Completar REF-MON-lifecycle con pruebas de competencia, fallo de arranque y parada.
+- [ ] Completar REF-DATA-autosave sin reabrir cambios visuales de GUI-DESIGN.
+- [ ] Completar REF-WOL-execution conservando opciones e identificadores públicos.
+- [ ] Completar REF-MON-retention con buckets parcialmente afectados por limpieza.
+- [ ] Completar REF-PLUGIN-storage y enlazar su contrato con REF-P34-migration.
+- [ ] Medir y tratar R-01/02/04/07: coste del historial/VLF, cancelación, salida
+  remota y confirmación de órdenes. Se mantienen como riesgos por inspección,
+  separados de los defectos reproducidos.
+- [ ] Verificar R-05/06 dentro de REF-MON-lifecycle: migraciones SQLite
+  interrumpidas y concurrencia de incidencias/transiciones.
+- [x] MIG-01 · Evaluación documental inicial: C#/.NET, Rust, Go, arquitectura
+  híbrida y extensiones Python en C/C++. Viabilidad, límites y propuesta descritos
+  en el informe; ninguna plataforma escogida ni migración iniciada.
+- [ ] MIG-02 · Medir CPU, disco, red, memoria y conversiones en cargas representativas
+  antes de seleccionar componentes nativos.
+- [ ] MIG-03 · Definir contratos interoperables, propietario del estado, cambio de
+  proyecto, permisos por acción, tareas y recuperación. Resolver defectos de las
+  rutas correspondientes antes de considerarlas referencia de compatibilidad.
+- [ ] MIG-04 · Evaluar un prototipo C/C++ con wrapper Python y pruebas diferenciales,
+  solo tras identificar una función adecuada en MIG-02. Conservar API y datos.
+- [ ] MIG-05 · Si se plantea retirar el Core Python, comparar prototipos equivalentes
+  en .NET/Rust/Go con VLF, tareas, GUI Windows/Linux y puente de plugins.
+- [ ] MIG-06 · Decidir arquitectura y adopción por etapas según evidencia y coste.
+  No retirar Python antes de resolver compatibilidad de plugins; no introducir
+  todos los lenguajes sin un beneficio demostrado.
+
+REF-P34-migration, REF-P47-interface/P47, REF-P50-session/P50, P71 y P72 siguen
+pendientes tras las prioridades de integridad. P40/P42 mantienen el bloqueo por
+ausencia de editor oficial autorizado. Continúan las certificaciones nativas y
+CI remoto. No se ha actualizado ni publicado la versión del programa.
+
+## Corte anterior — 22/10/2026, cierre de P69
+
+Esta sección conserva los resultados del cierre de P69; el orden vigente está arriba.
 No se ha publicado ni instalado una versión estable nueva.
 
 | Estado | Entradas | Verificación / dependencia pendiente |
@@ -2192,7 +2274,7 @@ los valores almacenados y las rutas locales CLI explícitas se conservan. Eviden
 [BACKLOG-VERIFICATION.md](BACKLOG-VERIFICATION.md). La versión continúa siendo
 `0.3.4-alpha.1`; esto no certifica una nueva entrega estable.
 
-Siguiente prioridad disponible: **REF-P34-migration**, adaptación de los plugins
+Prioridad recomendada en aquel corte: **REF-P34-migration**, adaptación de los plugins
 heredados y consolidación de su estado entre propietarios. P69, REF-P69-settings y
 REF-P69-remote-lifecycle quedan cerradas en fuentes; falta certificar el servicio
 instalado/portable, Linux con su cuenta real y SSH externo, además de CI remoto.
@@ -3884,3 +3966,34 @@ exterior del rack. Se conserva el puerto real en la vista general, símbolo con
 fibras convergentes y contorno discontinuo. Una posición antigua dentro de un
 área se coloca fuera de ella al dibujar, sin reescribir el inventario. Pendiente
 validación Qt/instalables; pruebas Chromium ES/EN y persistencia documentadas.
+
+## Reporte en programa instalado: LANIP no responde — 20/11/2026
+
+- [ ] Registrar y revisar la incidencia comunicada por el usuario desde el
+  programa instalado. Mensaje aportado:
+
+  ```text
+  La GUI de LANIP no responde; no se abrirá otra ventana (0eD094FB89)
+
+  Source: LANCTL.Suite.GUI.Launcher
+  Code: SUITE.GUI.FAILED
+  ID: 0eD094FB89
+  ```
+
+  Anotado únicamente para dejar constancia, según petición del usuario.
+  Versión instalada, pasos previos, frecuencia y traza no aportados.
+  Pendiente de diagnóstico; no se atribuye una causa ni se confirma relación
+  con otras incidencias de bloqueo de LANIP. Este registro no implica una
+  corrección ni una comprobación del ejecutable instalado.
+
+  Diagnóstico posterior (20/11/2026): reproducido con el `lanip.exe` instalado
+  y directorios temporales de datos/secretos. El proceso termina con código
+  3762504530 y excepción Python.NET: `'TranslatedText' value cannot be
+  converted to System.String`. El título de LANIP se entregaba al backend
+  nativo como subclase de `str`. Corregido en fuentes convirtiendo el título
+  traducido mediante `str(t(...))`, sin cambiar la clave ni las traducciones.
+  Regresión: los puntos de entrada de escritorio deben entregar un título
+  de tipo `str` exacto. Verificación: 64 pruebas de iconos, arranque, host y
+  escritorio correctas; apertura/cierre real de LANIP desde fuentes en Windows
+  con datos temporales, salida 0 y stderr vacío; Ruff y diff correctos.
+  Pendiente reconstruir el instalable y verificar LANCTL → LANIP con ese build.

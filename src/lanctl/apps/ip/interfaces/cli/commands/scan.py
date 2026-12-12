@@ -29,7 +29,25 @@ def register_scan_command(commands: argparse._SubParsersAction) -> None:
             )
         ),
     )
-    command.add_argument("selector", help=t("LANCTL.UI.HELP.IP_MAC_OR_ALIAS_REGISTERED_IN_LANCTL"))
+    command.add_argument(
+        "selector", nargs="?", help=t("LANCTL.UI.HELP.IP_MAC_OR_ALIAS_REGISTERED_IN_LANCTL")
+    )
+    from lanctl.apps.ip.interfaces.cli.commands.echo import add_echo_options
+
+    command.add_argument("-echo", "--echo", action="store_true", help=t("LANCTL.ECHO.HELP.SCAN"))
+    add_echo_options(command, standalone=True)
+    command.add_argument(
+        "-target", "--target", dest="echo_target", help=t("LANCTL.ECHO.HELP.TARGET")
+    )
+    command.add_argument("--network", dest="echo_network", help=t("LANCTL.ECHO.HELP.NETWORK"))
+    command.add_argument("--interface", dest="echo_interface", help=t("LANCTL.ECHO.HELP.INTERFACE"))
+    command.add_argument(
+        "--max-hosts",
+        dest="echo_max_hosts",
+        type=int,
+        default=config["maxHosts"],
+        help=t("LANCTL.ECHO.HELP.MAX_HOSTS"),
+    )
     command.add_argument(
         "--ports",
         default="common",
@@ -82,6 +100,25 @@ def _shown(value) -> str:
 
 
 def run_scan(args: argparse.Namespace) -> int:
+    if getattr(args, "echo", False):
+        from lanctl.apps.ip.interfaces.cli.commands.echo import run_echo_scan
+
+        return run_echo_scan(args)
+    if not args.selector:
+        raise ValueError(t("LANCTL.ECHO.ERROR.REQUIRED"))
+    if any(
+        getattr(args, field, None) is not None
+        for field in (
+            "echo_target",
+            "echo_network",
+            "echo_interface",
+            "echo_broadcast",
+            "echo_port",
+            "echo_timeout",
+            "echo_attempts",
+        )
+    ):
+        raise ValueError(t("LANCTL.ECHO.ERROR.MODE"))
     device = DeviceDatabase(args.database).resolve(args.selector)
     from lanctl.apps.ip.domain.discovery import require_real_target
 
