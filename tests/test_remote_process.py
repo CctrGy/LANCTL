@@ -2,6 +2,7 @@
 
 import subprocess
 import sys
+import time
 import tracemalloc
 from concurrent.futures import CancelledError, ThreadPoolExecutor
 from pathlib import Path
@@ -31,6 +32,29 @@ def test_large_simultaneous_streams_are_drained_with_shared_limit():
     result = bounded_run(command, timeout=10, max_output=65536)
     assert result.returncode == 0
     assert result.truncated
+    assert len((result.stdout + result.stderr).encode()) == 65536
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows timer-resolution regression")
+def test_large_pipe_burst_survives_a_coarse_timer(monkeypatch):
+    from lanctl.apps.access import remote_process
+
+    def coarse_sleep(interval):
+        time.sleep(max(interval, 0.015625) if interval else 0)
+
+    monkeypatch.setattr(
+        remote_process, "time", SimpleNamespace(monotonic=time.monotonic, sleep=coarse_sleep)
+    )
+    result = bounded_run(
+        [
+            sys.executable,
+            "-c",
+            "import os; chunk=b'x'*8192; [(os.write(1,chunk),os.write(2,chunk)) for _ in range(1024)]",
+        ],
+        timeout=10,
+        max_output=65536,
+    )
+    assert result.returncode == 0 and result.truncated
     assert len((result.stdout + result.stderr).encode()) == 65536
 
 

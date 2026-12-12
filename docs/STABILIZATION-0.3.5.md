@@ -83,6 +83,14 @@ metadatos ni los instalables de esta beta.
   62,1660 %. Los últimos ajustes de runtime/recursos se verifican de nuevo en CI.
 - El runner Linux instala xterm/Xvfb para ejecutar la prueba Gio de accesos
   `.desktop` con un terminal real. No se sustituye ni se omite esa prueba.
+- Captura remota: durante una ráfaga se cede CPU sin depender del temporizador
+  grueso de Windows/Python 3.10. Se mantiene la espera temporizada cuando no hay
+  actividad, el plazo de cancelación y el límite compartido de stdout/stderr.
+  Reproducción con 16 MiB emitidos y temporizador grueso: antes agotaba 10 s;
+  después, 0,125 s y 64 KiB retenidos. Regresión de proceso real añadida.
+  Migración/captura/HTTP/control raíz: 29 pruebas correctas y una omisión en
+  cada Python 3.10/3.11. La inyección de fallo normaliza los alias 8.3 de rutas
+  temporales para comprobar el mismo destino real en Windows.
 - El Setup retira ejecutables/accesos GUI heredados por nombres concretos;
   la actualización nativa comprueba esa retirada y conserva un archivo ajeno.
   Las descripciones de Core/PATH usan las claves bilingües existentes.

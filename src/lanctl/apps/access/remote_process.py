@@ -85,10 +85,12 @@ def bounded_run(
     try:
         pending = dict(enumerate(streams))
         read = _pipe_reader(streams)
+        active_until = time.monotonic() + 0.02
         while pending or process.poll() is None:
             if cancel_event is not None and cancel_event.is_set():
                 raise CancelledError()
-            if time.monotonic() >= deadline:
+            now = time.monotonic()
+            if now >= deadline:
                 # Do not attach captured output to exceptions/logs.
                 raise subprocess.TimeoutExpired(command, timeout)
             received = False
@@ -106,7 +108,15 @@ def bounded_run(
                 retained[index].extend(kept)
                 size += len(kept)
                 truncated |= len(kept) != len(chunk)
-            if not received:
+            if received:
+                active_until = now + 0.02
+            elif os.name == "nt" and pending and now < active_until:
+                # Windows/Python 3.10 can round a 1 ms sleep to a full timer
+                # tick. Yield briefly during an output burst so backpressure
+                # does not consume the command's deadline. Idle pipes retain
+                # their timed backoff; no host-wide timer setting is changed.
+                time.sleep(0)
+            else:
                 interval = 0.001 if os.name == "nt" else 0.01
                 time.sleep(min(interval, max(0, deadline - time.monotonic())))
         result = subprocess.CompletedProcess(

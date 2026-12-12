@@ -12,13 +12,13 @@ from lanctl.core.file_transaction import atomic_write_bytes, locked_file
 class DataMigrationTests(unittest.TestCase):
     def test_interrupted_copy_does_not_import_the_source_completion_marker(self):
         with tempfile.TemporaryDirectory() as temporary:
-            installed = Path(temporary) / "installed"
+            installed = Path(temporary).resolve() / "installed"
             legacy = installed / "data" / "lc"
             (legacy / "config").mkdir(parents=True)
             source_marker = legacy / "config" / "migration-v2.complete"
             source_marker.write_text("LANCTL-DATA-V2\n", encoding="ascii")
             (legacy / "z-notes.txt").write_text("preserved data", encoding="utf-8")
-            target = Path(temporary) / "new-data"
+            target = Path(temporary).resolve() / "new-data"
             marker = target / "config" / "migration-v2.complete"
 
             def interrupted(path, content):
@@ -43,11 +43,11 @@ class DataMigrationTests(unittest.TestCase):
 
     def test_live_legacy_locks_are_not_migrated_as_data(self):
         with tempfile.TemporaryDirectory() as temporary:
-            installed = Path(temporary) / "installed"
+            installed = Path(temporary).resolve() / "installed"
             legacy = installed / "data" / "lc"
             legacy.mkdir(parents=True)
             (legacy / "notes.txt").write_text("preserved data", encoding="utf-8")
-            target = Path(temporary) / "new-data"
+            target = Path(temporary).resolve() / "new-data"
             with (
                 patch("lanctl.core.data_migration.application_directory", return_value=installed),
                 patch.dict("os.environ", {"LANCTL_DATA_DIR": str(target)}, clear=True),
