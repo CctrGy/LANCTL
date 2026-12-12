@@ -68,10 +68,14 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[dev]" pyinstaller==6.21.0
       - run: python -m pip check
+      - name: Native terminal fixture for Gio shortcut tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xterm xvfb xauth xfonts-base
       - name: Tests
         run: |
           set +e
-          python -m coverage run --branch --source=src -m pytest -p no:cacheprovider --junitxml=pytest.xml 2>&1 | tee test-output.log
+          xvfb-run -a python -m coverage run --branch --source=src -m pytest -p no:cacheprovider --junitxml=pytest.xml 2>&1 | tee test-output.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
             grep -E 'FAIL:|ERROR:|FAILED|AssertionError|ModuleNotFoundError|AttributeError|OSError|Ran [0-9]+ tests' test-output.log | tail -10 | while IFS= read -r line; do
@@ -163,7 +167,9 @@ jobs:
           $version = '${{ needs.prepare.outputs.version }}'
           $setup = (Resolve-Path "dist/release/LANCTL-$version-windows-x64-setup.exe").Path
           $install = Join-Path $env:RUNNER_TEMP 'LANCTL-clean-install'
-          $setupArguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$install")
+          $groupName = 'LANCTL-release-smoke'
+          $group = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) $groupName
+          $setupArguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$install", "/GROUP=$groupName")
           $installed = Start-Process -FilePath $setup -ArgumentList $setupArguments -Wait -PassThru
           if ($installed.ExitCode -ne 0) { throw "Clean installation failed ($($installed.ExitCode))" }
           & "$install/LANCTL.exe" --version
@@ -177,8 +183,27 @@ jobs:
           $sentinel = Join-Path $env:ProgramData 'LANCTL/config/release-sentinel.txt'
           New-Item -ItemType Directory -Force -Path (Split-Path $sentinel) | Out-Null
           Set-Content -LiteralPath $sentinel -Value 'preserve-release-data' -Encoding utf8
+          $retiredLaunchers = @('LANCTL-GUI.exe', 'lanctl-window.exe', 'landemo.exe')
+          foreach ($retired in $retiredLaunchers) {
+            [IO.File]::WriteAllBytes((Join-Path $install $retired), [byte[]]@(0x4D,0x5A))
+          }
+          $retiredLinks = @('LANCTL', 'LANIP', 'LANWIRE', 'LANRACK', 'LANACCESS', 'LANMON')
+          foreach ($retired in $retiredLinks) {
+            Set-Content -LiteralPath (Join-Path $group "$retired GUI.lnk") -Value 'inert shortcut fixture' -Encoding ascii
+          }
+          $foreignFile = Join-Path $install 'custom-helper.exe'
+          Set-Content -LiteralPath $foreignFile -Value 'preserve-foreign-file' -Encoding ascii
           $updated = Start-Process -FilePath $setup -ArgumentList $setupArguments -Wait -PassThru
           if ($updated.ExitCode -ne 0) { throw "Clean update failed ($($updated.ExitCode))" }
+          foreach ($retired in $retiredLaunchers) {
+            if (Test-Path -LiteralPath (Join-Path $install $retired)) { throw "Retired launcher remains: $retired" }
+          }
+          foreach ($retired in $retiredLinks) {
+            if (Test-Path -LiteralPath (Join-Path $group "$retired GUI.lnk")) { throw "Retired GUI shortcut remains: $retired" }
+          }
+          if ((Get-Content -LiteralPath $foreignFile -Raw).Trim() -ne 'preserve-foreign-file') {
+            throw 'Upgrade changed an unrelated file'
+          }
           & "$install/lanip.exe" demo --output (Join-Path $env:RUNNER_TEMP 'LANCTL-demo')
           if ($LASTEXITCODE -ne 0) { throw 'Installed demo walkthrough failed' }
           $uninstalled = Start-Process -FilePath "$install/unins000.exe" -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -Wait -PassThru

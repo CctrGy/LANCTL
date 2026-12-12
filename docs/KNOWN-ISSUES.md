@@ -6,6 +6,9 @@
   herramientas disponibles. ICMP o ARP pueden estar bloqueados aunque el equipo
   esté conectado.
 - `smbclient`, `arping` y `xdg-open` son integraciones opcionales en Linux.
+- Los accesos `.desktop` CLI/TUI de Linux necesitan una sesión gráfica y un
+  emulador de terminal. El DEB sugiere `x-terminal-emulator`; las pruebas de
+  lanzamiento de accesos usan un terminal real bajo Xvfb en CI.
 - El tarball Linux no instala ni administra servicios systemd.
 - El servicio systemd usa datos en `/var/lib/lanctl` y secretos en
   `/etc/lanctl/access`; no comparte automáticamente el proyecto del usuario.

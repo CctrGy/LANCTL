@@ -69,8 +69,27 @@ metadatos ni los instalables de esta beta.
   y 3.11. Se corrige el aislamiento de la prueba de apertura CLI y la limpieza
   del autorizador SQLite de inyección de fallo, incompatible con `None` en
   Python 3.10. La prueba conserva el rechazo de COMMIT y las aserciones de rollback.
-- Matriz completa y cobertura de ramas: en curso; los resultados finales se
-  registrarán al terminar. No se declaran cubiertas las plataformas pendientes.
+- Catálogos generados con LF y comprobaciones de bytes exactos. El checkout
+  limpio conserva los hashes del manifiesto; antes, la conversión CRLF/LF de
+  Git invalidaba los catálogos generados en Windows.
+- Recarga de plugins: la espera acotada de limpieza ocurre fuera del bloqueo
+  del registro y el arranque de los hilos de limpieza se publica atómicamente.
+  Las regresiones impiden activar otra generación antes de terminar el proceso
+  y conservan el rechazo cuando vence el plazo. Pruebas posteriores: 133 correctas
+  y 2 omitidas en Python 3.10; 156 correctas y 2 omitidas en Python 3.11,
+  incluyendo comprobaciones de distribución y del resolver de CI.
+- La suite base Windows/Python 3.11 pasó 1778 pruebas y 691 subtests, con 53
+  omisiones. Cobertura con ramas: 72,2146 %; cobertura específica de ramas:
+  62,1660 %. Los últimos ajustes de runtime/recursos se verifican de nuevo en CI.
+- El runner Linux instala xterm/Xvfb para ejecutar la prueba Gio de accesos
+  `.desktop` con un terminal real. No se sustituye ni se omite esa prueba.
+- El Setup retira ejecutables/accesos GUI heredados por nombres concretos;
+  la actualización nativa comprueba esa retirada y conserva un archivo ajeno.
+  Las descripciones de Core/PATH usan las claves bilingües existentes.
+- Revisión integrada con `main`: [PR #35 en borrador](https://github.com/CctrGy/LANCTL/pull/35),
+  rama `stabilization/0.3.5-beta.2`. Certificación final de matrices y paquetes
+  en curso. Los binarios locales previos son evidencia de prueba; las nuevas
+  fuentes requieren sus propios artefactos de CI.
 
 ## Condiciones para 0.3.5 estable
 

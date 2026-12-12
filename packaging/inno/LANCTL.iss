@@ -40,8 +40,8 @@ Name: monitor; Description: "{cm:TypeMonitor}"
 Name: custom; Description: "{cm:TypeCustom}"; Flags: iscustom
 
 [Components]
-Name: core; Description: "LANCTL application"; Types: standard monitor custom; Flags: fixed
-Name: path; Description: "Add LANCTL to system PATH"; Types: standard monitor custom
+Name: core; Description: "{cm:Core}"; Types: standard monitor custom; Flags: fixed
+Name: path; Description: "{cm:Path}"; Types: standard monitor custom
 Name: monitor; Description: "{cm:Monitor}"; Types: standard monitor custom
 Name: plugins; Description: "{cm:Plugins}"; Types: standard monitor custom
 Name: plugins\example; Description: "{cm:Example}"; Types: standard monitor custom
@@ -81,7 +81,15 @@ Source: "..\..\packaging\clink\README.md"; DestDir: "{app}\clink"; Flags: ignore
 [InstallDelete]
 ; Limpia launchers heredados que pudieron quedar al actualizar instalaciones
 ; anteriores a la separación actual entre raíz y aplicaciones.
+Type: files; Name: "{app}\LANCTL-GUI.exe"
+Type: files; Name: "{app}\lanctl-window.exe"
 Type: files; Name: "{app}\landemo.exe"
+Type: files; Name: "{group}\LANCTL GUI.lnk"
+Type: files; Name: "{group}\LANIP GUI.lnk"
+Type: files; Name: "{group}\LANWIRE GUI.lnk"
+Type: files; Name: "{group}\LANRACK GUI.lnk"
+Type: files; Name: "{group}\LANACCESS GUI.lnk"
+Type: files; Name: "{group}\LANMON GUI.lnk"
 
 [Icons]
 Name: "{group}\LANCTL TUI"; Filename: "{app}\LANCTL.exe"; Parameters: "--tui"; WorkingDir: "{app}"; IconFilename: "{app}\assets\launcher-icons\terminal.ico"
