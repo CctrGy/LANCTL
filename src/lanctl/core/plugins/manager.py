@@ -7,6 +7,7 @@ import re
 import shutil
 import sys
 import tempfile
+import time
 from contextlib import suppress
 from copy import deepcopy
 from dataclasses import dataclass, field, make_dataclass
@@ -45,6 +46,7 @@ from lanctl.core.plugins.publishers import TrustedPublisherStore
 
 PLUGIN_ROOT = application_path("data/lc/plugins")
 PLUGIN_REGISTRY = application_path("data/lc/plugins.registry")
+_PROCESS_RELOAD_TIMEOUT = 5.0
 
 
 def _synchronized(method):
@@ -479,10 +481,18 @@ class PluginManager:
         return plugin
 
     def reload(self, plugin_id: str) -> InstalledPlugin:
+        deadline = time.monotonic() + _PROCESS_RELOAD_TIMEOUT
         with self._lock:
             plugin = self.get(plugin_id)
             granted, trusted = set(plugin.granted), plugin.trusted
+            identifier = plugin.manifest.plugin_id
         self.disable(plugin_id)
+        with self._lock:
+            cleanup = self._authorization.cleanups.get(identifier)
+        # disable() deliberately bounds its wait. Process shutdown can need the
+        # remaining reload budget; never wait while holding registry/API locks.
+        if cleanup is not None and getattr(cleanup, "process_cleanup", False):
+            cleanup.join(max(0, deadline - time.monotonic()))
         return self.enable(plugin_id, grant=granted, trusted=trusted)
 
     @_synchronized

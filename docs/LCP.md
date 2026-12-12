@@ -124,6 +124,10 @@ de llamadas conservan el identificador de función y el diagnóstico remoto.
 `terminationConfirmed` corresponde al propietario consultado, no es una
 confirmación agregada de todos los launchers abiertos.
 
+La recarga espera la limpieza del proceso con un plazo acotado y sin mantener
+el bloqueo del registro. Si el cierre sigue pendiente o falla, se rechaza la
+nueva generación y se conserva el estado de terminación para su diagnóstico.
+
 Los procesos no comparten locks de almacenamiento con el worker y sus canales
 son exclusivos de cada generación. El proceso termina si desaparece el host,
 incluidos los hilos no cooperativos. La política Python y sus límites siguen
