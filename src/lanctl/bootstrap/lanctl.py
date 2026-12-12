@@ -55,9 +55,6 @@ def build_parser() -> LANCTLArgumentParser:
     mode.add_argument(
         "-tui", "--tui", action="store_true", help=t("LANCTL.UI.TEXT.OPEN_THE_MAIN_TUI")
     )
-    mode.add_argument(
-        "--gui", action="store_true", help=t("LANCTL.UI.TEXT.OPEN_THE_LANCTL_GRAPHICAL_HUB")
-    )
     links = parser.add_mutually_exclusive_group()
     for key, label in (
         ("web", t("LANCTL.SUITE.LINK.WEBSITE")),
@@ -81,7 +78,10 @@ def build_parser() -> LANCTLArgumentParser:
         child.add_argument("arguments", nargs=argparse.REMAINDER, help=argparse.SUPPRESS)
     for name in ("plugin", "settings", "language", "backend"):
         child = launchers.add_parser(
-            name, help=t("LANCTL.UI.TEXT.SHARED_SUITE_ADMINISTRATION"), add_help=False
+            name,
+            aliases=["plugins"] if name == "plugin" else [],
+            help=t("LANCTL.UI.TEXT.SHARED_SUITE_ADMINISTRATION"),
+            add_help=False,
         )
         child.add_argument("arguments", nargs=argparse.REMAINDER, help=argparse.SUPPRESS)
     from lanctl.apps.suite.shortcuts_cli import register_shortcut_command
@@ -92,12 +92,6 @@ def build_parser() -> LANCTLArgumentParser:
         help=t(
             "LANCTL.UI.TEXT.INITIALIZE_INSTALLATION_PREFERENCES_WITHOUT_OVERWRITING_EXISTING_ONES"
         ),
-    )
-    setup.add_argument(
-        "--theme",
-        choices=("graphite", "midnight", "forest", "violet", "light"),
-        default="graphite",
-        help=t("LANCTL.UI.TEXT.INITIAL_THEME"),
     )
     setup.add_argument(
         "--plugins",
@@ -117,14 +111,6 @@ def build_parser() -> LANCTLArgumentParser:
         help=t("LANCTL.UI.TEXT.REGISTER_OR_REMOVE_CLINK_COMPLETION_FOR_THE_CURRENT_USER"),
     )
     completions.add_argument("action", choices=("install", "uninstall"))
-    post_install = launchers.add_parser(
-        "post-install", help=t("LANCTL.UI.TEXT.OPEN_LANIP_AS_THE_NORMAL_USER_AFTER_INSTALLATION")
-    )
-    post_install.add_argument(
-        "--first-scan",
-        action="store_true",
-        help=t("LANCTL.UI.TEXT.PREPARE_RANGE_CONFIRMATION_DO_NOT_START_PROBES"),
-    )
     return parser
 
 
@@ -154,6 +140,10 @@ def main(argv: list[str] | None = None) -> int:
     initialize_language()
     configure_utf8_stdio()
     arguments = normalize_help_arguments(list(sys.argv[1:] if argv is None else argv))
+    if arguments and arguments[0] in {"-plugin", "--plugin", "-plugins", "--plugins", "plugins"}:
+        arguments[0] = "plugin"
+    if arguments == ["plugin"]:
+        arguments.append("--help")
     if arguments and arguments[0] == "--deep-scan":
         from lanctl.core.deep_scan import main as deep_scan_main
 
@@ -182,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
         from lanctl.bootstrap.lanip import main as ip_main
 
         return ip_main(arguments)
-    if arguments and arguments[0] in {"setup-defaults", "completions", "post-install"}:
+    if arguments and arguments[0] in {"setup-defaults", "completions"}:
         import json
 
         args = build_parser().parse_args(arguments)
@@ -191,7 +181,6 @@ def main(argv: list[str] | None = None) -> int:
                 from lanctl.core.installation import initialize_defaults
 
                 result = initialize_defaults(
-                    theme=args.theme,
                     plugins=args.plugins,
                     language=args.language,
                     change_language=args.change_language,
@@ -200,10 +189,6 @@ def main(argv: list[str] | None = None) -> int:
                 from lanctl.core.clink_integration import configure_clink
 
                 result = configure_clink(args.action)
-            else:
-                from lanctl.core.first_scan import launch_installed_gui
-
-                result = launch_installed_gui(first_scan=args.first_scan)
             print(json.dumps(result, ensure_ascii=False))
             return 0
         except (OSError, ValueError) as exc:
@@ -233,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
 
         parser = build_parser()
         args = parser.parse_args(arguments)
-        if args.launcher or args.gui or args.cli or args.tui or args.admin:
+        if args.launcher or args.cli or args.tui or args.admin:
             parser.error("usa el enlace oficial sin otros modos ni comandos")
         key = next(key for key in get_official_links() if getattr(args, key))
         # Plain complete URLs are clickable in capable terminals and remain useful
@@ -249,7 +234,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 2
         return 0
-    if not arguments or arguments[0] in {"--cli", "-cli", "--tui", "-tui", "--gui"}:
+    if not arguments or arguments[0] in {"--cli", "-cli", "--tui", "-tui"}:
         from lanctl.apps.suite.interfaces import run_console
 
         args = build_parser().parse_args(arguments)
@@ -258,18 +243,6 @@ def main(argv: list[str] | None = None) -> int:
         from lanctl.apps.access.settings_lifecycle import _recover_on_startup
 
         _recover_on_startup()
-        if args.gui:
-            from lanctl.apps.suite.gui import run_gui
-
-            try:
-                return run_gui()
-            except (ImportError, OSError, RuntimeError) as exc:
-                from lanctl.core.errors import errors
-
-                errors.from_exception(
-                    exc, origin="LANCTL.Suite.GUI.Start", code="SUITE.GUI.START.FAILED", level=43
-                )
-                return 2
         return run_console(tui=args.tui)
     parser = build_parser()
     parser.parse_args(arguments)

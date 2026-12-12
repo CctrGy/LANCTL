@@ -1,7 +1,4 @@
-import json
 from unittest.mock import patch
-
-import pytest
 
 from lanctl.apps.monitor.log_stream import open_log_window
 from lanctl.apps.monitor.log_tui import LogViewModel
@@ -68,58 +65,3 @@ def test_log_follower_bounded_batches_without_losing_appended_lines(tmp_path):
     assert [len(batch) for batch in batches] == [1000, 1000, 200]
     assert [r["message"] for batch in batches for r in batch] == [f"line-{i}" for i in range(2200)]
     assert follower.poll() == []
-
-
-def test_gui_activity_levels_reach_real_log_follower_and_tui_filter(tmp_path):
-    from lanctl.apps.monitor.event_view import read_events
-    from lanctl.apps.monitor.log_stream import LogFollower
-    from lanctl.core.logger import write_log
-
-    follower = LogFollower(tmp_path)
-    assert follower.poll() == []
-    messages = [
-        "GUI_ACTIVITY "
-        + json.dumps(
-            {
-                "schemaVersion": 1,
-                "level": 20,
-                "message": "Proyecto guardado; texto literal ERROR_EVENT sin error",
-                "origin": "LANCTL.lanip.GUI",
-            }
-        ),
-        'ERROR_EVENT {"level":43,"message":"fallo","origin":"LANCTL.Tests.Error"}',
-        'GUI_ACTIVITY {"schemaVersion":1,"level":43,"message":"aviso","origin":"LANCTL.lanwire.GUI"}',
-    ]
-    for message in messages:
-        write_log(message, directory=tmp_path)
-    rows = follower.poll()
-    assert [item["level"] for item in rows] == [20, 43, 43]
-    assert all(item["message"].endswith(message) for item, message in zip(rows, messages))
-    assert follower.poll() == []
-    view = LogViewModel(minimum=40)
-    view.ingest(rows)
-    assert [item["level"] for item in view.rows(10)] == [43, 43]
-    assert all("Proyecto guardado" not in item["message"] for item in view.rows(10))
-    view.minimum = 20
-    assert len(view.rows(10)) == 3
-    assert len(read_events({"programLog": str(tmp_path)}, source="program", minimum=40)) == 2
-
-
-@pytest.mark.parametrize(
-    "payload",
-    [
-        "broken",
-        "null",
-        "[]",
-        '{"schemaVersion":2,"level":20}',
-        '{"schemaVersion":true,"level":20}',
-        '{"schemaVersion":1,"level":true}',
-        '{"schemaVersion":1,"level":"20"}',
-        '{"schemaVersion":1,"level":60}',
-    ],
-)
-def test_invalid_gui_activity_remains_visible_without_assigning_a_level(payload):
-    from lanctl.apps.monitor.event_view import _rows
-
-    text = "10:00:00 GUI_ACTIVITY " + payload
-    assert _rows(text, "program", "17-10-2026.log", 1) == [row(text)]

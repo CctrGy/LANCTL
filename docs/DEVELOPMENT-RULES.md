@@ -15,7 +15,7 @@ apartados condicionales se aplican según el alcance real del cambio.
   No se añaden literales de interfaz fuera de los recursos de idioma.
 - Se reutilizan claves con el mismo significado y se crean claves nuevas cuando
   cambia el significado. Se mantienen inglés y español y sus placeholders.
-- Las fuentes bilingües generan los archivos `.lang` y el fallback web; no se
+- Las fuentes bilingües generan los archivos `.lang`; no se
   editan manualmente las salidas generadas. Véase [LANG.md](LANG.md).
 - Los instaladores deben separar sus recursos de idioma del código operativo.
   Si la plataforma exige otro formato, se documentan su fuente y su generación,
@@ -99,7 +99,7 @@ python tools/generate_error_catalog.py --check
   compatibilidad documentados.
 - `src/lanctl/apps/` contiene cada aplicación y sus capas de dominio,
   infraestructura e interfaces.
-- CLI, TUI y GUI llaman a servicios compartidos; no duplican reglas de negocio
+- CLI, TUI llaman a servicios compartidos; no duplican reglas de negocio
   incompatibles.
 - Los formatos persistentes llevan `schemaVersion`, validación y migraciones
   explícitas. Nunca se interpreta corrupción como una colección vacía.

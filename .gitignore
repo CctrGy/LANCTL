@@ -30,6 +30,7 @@ node_modules/
 .project-setup-*/
 /run.exe
 project.cmd
+/.version
 sonar-report.json
 madge-report.json
 
@@ -46,6 +47,12 @@ packaging/windows/*.exe
 LANCTL-*.zip
 LANCTL-*.tar.gz
 SHA256SUMS*
+
+# Plugins desarrollados en repositorios independientes.
+# No ignorar bundled/: contiene los paquetes oficiales de distribución.
+/plugins-src/
+/plugins/
+/lanctl.*/
 
 # Local application data, credentials and logs
 data/lc/

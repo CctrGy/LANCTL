@@ -40,7 +40,7 @@ INTERNAL_PATHS = frozenset(
 # Explicit user-preference registry. A new schema leaf is NOT automatically an
 # editable preference. None means shared by all launchers; LANCTL administers
 # all domains but still respects the interface dimension.
-_INTERFACES = frozenset({"cli", "tui", "gui"})
+_INTERFACES = frozenset({"cli", "tui"})
 _PREFERENCES = {}
 for _paths, _interfaces, _launchers in (
     (
@@ -53,8 +53,6 @@ for _paths, _interfaces, _launchers in (
         None,
     ),
     ("cli.promptSaveOnCommandExit cli.commandChaining", {"cli"}, None),
-    ("gui.theme gui.density gui.fontScale gui.reducedMotion", {"gui"}, None),
-    ("startup.closeGuiOnLaunch", {"gui"}, {"lanctl"}),
     (
         (
             "network.range network.dhcpRange network.tr064Port network.gateway "
@@ -158,7 +156,7 @@ class SettingsContext:
     legacy_paths: bool = False
 
     def __post_init__(self):
-        if self.interface not in {"cli", "gui", "tui", "direct", "remote"}:
+        if self.interface not in {"cli", "tui", "direct", "remote"}:
             raise ValueError("Interfaz de configuración desconocida")
         if self.launcher not in LAUNCHER_CATEGORIES:
             raise ValueError("Launcher de configuración desconocido")

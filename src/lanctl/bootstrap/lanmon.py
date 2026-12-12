@@ -37,9 +37,6 @@ def build_parser() -> LANCTLArgumentParser:
             action.help = "logs, events, status, attach, detach, once, session, incidents, service o foreground."
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
-        "--gui", action="store_true", help=t("LANCTL.UI.TEXT.OPEN_THE_DESKTOP_GRAPHICAL_INTERFACE")
-    )
-    mode.add_argument(
         "--cli", "-cli", action="store_true", help=t("LANCTL.UI.TEXT.OPEN_THE_COMMAND_CONSOLE")
     )
     mode.add_argument(
@@ -76,10 +73,6 @@ def _main(argv: list[str] | None = None) -> int:
 
         return run(arguments[1:])
     args = build_parser().parse_args(arguments or ["status"])
-    if getattr(args, "gui", False):
-        from lanctl.apps.suite.launcher_gui import run_gui
-
-        return run_gui("lanmon", project=args.project)
     if args.window and (args.words != ["logs"] or args.cli):
         raise ValueError("--window solo se utiliza con logs")
     if args.words == ["logs"] and args.tui and not args.cli:

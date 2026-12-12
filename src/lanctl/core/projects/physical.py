@@ -1,4 +1,4 @@
-"""VLF adapter for the shared IDF domain, independent of CLI/TUI/GUI.
+"""VLF adapter for the shared IDF domain, independent of CLI/TUI.
 
 The existing IDF/CPD domain validators remain authoritative. This adapter only
 versions the archive envelope and locates the project's working copy.

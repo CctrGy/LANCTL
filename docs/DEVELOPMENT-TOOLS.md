@@ -6,7 +6,7 @@ reproducibles y documentos de arquitectura sí se versionan.
 
 ## Qué se guarda en Git
 
-- `.madgerc`, `sonar-project.properties` y workflows de GitHub Actions.
+- `sonar-project.properties` y workflows de GitHub Actions.
 - `docs/architecture/workspace.dsl` y los ADR de `docs/adr/`.
 - Scripts propios necesarios para repetir una comprobación.
 
@@ -16,17 +16,9 @@ reproducibles y documentos de arquitectura sí se versionan.
 - `.tool-cache/`, `.tool-reports/` y resultados locales de análisis.
 - Tokens, claves, servidores descargados y binarios de las herramientas.
 
-## Madge y Graphviz
+## Análisis de dependencias
 
-Madge analiza las dependencias JavaScript de la GUI. Está instalado globalmente
-y Graphviz permite generar diagramas.
-
-```powershell
-madge --circular gui/app.js
-New-Item -ItemType Directory -Force .tool-reports
-madge --image .tool-reports/madge-gui.svg gui/app.js
-```
-
+La configuración Madge del frontend retirado se archivó fuera del repositorio.
 Madge no analiza Python. Las dependencias del Core se protegen mediante las
 pruebas, Ruff y las reglas de arquitectura del repositorio.
 

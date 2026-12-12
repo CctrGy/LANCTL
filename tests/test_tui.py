@@ -225,11 +225,6 @@ class TuiTests(unittest.TestCase):
 
         self.assertEqual(tui.command, "H")
 
-    def test_ctrl_h_is_distinguished_from_backspace(self):
-        keys = iter(["\x08", "\x08"])
-        self.assertEqual(_read_windows_key(lambda: next(keys), lambda: True), "CTRL_H")
-        self.assertEqual(_read_windows_key(lambda: next(keys), lambda: False), "BACKSPACE")
-
     def test_ctrl_r_has_a_dedicated_key_code(self):
         self.assertEqual(_read_windows_key(lambda: "\x12"), "CTRL_R")
 

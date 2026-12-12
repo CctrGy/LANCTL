@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import subprocess
 import sys
@@ -54,7 +53,6 @@ def run_shortcut(args):
             destination=args.destination,
             working_directory=args.working_directory,
             icon=args.icon,
-            gui_available=importlib.util.find_spec("webview") is not None,
         )
         # The same JSON is emitted before either preview or publication; no prompt
         # can block scripts or SSH. --create is explicit consent to create only.

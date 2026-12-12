@@ -11,7 +11,7 @@ spec.loader.exec_module(completion)
 
 
 def test_root_and_nested_launchers():
-    assert {"lanip", "lanmon", "--gui", "-version"} <= set(completion.candidates([""]))
+    assert {"lanip", "lanmon", "--tui", "-version"} <= set(completion.candidates([""]))
     assert "scan" in completion.candidates(["lanip", "sc"])
     assert "--ports" in completion.candidates(["lanip", "scan", "--p"])
     assert "--ports" in completion.candidates(["ip", "scan", "--p"])
@@ -23,3 +23,12 @@ def test_option_values_and_shared_commands():
     assert "--json" in completion.candidates(["lanip", "scan", "--ports", "80", "--j"])
     assert "list" in completion.candidates(["plugin", "li"])
     assert "--help" in completion.candidates(["backend", "--h"])
+
+
+def test_deep_scan_completion_uses_its_own_parser():
+    assert "--deep-scan" in completion.candidates(["--deep"])
+    assert "--switch" in completion.candidates(["--deep-scan", "--sw"])
+    assert completion.candidates(["--deep-scan", "--switch", ""]) == []
+    assert "--max-hosts" in completion.candidates(
+        ["--foreground", "--deep-scan", "--network", "192.0.2.0/24", "--max"]
+    )

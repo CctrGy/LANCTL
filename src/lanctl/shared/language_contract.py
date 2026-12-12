@@ -7,7 +7,7 @@ import re
 from string import Formatter
 
 LAUNCHERS = ("LANCTL", "LANIP", "LANWIRE", "LANRACK", "LANACCESS", "LANMON")
-INTERFACES = ("CLI", "TUI", "GUI")
+INTERFACES = ("CLI", "TUI")
 KEY_PATTERN = re.compile(r"^[A-Z][A-Z0-9_]*(?:\.[A-Z][A-Z0-9_]*){2,}$")
 
 

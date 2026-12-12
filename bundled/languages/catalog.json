@@ -5,13 +5,13 @@
       "code": "en",
       "nativeName": "English",
       "file": "english.lang",
-      "sha256": "96432702d7eb2005198cbdb5b4af4c34cbb87f6d5917aa28a59b50497a529b74"
+      "sha256": "3bf50a116eefff7dfa2226e8061746303eb2e8d4b5ec227a3577691aece53ca7"
     },
     {
       "code": "es",
       "nativeName": "Español",
       "file": "spanish.lang",
-      "sha256": "6e6f6ec5e2fb87a76020537da2de8a3418cd2aea2f28f6d790b8c5740bdf5515"
+      "sha256": "737d5492b70a1cf58fba8e44edce2088334f6e6b0d0e266bfc424830e7763a9c"
     }
   ]
 }

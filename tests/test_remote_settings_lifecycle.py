@@ -62,7 +62,7 @@ def values(**changes):
 
 
 def save(**changes):
-    return save_form_values(changes, SettingsContext("gui"))
+    return save_form_values(changes, SettingsContext("tui"))
 
 
 def test_real_user_restart_and_confirmed_stop(remote):

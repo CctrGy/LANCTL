@@ -35,9 +35,12 @@ def _path(service, protocol):
 
 def _read(service, protocol):
     path = _path(service, protocol)
-    if not path.exists():
-        return {}
-    value = json.loads(path.read_text(encoding="utf-8"))
+    # Windows readers must release the file before a publisher replaces it.
+    # Use the publisher's reentrant lock for the entire existence/read step.
+    with locked_file(path):
+        if not path.exists():
+            return {}
+        value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict) or value.get("schemaVersion") != 1:
         raise ValueError("Estado de ejecución remota no compatible")
     return value

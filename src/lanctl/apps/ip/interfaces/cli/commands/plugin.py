@@ -26,13 +26,39 @@ def register_plugin_command(commands: argparse._SubParsersAction) -> None:
     actions.add_parser(
         "catalog", help=t("LANCTL.UI.HELP.SHOW_THE_BUNDLED_OFFICIAL_CATALOG")
     ).set_defaults(plugin_handler=_catalog)
+    online = actions.add_parser("search", help="Busca plugins en GitHub por categoría o nombre")
+    online.add_argument("query", nargs="*", help="Palabras del nombre del plugin")
+    online.add_argument("--page", type=int, default=1, help=t("LANCTL.PLUGIN.HELP.PAGE"))
+    online.add_argument("--limit", type=int, default=20, help=t("LANCTL.PLUGIN.HELP.LIMIT"))
+    online.set_defaults(plugin_handler=_search)
+    actions.add_parser("official", help="Enlaces de los seis plugins oficiales").set_defaults(
+        plugin_handler=_official
+    )
+    github = actions.add_parser("import", help="Importa un LCP de una release estable de GitHub")
+    github.add_argument("repository", help="autor/LANCTL.plugin-categoria.nombre o URL HTTPS")
+    github.add_argument("--tag", help="Versión concreta; por defecto la última release estable")
+    github.add_argument("--asset", help="Nombre exacto del archivo .lcp si hay varios")
+    github.set_defaults(plugin_handler=_import_github)
+    updates = actions.add_parser("updates", help="Consulta actualizaciones sin instalarlas")
+    updates.add_argument("plugin_id", nargs="?", help="Omitir para consultar todos los instalados")
+    updates.set_defaults(plugin_handler=_updates)
+    source = actions.add_parser("source", help="Asocia un plugin instalado con su repositorio")
+    source.add_argument("plugin_id", help=t("LANCTL.UI.HELP.STABLE_PLUGIN_IDENTIFIER"))
+    source.add_argument("url", help="URL HTTPS de GitHub o autor/repositorio")
+    source.set_defaults(plugin_handler=_source)
+    actions.add_parser("metadata", help="Sincroniza y muestra plugins.json").set_defaults(
+        plugin_handler=_metadata
+    )
     info = actions.add_parser("info", help=t("LANCTL.UI.HELP.SHOW_MANIFEST_PERMISSIONS_AND_STATE"))
     info.add_argument("plugin_id", help=t("LANCTL.UI.HELP.STABLE_PLUGIN_IDENTIFIER"))
     info.set_defaults(plugin_handler=_info)
     install = actions.add_parser(
         "install", help=t("LANCTL.UI.HELP.VERIFY_AND_INSTALL_A_DISABLED_LCP_PACKAGE")
     )
-    install.add_argument("file", help=t("LANCTL.UI.HELP.PACKAGE_FILE_WITH_THE_LCP_EXTENSION"))
+    install.add_argument("file", help="Archivo .lcp o URL HTTPS de un repositorio GitHub")
+    install.add_argument(
+        "--ref", help="Rama, tag o commit de GitHub; por defecto la rama principal"
+    )
     install.set_defaults(plugin_handler=_install)
     enable = actions.add_parser(
         "enable", help=t("LANCTL.UI.HELP.GRANT_PERMISSIONS_AND_ENABLE_A_PLUGIN")
@@ -108,7 +134,7 @@ def register_plugin_command(commands: argparse._SubParsersAction) -> None:
     )
     revoke_publisher.set_defaults(plugin_handler=_publisher_revoke)
     extensions = actions.add_parser(
-        "extensions", help=t("LANCTL.UI.HELP.LIST_EXTENSIONS_FOR_CLI_TUI_AND_THE_FUTURE_GUI")
+        "extensions", help=t("LANCTL.UI.HELP.LIST_EXTENSIONS_FOR_CLI_AND_TUI")
     )
     extensions.add_argument("--type", help=t("LANCTL.UI.HELP.FILTER_BY_UNIFIED_EXTENSION_TYPE"))
     extensions.set_defaults(plugin_handler=_extensions)
@@ -148,8 +174,88 @@ def _catalog(args) -> int:
     return 0
 
 
+def _official(args) -> int:
+    from lanctl.core.plugins.github import official_catalog
+
+    print(json.dumps(official_catalog(), ensure_ascii=False, indent=2))
+    return 0
+
+
+def _search(args) -> int:
+    from lanctl.core.plugins.github import search
+
+    print(
+        json.dumps(
+            search(" ".join(args.query), page=args.page, limit=args.limit),
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _import_github(args) -> int:
+    from lanctl.core.plugins.github import download_release
+
+    with download_release(args.repository, tag=args.tag, asset=args.asset) as path:
+        return _install(argparse.Namespace(file=path, source_url=args.repository))
+
+
+def _sources(manager):
+    from lanctl.core.plugins.sources import PluginSources
+
+    return PluginSources(manager.registry_path.with_name("plugins.json"))
+
+
+def _source(args) -> int:
+    manager = get_plugin_manager()
+    plugin = manager.get(args.plugin_id)
+    _sources(manager).record(plugin, source_url=args.url)
+    return 0
+
+
+def _metadata(args) -> int:
+    manager = get_plugin_manager()
+    entries = _sources(manager).sync(manager.list())
+    print(json.dumps({"schemaVersion": 1, "plugins": entries}, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _updates(args) -> int:
+    from lanctl.core.plugins.github import check_update
+
+    manager = get_plugin_manager()
+    sources = _sources(manager).sync(manager.list())
+    plugins = [manager.get(args.plugin_id)] if args.plugin_id else manager.list()
+    results = []
+    failed = False
+    for plugin in plugins:
+        plugin_id = plugin.manifest.plugin_id
+        entry = sources.get(plugin_id)
+        result = {"id": plugin_id, "installed": plugin.manifest.version, "status": "no_source"}
+        if entry and entry.get("url"):
+            try:
+                options = {}
+                if entry.get("sourceCommit"):
+                    options = {
+                        "source_commit": entry["sourceCommit"],
+                        "source_ref": entry.get("sourceRef"),
+                    }
+                result.update(check_update(entry["url"], plugin.manifest.version, **options))
+            except (OSError, ValueError) as exc:
+                result.update(status="error", error=str(exc))
+                failed = True
+            _sources(manager).record_check(plugin_id, entry["url"], result)
+        results.append(result)
+    print(json.dumps(results, ensure_ascii=False, indent=2))
+    return 1 if failed else 0
+
+
 def _info(args) -> int:
-    plugin = get_plugin_manager().get(args.plugin_id)
+    manager = get_plugin_manager()
+    plugin = manager.get(args.plugin_id)
+    sources = _sources(manager)
+    sources.record(plugin)
     data = asdict(plugin.manifest)
     data.update(
         {
@@ -159,6 +265,7 @@ def _info(args) -> int:
             "error": plugin.error,
             "signature": plugin.signature,
             "path": str(plugin.path),
+            "source": sources.load().get(plugin.manifest.plugin_id),
         }
     )
     print(json.dumps(data, ensure_ascii=False, indent=2))
@@ -166,12 +273,32 @@ def _info(args) -> int:
 
 
 def _install(args) -> int:
+    if "://" in str(args.file):
+        from lanctl.core.plugins.repository_source import download_source
+
+        with download_source(args.file, ref=getattr(args, "ref", None)) as (path, commit):
+            return _install(
+                argparse.Namespace(
+                    file=path,
+                    source_url=args.file,
+                    source_commit=commit,
+                    source_ref=getattr(args, "ref", None) or "HEAD",
+                )
+            )
+    if getattr(args, "ref", None):
+        raise ValueError("--ref requiere una URL de repositorio GitHub")
     inspected = verify_package(args.file)
     requested = inspected["manifest"].permissions
     print(t("LANCTL.UI.PROMPT.REQUESTED_PERMISSIONS_BEFORE_INSTALLATION"))
     print(" " + (", ".join(requested) if requested else t("LANCTL.UI.VALUE.NONE")))
     print(t("LANCTL.UI.DETAIL.SIGNATURE_VALUE", value0=f"{inspected['signature']}"))
-    plugin = get_plugin_manager().install(args.file)
+    if getattr(args, "source_url", None):
+        options = {"source_url": args.source_url}
+        if getattr(args, "source_commit", None):
+            options.update(source_commit=args.source_commit, source_ref=args.source_ref)
+        plugin = get_plugin_manager().install(args.file, **options)
+    else:
+        plugin = get_plugin_manager().install(args.file)
     ok(
         t("LANCTL.UI.STATUS.PLUGIN_INSTALLED"),
         t(
@@ -210,7 +337,8 @@ def _reload(args) -> int:
 
 
 def _uninstall(args) -> int:
-    get_plugin_manager().uninstall(args.plugin_id)
+    manager = get_plugin_manager()
+    manager.uninstall(args.plugin_id)
     ok(t("LANCTL.UI.STATUS.PLUGIN_REMOVED"), args.plugin_id)
     return 0
 

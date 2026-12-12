@@ -55,11 +55,6 @@ class LanctlModeTests(unittest.TestCase):
         _clear_screen(stream)
         self.assertEqual(stream.getvalue(), "\x1b[2J\x1b[H")
 
-    def test_gui_flag_is_registered_without_a_scope(self):
-        args = build_parser().parse_args(["--gui"])
-        self.assertTrue(args.gui)
-        self.assertIsNone(args.command)
-
     def test_project_option_activates_the_vlf_before_opening_the_default_tui(self):
         from pathlib import Path
 
@@ -97,33 +92,33 @@ class LanctlModeTests(unittest.TestCase):
             {"path": str(Path(project_path)), "project_id": "project-casa"},
         )
 
-    def test_gui_opens_without_the_legacy_development_switch(self):
-        from lanctl.apps.ip.interfaces.cli.main import main
-
-        with (
-            patch.dict("os.environ", {"LANCTL_ENABLE_LEGACY_GUI": ""}),
-            patch("lanctl.apps.ip.interfaces.cli.main.configure_utf8_stdio"),
-            patch("lanctl.core.data_migration.ensure_data_layout"),
-            patch("lanctl.apps.ip.interfaces.cli.main.run_automatic_log_cleanup"),
-            patch("lanctl.shared.i18n.initialize_language"),
-            patch("lanctl.shared.assets.icons.initialize_icons"),
-            patch("lanctl.apps.ip.interfaces.cli.main.load_plugin_safe_mode", return_value=True),
-            patch("lanctl.core.plugins.get_plugin_manager"),
-            patch("lanctl.apps.ip.interfaces.cli.main.write_log"),
-            patch("lanctl.apps.ip.interfaces.gui.desktop.run_gui", return_value=0) as gui,
-        ):
-            self.assertEqual(main(["--gui"]), 0)
-        gui.assert_called_once_with()
-
     def test_cli_flag_is_registered_without_a_scope(self):
         args = build_parser().parse_args(["--cli"])
         self.assertTrue(args.cli)
         self.assertIsNone(args.command)
 
     def test_cli_flag_opens_the_global_interactive_terminal(self):
-        with patch(
-            "lanctl.apps.ip.interfaces.cli.main.run_global_cli", return_value=0
-        ) as interactive:
+        # Launcher routing must not import the developer's legacy installation
+        # or reuse managers left by unrelated tests.
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.dict(
+                "os.environ",
+                {
+                    "LANCTL_DATA_DIR": temporary,
+                    "LANCTL_SECRET_DIR": str(Path(temporary) / "access"),
+                },
+            ),
+            patch("lanctl.core.config.CONFIG_PATH", Path(temporary) / "config" / "config.json"),
+            patch("lanctl.core.data_migration._legacy_sources", return_value=[]),
+            patch("lanctl.shared.i18n._MANAGER", None),
+            patch("lanctl.shared.assets.icons._MANAGER", None),
+            patch("lanctl.core.plugins.get_plugin_manager"),
+            patch("lanctl.apps.ip.interfaces.cli.main.load_plugin_safe_mode", return_value=True),
+            patch(
+                "lanctl.apps.ip.interfaces.cli.main.run_global_cli", return_value=0
+            ) as interactive,
+        ):
             from lanctl.apps.ip.interfaces.cli.main import main
 
             self.assertEqual(main(["--cli"]), 0)

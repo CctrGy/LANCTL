@@ -48,10 +48,6 @@ rango autorizado: permite encontrar agentes aunque no contesten a ICMP o ARP.
 Una respuesta añade evidencia `ECHO` y confirma presencia en ese escaneo. No cambia
 el nombre, alias, MAC, CNF ni los protocolos administrados del dispositivo.
 
-Un error de esta fase conserva los resultados L3 y el inventario, presenta un
-diagnóstico y termina el listado con código 1. La cancelación se propaga. No recibir
-respuestas es normal y no produce un error. Los adaptadores existentes de GUI/TUI
-que ejecutan el listado comparten la configuración y el servicio.
 
 ## Listar equipos con LanEcho
 
@@ -70,7 +66,7 @@ listado mantiene su comportamiento habitual de escanear antes de presentar datos
 
 En la TUI, `list -echo`/`list --echo-only` filtra el inventario ya cargado y Tab
 incluye la vista Echo cuando existen dispositivos con esa evidencia.
-En la GUI de LANIP, el selector de estado incluye «Con detección LanEcho», con
+En la de LANIP, el selector de estado incluye «Con detección LanEcho», con
 el mismo significado histórico. Los formularios de ajustes incluyen los cinco
 campos LanEcho y usan la misma validación que la CLI.
 
@@ -85,7 +81,7 @@ lanip settings --get ip.echoBroadcast
 
 Las opciones de estado aceptan `ACTIVE`/`DISABLED` sin distinguir mayúsculas y
 también `on`/`off`. El catálogo común de ajustes permite editarlas desde CLI,
-TUI y GUI, sujeto a las políticas del launcher y del ámbito de programa.
+TUI, sujeto a las políticas del launcher y del ámbito de programa.
 
 | Ruta | Predeterminado | Validación |
 | --- | --- | --- |

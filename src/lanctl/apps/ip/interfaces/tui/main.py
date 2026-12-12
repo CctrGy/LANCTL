@@ -983,16 +983,8 @@ class LanctlTui:
                 "startupInterface",
                 t("LANCTL.UI.SCREEN.LANCTL_STARTUP_INTERFACE"),
                 "--startup-interface",
-                "cli | tui | gui",
+                "cli | tui",
                 t("LANCTL.UI.SCREEN.PREFERRED_INTERFACE_WHEN_STARTING_LANCTL_WITHOUT_ARGUMENTS"),
-            ),
-            (
-                "GENERAL",
-                "closeGuiOnLaunch",
-                "Cerrar GUI al abrir launcher",
-                "--close-gui-on-launch",
-                "on | off",
-                t("LANCTL.UI.SCREEN.CLOSE_LANCTL_AFTER_CONFIRMING_THAT_THE_OTHER_GUI_IS_AVAILABLE"),
             ),
             (
                 "APARIENCIA",
@@ -1338,7 +1330,7 @@ class LanctlTui:
                 "remoteAccessForcedView",
                 t("LANCTL.UI.SCREEN.DEFAULT_FORCED_VIEW"),
                 "--remote-forced-view",
-                t("LANCTL.UI.SCREEN.OFF_GUI_TUI_MENU"),
+                t("LANCTL.UI.SCREEN.OFF_TUI_MENU"),
                 t(
                     "LANCTL.UI.SCREEN.VIEW_THE_REMOTE_ADMINISTRATOR_MAY_REQUEST_THROUGH_ROOT_FORCED_VIEW"
                 ),
@@ -1678,8 +1670,7 @@ class LanctlTui:
         from lanctl.core.projects.save_policy import available_save_modes
 
         choices = {
-            "startupInterface": ("cli", "tui", "gui"),
-            "closeGuiOnLaunch": ("on", "off"),
+            "startupInterface": ("cli", "tui"),
             "discovery": ("icmp", "arp", "hybrid"),
             "scanProfile": ("fast", "normal", "accurate"),
             "scanOrder": ("ascending", "descending", "random"),
@@ -1695,7 +1686,7 @@ class LanctlTui:
             "remoteAccessEnabled": ("on", "off"),
             "remoteAccessPasswordAuthentication": ("on", "off"),
             "remoteAccessBackend": ("service", "user"),
-            "remoteAccessForcedView": ("off", "gui", "tui", "plugins", "projects", "settings"),
+            "remoteAccessForcedView": ("off", "tui", "plugins", "projects", "settings"),
             "tuiPanelLayout": ("cli.bottom", "cli.top"),
         }
         for field in fields:

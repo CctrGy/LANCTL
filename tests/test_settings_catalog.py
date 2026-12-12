@@ -176,7 +176,7 @@ def test_unmapped_fields_survive_session_load_and_save(settings_file):
     document = config.canonical_config(config.load_config())
     document["projects"]["workspace"]["directory"] = "custom/workspace"
     config.save_config(config.config_from_document(document))
-    session = Session("lanctl", "gui", config.load_config())
+    session = Session("lanctl", "tui", config.load_config())
     session.stop_event.set()
     session.thread.join()
     try:

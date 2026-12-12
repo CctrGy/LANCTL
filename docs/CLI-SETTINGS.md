@@ -19,7 +19,6 @@ usan JSON (`true`, `false`, `["1.1.1.1"]`). `null` elimina un valor opcional.
 - Plugins: directorios, registro, almacenamiento y modo seguro.
 - Idioma y directorio de traducciones.
 - CLI: confirmación al salir y encadenamiento de comandos.
-- Inicio: interfaz preferida de LANCTL y cierre de la GUI al abrir un launcher.
 - Red: rango, DHCP, DNS, gateway, máscara, dominio, reservas y TR-064.
 - LANIP: perfiles, descubrimiento, concurrencia, tiempos, límites, retención,
   columnas, perfiles Cisco y visor Radmin.
@@ -64,9 +63,7 @@ lanctl settings --catalog --category monitor
 lanctl settings --get ip.workers
 lanctl settings --set ip.workers 32
 lanctl settings --set cli.commandChaining false
-lanctl settings --startup-interface gui --close-gui-on-launch off
 lanctl settings --set startup.interface tui
-lanctl settings --set startup.closeGuiOnLaunch true
 lanctl settings --scope project --catalog
 lanctl settings --scope project --set identity.name "Oficina principal"
 lanctl settings --scope project --set lan.company "Mi empresa"
@@ -80,11 +77,6 @@ o `forcedView`. Esta operación reutiliza la validación y aplicación del backe
 remoto existente. Los flags clásicos de `settings` siguen disponibles; no se
 mezclan con `--menu`, `--catalog`, `--get` o `--set` en una misma llamada.
 
-La preferencia de inicio se aplica a los seis launchers sin argumentos,
-también al enrutarlos mediante `lanctl LAUNCHER`. `lanctl --cli`,
-`lanctl --tui`, `lanctl --gui` y los comandos explícitos conservan prioridad.
-Los valores anteriores sin sección `startup` conservan el inicio CLI y la GUI
-principal abierta. Son campos aditivos del esquema de configuración existente.
 
 En SETTINGS del TUI, `Ctrl+S` guarda el formulario mediante el mismo comando
 validado que el menú de salida. En Project Manager, `Ctrl+E` edita el proyecto

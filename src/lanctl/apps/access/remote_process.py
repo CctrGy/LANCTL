@@ -10,6 +10,42 @@ from concurrent.futures import CancelledError
 from contextlib import suppress
 
 
+def _pipe_reader(streams):
+    if os.name != "nt":
+        for stream in streams:
+            os.set_blocking(stream.fileno(), False)
+        return lambda stream: os.read(stream.fileno(), 16384)
+
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+
+    peek = ctypes.WinDLL("kernel32", use_last_error=True).PeekNamedPipe
+    peek.argtypes = (
+        wintypes.HANDLE,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+        wintypes.LPDWORD,
+        wintypes.LPDWORD,
+        wintypes.LPDWORD,
+    )
+    peek.restype = wintypes.BOOL
+
+    def read(stream):
+        available = wintypes.DWORD()
+        handle = msvcrt.get_osfhandle(stream.fileno())
+        if not peek(handle, None, 0, None, ctypes.byref(available), None):
+            error = ctypes.get_last_error()
+            if error in (109, 233):  # ERROR_BROKEN_PIPE, ERROR_PIPE_NOT_CONNECTED
+                return b""
+            raise ctypes.WinError(error)
+        if not available.value:
+            raise BlockingIOError()
+        return os.read(stream.fileno(), min(16384, available.value))
+
+    return read
+
+
 def bounded_run(
     command,
     *,
@@ -26,14 +62,16 @@ def bounded_run(
 ):
     """Drain both pipes; retain at most max_output bytes in aggregate.
 
-    Excess output is discarded until exit or deadline. Nonblocking anonymous
-    pipes are supported on Windows with Python 3.12+ and on POSIX. A failure
-    to configure them fails closed rather than falling back to unlimited capture.
+    Excess output is discarded until exit or deadline. Windows uses
+    PeekNamedPipe; POSIX uses nonblocking descriptors. Neither path allocates
+    unlimited output or leaves background reader threads behind.
     """
+    if shell:
+        raise ValueError("REMOTE.PROCESS.SHELL_UNSUPPORTED")
     deadline = time.monotonic() + timeout
     process = subprocess.Popen(
         command,
-        shell=shell,
+        shell=False,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         stdin=stdin,
@@ -46,8 +84,7 @@ def bounded_run(
     size, truncated = 0, False
     try:
         pending = dict(enumerate(streams))
-        for stream in streams:
-            os.set_blocking(stream.fileno(), False)
+        read = _pipe_reader(streams)
         while pending or process.poll() is None:
             if cancel_event is not None and cancel_event.is_set():
                 raise CancelledError()
@@ -57,7 +94,7 @@ def bounded_run(
             received = False
             for index, stream in tuple(pending.items()):
                 try:
-                    chunk = os.read(stream.fileno(), 16384)
+                    chunk = read(stream)
                 except BlockingIOError:
                     continue
                 if not chunk:
@@ -70,7 +107,8 @@ def bounded_run(
                 size += len(kept)
                 truncated |= len(kept) != len(chunk)
             if not received:
-                time.sleep(min(0.01, max(0, deadline - time.monotonic())))
+                interval = 0.001 if os.name == "nt" else 0.01
+                time.sleep(min(interval, max(0, deadline - time.monotonic())))
         result = subprocess.CompletedProcess(
             command,
             process.returncode,

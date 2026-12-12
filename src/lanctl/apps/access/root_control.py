@@ -17,7 +17,7 @@ from lanctl.core.paths import application_path, data_root
 
 
 def _control_root() -> Path:
-    # En Windows, GUI de usuario y servicio viven en ámbitos de secretos
+    # En Windows, terminal de usuario y servicio viven en ámbitos de secretos
     # distintos. El canal no contiene credenciales y debe ser común a ambos.
     if os.name == "nt" and getattr(sys, "frozen", False):
         return Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData")) / "LANCTL" / "runtime"
@@ -27,7 +27,7 @@ def _control_root() -> Path:
 RUNTIME_PATH = _control_root() / "root-interface.json"
 COMMAND_PATH = _control_root() / "root-commands.json"
 INTERFACE_TIMEOUT = 8.0
-VIEWS = {"gui", "tui", "plugins", "projects", "settings"}
+VIEWS = {"tui", "plugins", "projects", "settings"}
 
 
 def _identity(pid: int):
@@ -145,7 +145,7 @@ def enqueue(action: str, value: str | None = None, *, session_id: str | None = N
         identifier = Coordinator(administrative=elevated()).enqueue(target, action, value)
         return {"queued": True, "commandId": identifier, "sessionId": target}
     if not status["running"]:
-        raise RuntimeError("no hay una GUI/TUI raíz abierta para recibir la orden")
+        raise RuntimeError("no hay una TUI raíz abierta para recibir la orden")
     command = {
         "id": uuid4().hex,
         "action": action,
@@ -191,7 +191,7 @@ def _windows_session_zero() -> bool:
 def forced_view(view: str, *, session_id: str | None = None) -> dict:
     normalized = view.casefold()
     if normalized not in VIEWS:
-        raise ValueError("vista no válida: gui, tui, plugins, projects o settings")
+        raise ValueError("vista no válida: tui, plugins, projects o settings")
     if session_id:
         return enqueue("view", normalized, session_id=session_id)
     current = interface_status()
@@ -209,28 +209,14 @@ def forced_view(view: str, *, session_id: str | None = None) -> dict:
                 "escritorio. Inicia el agente interactivo LANCTL del usuario."
             ),
         }
-    arguments = (
-        ["--gui"]
-        if normalized == "gui"
-        else ["--tui"]
-        if normalized == "tui"
-        else ["--tui", normalized]
-    )
+    arguments = ["--tui"] if normalized == "tui" else ["--tui", normalized]
     flags = 0
     if platform.system() == "Windows":
-        flags = (
-            getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-            if normalized == "gui"
-            else getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
-        )
-    detached_stdio = normalized == "gui"
+        flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
     process = subprocess.Popen(
         _command(*arguments),
         creationflags=flags,
         close_fds=True,
-        stdin=subprocess.DEVNULL if detached_stdio else None,
-        stdout=subprocess.DEVNULL if detached_stdio else None,
-        stderr=subprocess.DEVNULL if detached_stdio else None,
     )
     return {
         "launched": True,

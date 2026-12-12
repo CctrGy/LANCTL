@@ -49,7 +49,7 @@ def sample():
                 "Interfaz al iniciar",
                 "TUI",
                 "Selecciona la interfaz de inicio.",
-                ("TUI", "GUI", "CLI"),
+                ("TUI", "CLI"),
             ),
             Field(
                 "Consultar antes de cerrar",

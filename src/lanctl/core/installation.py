@@ -2,13 +2,12 @@
 
 from lanctl.core import config
 from lanctl.core.file_transaction import locked_file
-from lanctl.core.gui_preferences import validate_preferences
 from lanctl.core.paths import application_path
 from lanctl.core.plugins.builtin import bootstrap_builtin_plugins
 from lanctl.core.plugins.selection import OPTIONAL_PLUGINS, initialize_selection
 
 
-def initialize_defaults(*, theme="graphite", plugins="all", language=None, change_language=False):
+def initialize_defaults(*, plugins="all", language=None, change_language=False):
     if change_language and language is None:
         raise ValueError("Changing the program language requires an explicit language code")
     if language is not None:
@@ -16,9 +15,6 @@ def initialize_defaults(*, theme="graphite", plugins="all", language=None, chang
 
         if language not in available_languages():
             raise ValueError(f"Language not included in this distribution: {language}")
-    preferences = validate_preferences(
-        {"theme": theme, "density": "comfortable", "fontScale": 1.0, "reducedMotion": False}
-    )
     selected = (
         list(OPTIONAL_PLUGINS)
         if plugins == "all"
@@ -37,8 +33,6 @@ def initialize_defaults(*, theme="graphite", plugins="all", language=None, chang
 
             language_result = install_language(language)
             settings["language"] = language
-        if not existing:
-            settings["guiPreferences"] = {"schemaVersion": 1, **preferences}
         if not existing or language_result is not None:
             config.save_config(settings)
         root = application_path(settings["plugins"])

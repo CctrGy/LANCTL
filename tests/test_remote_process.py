@@ -7,10 +7,19 @@ from concurrent.futures import CancelledError, ThreadPoolExecutor
 from pathlib import Path
 from threading import Event, Timer
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
 from lanctl.apps.access.remote_process import bounded_run
+
+
+def test_shell_is_rejected_before_starting_a_process(monkeypatch):
+    spawn = Mock()
+    monkeypatch.setattr(subprocess, "Popen", spawn)
+    with pytest.raises(ValueError, match="SHELL_UNSUPPORTED"):
+        bounded_run("echo ignored", shell=True, timeout=1)
+    spawn.assert_not_called()
 
 
 def test_large_simultaneous_streams_are_drained_with_shared_limit():

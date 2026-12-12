@@ -6,9 +6,59 @@ from pathlib import Path
 from unittest.mock import patch
 
 from lanctl.core.data_migration import ensure_data_layout, migrate_config_paths
+from lanctl.core.file_transaction import atomic_write_bytes, locked_file
 
 
 class DataMigrationTests(unittest.TestCase):
+    def test_interrupted_copy_does_not_import_the_source_completion_marker(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            installed = Path(temporary) / "installed"
+            legacy = installed / "data" / "lc"
+            (legacy / "config").mkdir(parents=True)
+            source_marker = legacy / "config" / "migration-v2.complete"
+            source_marker.write_text("LANCTL-DATA-V2\n", encoding="ascii")
+            (legacy / "z-notes.txt").write_text("preserved data", encoding="utf-8")
+            target = Path(temporary) / "new-data"
+            marker = target / "config" / "migration-v2.complete"
+
+            def interrupted(path, content):
+                if path == target / "z-notes.txt":
+                    raise OSError("interrupted legacy copy")
+                return atomic_write_bytes(path, content)
+
+            with (
+                patch("lanctl.core.data_migration.application_directory", return_value=installed),
+                patch.dict("os.environ", {"LANCTL_DATA_DIR": str(target)}, clear=True),
+            ):
+                with (
+                    patch("lanctl.core.data_migration.atomic_write_bytes", side_effect=interrupted),
+                    self.assertRaisesRegex(OSError, "interrupted legacy copy"),
+                ):
+                    ensure_data_layout()
+                self.assertFalse(marker.exists())
+                ensure_data_layout()
+            self.assertEqual((target / "z-notes.txt").read_text(encoding="utf-8"), "preserved data")
+            self.assertTrue(marker.is_file())
+            self.assertEqual(source_marker.read_text(encoding="ascii"), "LANCTL-DATA-V2\n")
+
+    def test_live_legacy_locks_are_not_migrated_as_data(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            installed = Path(temporary) / "installed"
+            legacy = installed / "data" / "lc"
+            legacy.mkdir(parents=True)
+            (legacy / "notes.txt").write_text("preserved data", encoding="utf-8")
+            target = Path(temporary) / "new-data"
+            with (
+                patch("lanctl.core.data_migration.application_directory", return_value=installed),
+                patch.dict("os.environ", {"LANCTL_DATA_DIR": str(target)}, clear=True),
+                locked_file(legacy / "config" / "migration-v2.complete"),
+            ):
+                ensure_data_layout()
+            self.assertEqual((target / "notes.txt").read_text(encoding="utf-8"), "preserved data")
+            self.assertTrue((target / "config" / "migration-v2.complete").is_file())
+            self.assertTrue((legacy / "config" / "migration-v2.complete.lock").is_file())
+            self.assertFalse(list(target.rglob("*.lock.lock")))
+
     def test_clean_install_creates_complete_valid_layout(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / "lanctl-data"

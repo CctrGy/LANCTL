@@ -20,19 +20,19 @@ generate = runpy.run_path(str(ROOT / "tools/generate_installer_languages.py"))["
 
 def test_bundle_and_generated_choices_match():
     manifest, choices = generate(ROOT / "bundled/languages")
-    assert manifest == (ROOT / "bundled/languages/catalog.json").read_text()
-    assert choices == (ROOT / "packaging/inno/program-languages.iss").read_text()
+    assert manifest == (ROOT / "bundled/languages/catalog.json").read_text(encoding="utf-8")
+    assert choices == (ROOT / "packaging/inno/program-languages.iss").read_text(encoding="utf-8")
     assert set(available_languages()) == {"en", "es"}
 
 
 def test_third_language_is_discovered_offline_and_installed(tmp_path):
     bundle = tmp_path / "bundle"
     shutil.copytree(ROOT / "bundled/languages", bundle)
-    document = json.loads((bundle / "spanish.lang").read_text())
+    document = json.loads((bundle / "spanish.lang").read_text(encoding="utf-8"))
     document["meta"].update(code="fr", name="French", nativeName="Français")
-    (bundle / "french.lang").write_text(json.dumps(document))
+    (bundle / "french.lang").write_text(json.dumps(document), encoding="utf-8")
     manifest, choices = generate(bundle)
-    (bundle / "catalog.json").write_text(manifest)
+    (bundle / "catalog.json").write_text(manifest, encoding="utf-8")
     assert "ProgramLanguageCodes.Add('fr')" in choices
     assert "Français" in choices
     installed = tmp_path / "installed"
@@ -53,15 +53,14 @@ def test_initial_language_effective_on_first_runtime(data):
 
 
 def test_upgrade_preserves_language_until_explicit_change(data):
-    initialize_defaults(language="es", theme="forest", plugins="none")
+    initialize_defaults(language="es", plugins="none")
     before = config.CONFIG_PATH.read_bytes()
-    preserved = initialize_defaults(language="en", theme="light", plugins="all")
+    preserved = initialize_defaults(language="en", plugins="all")
     assert not preserved["languageApplied"]
     assert config.CONFIG_PATH.read_bytes() == before
     changed = initialize_defaults(language="en", change_language=True)
     assert changed["languageApplied"]
     assert config.load_config()["language"] == "en"
-    assert config.load_config()["guiPreferences"]["theme"] == "forest"
 
 
 def test_existing_custom_translation_is_not_overwritten(data):
@@ -69,9 +68,9 @@ def test_existing_custom_translation_is_not_overwritten(data):
     manager = LanguageManager()
     manager.initialize("es")
     path = manager.catalogs["es"].path
-    doc = json.loads(path.read_text())
+    doc = json.loads(path.read_text(encoding="utf-8"))
     doc["SHARED"]["LANCTL.COMMON.ACTION.LIST"] = "Lista personalizada"
-    path.write_text(json.dumps(doc))
+    path.write_text(json.dumps(doc), encoding="utf-8")
     before = path.read_bytes()
     initialize_defaults(language="es", change_language=True)
     assert path.read_bytes() == before
@@ -91,31 +90,31 @@ def test_bad_bundle_rejected_before_installation(tmp_path, damage):
     bundle = tmp_path / "bundle"
     shutil.copytree(ROOT / "bundled/languages", bundle)
     path = bundle / "catalog.json"
-    manifest = json.loads(path.read_text())
+    manifest = json.loads(path.read_text(encoding="utf-8"))
     if damage == "schema":
         manifest["schemaVersion"] = 999
     elif damage == "path":
         manifest["languages"][0]["file"] = "../outside.lang"
     else:
         source = bundle / "spanish.lang"
-        doc = json.loads(source.read_text())
+        doc = json.loads(source.read_text(encoding="utf-8"))
         if damage == "hash":
             doc["meta"]["author"] = "tampered"
         else:
             doc["SHARED"]["LANCTL.LANGUAGE.ERROR.NOT_FOUND"] = "Sin parámetro"
-        source.write_text(json.dumps(doc))
+        source.write_text(json.dumps(doc), encoding="utf-8")
         if damage == "placeholder":
             with pytest.raises(ValueError):
                 generate(bundle)
-    path.write_text(json.dumps(manifest))
+    path.write_text(json.dumps(manifest), encoding="utf-8")
     with pytest.raises(ValueError):
         install_language("es", root=bundle, directory=tmp_path / "installed")
     assert not (tmp_path / "installed").exists()
 
 
 def test_installer_messages_are_complete_and_options_are_bound():
-    source = (ROOT / "packaging/inno/LANCTL.iss").read_text()
-    messages = (ROOT / "packaging/inno/messages.iss").read_text()
+    source = (ROOT / "packaging/inno/LANCTL.iss").read_text(encoding="utf-8")
+    messages = (ROOT / "packaging/inno/messages.iss").read_text(encoding="utf-8")
     entries = {lang: {} for lang in ["en", "es"]}
     for line in messages.splitlines():
         match = re.match(r"(en|es)\.([^=]+)=(.*)", line)
@@ -145,7 +144,7 @@ def test_installer_messages_are_complete_and_options_are_bound():
     assert "GetPreviousData('ProgramLanguage'" in source
     assert "ProgramLanguageCodes.IndexOf(ActiveLanguage)" in source
     assert " --change-language" in source
-    assert "bundled/languages" in (ROOT / "LANCTL.spec").read_text()
+    assert "bundled/languages" in (ROOT / "LANCTL.spec").read_text(encoding="utf-8")
 
 
 def test_real_setup_command_and_first_program_launch(tmp_path):
@@ -190,12 +189,14 @@ def test_custom_catalog_with_same_filename_is_preserved(tmp_path):
     installed = tmp_path / "installed"
     manager = LanguageManager(installed)
     manager.initialize("en")
-    document = json.loads((ROOT / "bundled/languages/spanish.lang").read_text())
+    document = json.loads((ROOT / "bundled/languages/spanish.lang").read_text(encoding="utf-8"))
     document["meta"]["code"] = "xx"
     occupied = installed / "spanish.lang"
-    occupied.write_text(json.dumps(document))
+    occupied.write_text(json.dumps(document), encoding="utf-8")
     before = occupied.read_bytes()
     with pytest.raises(ValueError, match="filename"):
         install_language("es", directory=installed)
     assert occupied.read_bytes() == before
-    assert json.loads((installed / "languajes.json").read_text())["selected"] == "en"
+    assert (
+        json.loads((installed / "languajes.json").read_text(encoding="utf-8"))["selected"] == "en"
+    )

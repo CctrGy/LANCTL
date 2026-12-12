@@ -50,8 +50,8 @@ Los idiomas del programa proceden de `bundled/languages/*.lang`, validados e
 incluidos en esa versión. No se consulta ni descarga contenido durante Setup:
 la lista funciona sin conexión y crece al distribuir más catálogos oficiales.
 Solo se instala el idioma elegido y el respaldo inglés. Los textos todavía no
-catalogados conservan su comportamiento actual; la cobertura completa de GUI
-y TUI sigue en P100.
+catalogados conservan su comportamiento actual; la cobertura completa de
+CLI y TUI sigue en P100.
 
 Las actualizaciones conservan el idioma y los catálogos personalizados. Para
 cambiar el idioma del programa durante una actualización, selecciona el idioma
@@ -87,63 +87,22 @@ del asistente con archivos inertes, que nunca se instalan ni publican.
 
 ## Linux y Raspberry Pi OS 64-bit
 
-### Asistente gráfico Linux
+### Instalación por terminal
 
-En Debian, Ubuntu y derivados con APT, el artefacto
-`LANCTL-VERSION-linux-ARQUITECTURA-setup.run` incluye el asistente Qt y el DEB.
-No necesita Python instalado. Descárgalo para tu arquitectura (`amd64` o
-`arm64`) y ábrelo desde tu sesión gráfica, **sin sudo**:
+La línea `0.3.5` distribuye paquetes DEB y tarballs para CLI/TUI, sin un
+asistente gráfico Linux ni dependencias Qt. Los instaladores `.run` de versiones
+anteriores pertenecen a esas versiones y no se generan en esta línea.
 
-```bash
-bash ./LANCTL-0.3.4-alpha.8-linux-amd64-setup.run
-```
+`scripts/build-linux.sh VERSION` compila los seis launchers y genera el DEB y el
+tarball de la arquitectura nativa. Para empaquetar ejecutables congelados ya
+comprobados de la misma versión se usa `scripts/package-linux.sh VERSION`, que
+verifica la versión de todos los launchers antes de generar los artefactos.
 
-También puedes darle permiso de ejecución y abrirlo desde el gestor de archivos.
-La ventana ofrece:
-
-- Idioma del instalador: English/Español; idioma del programa desde los catálogos
-  oficiales de esa distribución, propuesto según el idioma del asistente.
-- Tema inicial con muestra visual, seis plugins opcionales y conservación de
-  preferencias existentes. El cambio de idioma en una actualización requiere
-  marcar su casilla expresamente.
-- Activación opcional del servicio LANMON, herramientas de red, completado de
-  comandos principales en Bash y accesos al menú/escritorio. El archivo Lua de
-  Clink pertenece a Windows; Linux no lo instala.
-- Creación opcional de la primera cuenta administrativa remota del servicio,
-  con contraseña/confirmación, sin activar SSH/HTTPS. Las cuentas existentes
-  permanecen intactas. Las contraseñas viajan por stdin al helper privilegiado;
-  no se guardan en argumentos ni archivos del instalador.
-- Apertura de LANCTL al terminar o preparación del primer escaneo en LANIP,
-  que requiere confirmar la interfaz/rango antes de sondear.
-
-El DEB instala todos los launchers en `/opt/lanctl` y sus comandos en `/usr/bin`;
-son componentes obligatorios. Los plugins se seleccionan para una instalación
-nueva y no se activan sus permisos automáticamente. Una casilla de servicio
-sin marcar conserva el estado de un servicio existente.
-
-APT instala las dependencias gráficas del DEB y las herramientas opcionales
-seleccionadas. El bootstrap instala requisitos del asistente que falten
-(bibliotecas XCB, Polkit, xdg-user-dirs) mediante la autenticación del escritorio;
-si falta Polkit y no hay terminal, muestra el comando para instalarlo y reabrir
-el asistente. No descarga Python ni modifica archivos de inicio del shell.
-Las operaciones de paquetes y servicio solicitan autenticación con Polkit;
-la ventana y la configuración personal siguen ejecutándose como usuario normal.
-La instalación de dependencias ausentes requiere repositorios APT accesibles.
-
-El resumen precede a cualquier instalación. La página de progreso muestra los
-fallos y permite volver atrás/reintentar; no declara éxito ni desinstala paquetes
-ya aplicados si falla una operación posterior. El asistente conserva sus archivos
-extraídos hasta cerrarse. `--check` verifica el contenido sin instalar;
-`--extract NUEVO_DIRECTORIO` permite inspeccionarlo.
-
-Compilación: `scripts/build-linux.sh VERSION` genera también el `.run`.
-Para empaquetar de nuevo ejecutables congelados ya comprobados de la misma
-versión, usa `scripts/package-linux.sh VERSION`; el asistente comprueba las
-versiones de los seis launchers antes de crear el paquete. La generación aislada
-del asistente es `python scripts/build-linux-setup.py RUTA_AL_DEB`.
-Las dependencias de compilación Qt/PyInstaller se instalan en el entorno de
-construcción; el workflow de release las incluye para ambas arquitecturas.
-
+En las betas, el campo interno `Version` del DEB usa `0.3.5~beta.N`; los nombres
+de archivo y la versión mostrada por LANCTL conservan `0.3.5-beta.N`. La tilde
+permite que `0.3.5` se ordene después de sus betas conforme a la
+[comparación de versiones de Debian](https://www.debian.org/doc/debian-policy/ch-controlfields.html#version).
+La certificación nativa comprueba ese orden con `dpkg` antes de instalar.
 
 Uso rápido:
 
@@ -174,34 +133,18 @@ una acción explícita del administrador.
 
 ## Datos, actualización y rollback
 
-Los accesos gráficos de Windows utilizan `lanctl-window.exe` para evitar una
-consola adicional. El host solo admite los seis launchers GUI. Desde una
-terminal, los ejecutables habituales conservan `--gui`, CLI/TUI, redirecciones
-y códigos de salida; la terminal existente no se oculta ni se cierra. Los
-fallos de arranque gráfico quedan en los registros y muestran un aviso.
+Actualizar o desinstalar conserva los proyectos y los directorios de datos y
+secretos. Guarda una copia independiente de los VLF y del estado persistente
+antes de cambiar de versión. Las rutas interactivas y las del servicio son
+independientes; consulta `KNOWN-ISSUES.md` antes de importar datos históricos.
 
-Los binarios y los datos están separados. En Windows, `Program Files\LANCTL`
-contiene los ejecutables onefile `LANCTL.exe`, `lanip.exe`,
-`lanwire.exe`, `lanrack.exe`, `lanaccess.exe`, `lanmon.exe` y `lanctl-window.exe`
-además de la documentación; inventario, configuración,
-logs, monitorización, plugins y proyectos viven en `ProgramData\LANCTL`. Los
-secretos de usuario (DPAPI, host keys y configuración de acceso) viven bajo el
-perfil local del usuario, o bajo `LANCTL_SECRET_DIR`/`LANCTL_DATA_DIR` cuando un
-servicio establece explícitamente su raíz protegida. Las instalaciones estándar conservan
-proyectos, configuración, almacenes cifrados y métricas. Los instaladores no
-eliminan `/var/lib/lanctl`, `/etc/lanctl`, ProgramData ni proyectos durante una
-desinstalación normal. Windows Setup y DEB realizan el reemplazo mediante sus
-mecanismos transaccionales; el instalador portable prepara una carpeta nueva y
-conserva la anterior antes del cambio.
+La migración copia datos históricos sin eliminar el origen, omite los archivos
+de bloqueo y solo marca el destino como completado después de terminar. Un
+conflicto conserva ambas copias y detiene la migración para su revisión.
 
-El ZIP portable contiene `LANCTL.exe`, `lanip.exe`, `lanwire.exe`,
-`lanrack.exe`, `lanaccess.exe`, `lanmon.exe`, `lanctl-window.exe`,
-`README-portable.txt` y el marcador firmado `LANCTL.portable`; sus datos se guardan en `data/lanctl` dentro del propio
-directorio portable. Un override `LANCTL_DATA_DIR` debe ser absoluto. Al detectar
-datos de versiones antiguas junto al EXE, LANCTL los copia al nuevo destino sin
-borrar el original y detiene la migración si encuentra un conflicto diferente.
-LANWIRE usa esa misma raíz para `physical/idf.db`; no reutiliza las bases lógica
-o de monitorización de LANCTL.
+Para volver a una versión anterior, conserva su instalador y una copia de los
+datos creada por esa versión. No se garantiza que una versión anterior pueda
+leer esquemas persistentes migrados por una posterior.
 
 ## Acceso remoto opcional
 

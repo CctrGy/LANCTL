@@ -102,14 +102,7 @@ DOCUMENT_DEFAULTS = {
         "promptSaveOnCommandExit": False,
         "commandChaining": True,
     },
-    "startup": {"interface": "cli", "closeGuiOnLaunch": False},
-    "gui": {
-        "schemaVersion": 1,
-        "theme": "graphite",
-        "density": "comfortable",
-        "fontScale": 1.0,
-        "reducedMotion": False,
-    },
+    "startup": {"interface": "cli"},
     "network": {
         "range": None,
         "dhcpRange": None,
@@ -277,7 +270,6 @@ DEFAULTS = {
     "cliPromptSaveOnCommandExit": False,
     "cliCommandChaining": True,
     "startupInterface": "cli",
-    "closeGuiOnLaunch": False,
     "iconsDirectory": "data/lc/icons",
     "logCleanupEnabled": False,
     "logRetentionDays": 90,
@@ -391,8 +383,6 @@ _LEGACY_PATHS = {
     "cliPromptSaveOnCommandExit": ("cli", "promptSaveOnCommandExit"),
     "cliCommandChaining": ("cli", "commandChaining"),
     "startupInterface": ("startup", "interface"),
-    "closeGuiOnLaunch": ("startup", "closeGuiOnLaunch"),
-    "guiPreferences": ("gui",),
     "range": ("network", "range"),
     "dhcpRange": ("network", "dhcpRange"),
     "tr064Port": ("network", "tr064Port"),
@@ -516,6 +506,10 @@ def _document_to_legacy(document: dict) -> ConfigSnapshot:
         key: deepcopy(value) for key, value in document["wol"].items() if key != "sequences"
     }
     values["monitor"] = _legacy_monitor(document)
+    from lanctl.core.storage_paths import protected_stores, require_distinct_stores
+
+    # Configuration errors must not recursively load configuration through the logger.
+    require_distinct_stores(protected_stores(values), report=False)
     return ConfigSnapshot(values, document)
 
 
@@ -545,13 +539,29 @@ def _legacy_to_document(config: dict) -> dict:
             if isinstance(monitor.get(key), dict):
                 document["monitor"][key] = _deep_merge(document["monitor"][key], monitor[key])
     document["schemaVersion"] = CONFIG_SCHEMA_VERSION
+    return _without_retired_preferences(document)
+
+
+def _without_retired_preferences(document):
+    """Discard presentation-only settings without touching domain data or unknown extensions."""
+    document.pop("gui", None)
+    document.pop("guiPreferences", None)
+    document.pop("closeGuiOnLaunch", None)
+    startup = document.get("startup")
+    if isinstance(startup, dict):
+        startup.pop("closeGuiOnLaunch", None)
+        if startup.get("interface") == "gui":
+            startup["interface"] = "cli"
+    remote = document.get("access", {}).get("remote")
+    if isinstance(remote, dict) and remote.get("forcedView") == "gui":
+        remote["forcedView"] = "off"
     return document
 
 
 def _normalize_v2_document(config: dict) -> dict:
     """Admite borradores v2 anteriores sin perder sus rutas."""
 
-    document = deepcopy(config)
+    document = _without_retired_preferences(deepcopy(config))
     tui = document.get("tui")
     if isinstance(tui, dict):
         tui_schema = int(tui.get("schemaVersion", 0) or 0)
@@ -736,7 +746,9 @@ def load_config() -> dict:
 def save_config(config: dict) -> Path:
     from lanctl.core.session import commit_config, current_session, prepare_config_save
 
-    atomic_write_json(CONFIG_PATH, canonical_config(prepare_config_save(config, _load_config())))
+    document = canonical_config(prepare_config_save(config, _load_config()))
+    _document_to_legacy(document)  # Validate all destination paths before replacing configuration.
+    atomic_write_json(CONFIG_PATH, document)
     commit_config(config)
     session = current_session()
     if session:

@@ -122,7 +122,9 @@ def test_import_rollback_preserves_writer_before_lock(tmp_path: Path, monkeypatc
     @contextmanager
     def interleave(paths, **kwargs):
         nonlocal intercepted
-        if not intercepted:
+        paths = tuple(paths)
+        # Incidental configuration/log locks are not the import boundary.
+        if not intercepted and first in paths:
             intercepted = True
             subprocess.run(
                 [
@@ -140,6 +142,7 @@ def test_import_rollback_preserves_writer_before_lock(tmp_path: Path, monkeypatc
                 check=True,
                 timeout=10,
             )
+            assert json.loads(first.read_bytes()) == ["concurrent"]
         with original_locks(paths, **kwargs):
             yield
 
@@ -156,6 +159,7 @@ def test_import_rollback_preserves_writer_before_lock(tmp_path: Path, monkeypatc
     monkeypatch.setattr(file_transaction, "atomic_write_bytes", fail_last)
     with pytest.raises(OSError, match="injected replacement"):
         import_storage(archive, root)
+    assert intercepted, "the writer must run before the actual target lock"
     assert json.loads(first.read_bytes()) == ["concurrent"]
     assert not (root / "b.json").exists()
     assert not (root / "c.json").exists()

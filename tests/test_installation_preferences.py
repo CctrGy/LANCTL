@@ -18,26 +18,23 @@ def data(tmp_path, monkeypatch):
     return tmp_path
 
 
-def test_none_excludes_optional_bootstrap_but_preserves_base_theme(data):
-    result = initialize_defaults(theme="forest", plugins="none")
+def test_none_excludes_optional_bootstrap_but_preserves_required_plugins(data):
+    result = initialize_defaults(plugins="none")
     root = data / "plugins"
     assert result["selected"] == [] and result["activated"] is False
-    assert (root / "lanctl.theme.default" / "plugin.info").exists()
     assert all(not (root / p).exists() for p in OPTIONAL_PLUGINS)
     bootstrap_builtin_plugins(root)
     assert all(not (root / p).exists() for p in OPTIONAL_PLUGINS)
-    assert config.load_config()["guiPreferences"]["theme"] == "forest"
 
 
 def test_update_preserves_initial_selection_preferences_and_permission_registry(data):
-    initialize_defaults(theme="light", plugins=EXAMPLE_PLUGIN_ID)
+    initialize_defaults(plugins=EXAMPLE_PLUGIN_ID)
     registry = data / "plugins" / "registry.json"
     registry.write_text('{"schemaVersion":1,"plugins":{}}')
     previous = registry.read_bytes()
-    result = initialize_defaults(theme="midnight", plugins="all")
+    result = initialize_defaults(plugins="all")
     assert result["preservedConfiguration"]
     assert selected_plugins(data / "plugins") == {EXAMPLE_PLUGIN_ID}
-    assert config.load_config()["guiPreferences"]["theme"] == "light"
     assert registry.read_bytes() == previous
 
 

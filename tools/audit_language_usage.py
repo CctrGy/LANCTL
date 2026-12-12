@@ -83,7 +83,6 @@ def review_disposition(row, source, tree):
         " switches",
         "Ctrl K",
         "\u203a_ CLI",
-        "● GUI",
         "⌂ LANCTL",
         " LANIP · LANCTL ",
         "LANCTL_DATA_DIR",
@@ -113,7 +112,7 @@ def review_disposition(row, source, tree):
     if row["context"] == "SaveModeDefinition":
         return (
             "TRANSLATED_METADATA",
-            "Original domain metadata; translated at CLI/GUI presentation boundary",
+            "Original domain metadata; translated at CLI/TUI presentation boundary",
         )
     if text in {
         'f"política aislada: {event}: {detail}"',
@@ -241,14 +240,10 @@ def review_disposition(row, source, tree):
 
 def audit():
     references, dynamic, residual = [], [], []
-    paths = (
-        sorted((ROOT / "src/lanctl").rglob("*.py"))
-        + sorted((ROOT / "gui").glob("*.js"))
-        + sorted((ROOT / "gui").glob("*.html"))
-    )
+    paths = sorted((ROOT / "src/lanctl").rglob("*.py"))
     for path in paths:
         relative = str(path.relative_to(ROOT))
-        if path.name in ("ui_messages.py", "i18n-defaults.js"):
+        if path.name == "ui_messages.py":
             continue
         source = path.read_text(encoding="utf-8")
         tree = ast.parse(source) if path.suffix == ".py" else None
@@ -336,9 +331,11 @@ def audit():
     writer.writeheader()
     writer.writerows(residual)
     return {
-        ROOT / "docs/P100-PRELIMINARY-REVIEW.json": json.dumps(report, ensure_ascii=False, indent=2)
+        ROOT / ".tool-reports/languages/P100-PRELIMINARY-REVIEW.json": json.dumps(
+            report, ensure_ascii=False, indent=2
+        )
         + "\n",
-        ROOT / "docs/P100-RESIDUAL-STRINGS.csv": stream.getvalue(),
+        ROOT / ".tool-reports/languages/P100-RESIDUAL-STRINGS.csv": stream.getvalue(),
     }
 
 
@@ -351,6 +348,7 @@ def main():
             if not path.exists() or path.read_bytes() != content.encode():
                 raise SystemExit(f"Stale language audit: {path.name}")
         else:
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(content.encode())
     print("Language audit: consumers and bilingual catalogs validated; residuals documented")
 

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import io
-import os
 import sys
 import time
 from contextlib import redirect_stdout, suppress
@@ -17,7 +16,7 @@ from lanctl.core.session import coordinated_launcher
 from lanctl.shared.i18n import t
 
 # El registro usa nombres importables para que `lanctl --version` no cargue
-# drivers de red, GUI, SSH y plugins antes de saber qué modo se ha solicitado.
+# drivers de red y SSH y plugins antes de saber qué modo se ha solicitado.
 _COMMAND_REGISTRARS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("lanctl.apps.ip.interfaces.cli.commands.ephemeral", ("register_ephemeral_command",)),
     ("lanctl.apps.ip.interfaces.cli.commands.list", ("register_list_command",)),
@@ -56,13 +55,6 @@ _COMMAND_REGISTRARS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("lanctl.apps.ip.interfaces.cli.commands.lab", ("register_lab_command",)),
 )
 _MAIN_DEPTH: ContextVar[int] = ContextVar("lanctl_main_depth", default=0)
-_LEGACY_GUI_ENV = "LANCTL_ENABLE_LEGACY_GUI"
-
-
-def legacy_gui_enabled() -> bool:
-    """Permite ejecutar la GUI congelada solo desde una instalación de desarrollo."""
-
-    return os.environ.get(_LEGACY_GUI_ENV, "").strip().casefold() in {"1", "true", "yes", "on"}
 
 
 def configure_utf8_stdio() -> None:
@@ -133,18 +125,6 @@ def build_parser(
     )
 
     parser.add_argument(
-        "--gui",
-        action="store_true",
-        help=t("LANCTL.UI.TEXT.OPEN_THE_LANIP_GRAPHICAL_INTERFACE"),
-    )
-    parser.add_argument(
-        "--first-scan",
-        action="store_true",
-        help=t(
-            "LANCTL.UI.TEXT.REQUEST_FIRST_SCAN_CONFIRMATION_WHEN_OPENING_THE_GUI_DO_NOT_SCAN_AUTOMATICALLY"
-        ),
-    )
-    parser.add_argument(
         "--cli",
         "-cli",
         action="store_true",
@@ -199,7 +179,7 @@ def main(argv: list[str] | None = None, *, program_name: str = "LANCTL") -> int:
     if arguments and arguments[0] == "-scan":
         arguments[0] = "list"
     interactive_launch = not arguments or any(
-        argument in ("--cli", "-cli", "--gui", "--tui", "-tui") for argument in arguments
+        argument in ("--cli", "-cli", "--tui", "-tui") for argument in arguments
     )
     if arguments and arguments[0] == "-e":
         arguments[0] = "ephemeral"
@@ -218,7 +198,6 @@ def main(argv: list[str] | None = None, *, program_name: str = "LANCTL") -> int:
     depth = _MAIN_DEPTH.get()
     depth_token = _MAIN_DEPTH.set(depth + 1)
     autosave_scheduler = None
-    gui_owns_close = False
     project_independent = ephemeral_requested
     try:
         from lanctl.core.data_migration import ensure_data_layout
@@ -239,10 +218,8 @@ def main(argv: list[str] | None = None, *, program_name: str = "LANCTL") -> int:
         write_log(f"COMMAND LANCTL {' '.join(arguments)}".rstrip())
         parser = build_parser(include_plugin_commands=True, program_name=program_name)
         args = parser.parse_args(arguments)
-        if args.first_scan and (not args.gui or args.command or args.cli or args.tui):
-            parser.error("--first-scan requiere --gui sin otros modos ni comandos")
         project_independent = bool(getattr(args, "project_independent", False))
-        if plugins_active and (args.tui or (not args.command and not args.cli and not args.gui)):
+        if plugins_active and (args.tui or (not args.command and not args.cli)):
             from lanctl.core.terminal_integration import route_tui
 
             if route_tui(manager, arguments):
@@ -255,8 +232,6 @@ def main(argv: list[str] | None = None, *, program_name: str = "LANCTL") -> int:
                 if args.tui
                 else "cli"
                 if args.cli
-                else "gui"
-                if args.gui
                 else "tui"
                 if not args.command
                 else "command"
@@ -283,15 +258,6 @@ def main(argv: list[str] | None = None, *, program_name: str = "LANCTL") -> int:
             from lanctl.core.projects.save_policy import start_autosave_scheduler
 
             autosave_scheduler = start_autosave_scheduler()
-        if args.gui:
-            if args.first_scan:
-                from lanctl.core.first_scan import request_first_scan
-
-                request_first_scan()
-            from lanctl.apps.ip.interfaces.gui.desktop import run_gui
-
-            gui_owns_close = True
-            return run_gui()
         if args.tui or (not args.command and not args.cli):
             from lanctl.apps.ip.interfaces.tui.main import run_tui
 
@@ -340,9 +306,7 @@ def main(argv: list[str] | None = None, *, program_name: str = "LANCTL") -> int:
                 from lanctl.core.projects.save_policy import close_active_project
 
                 settings = load_config()
-                if not gui_owns_close and _should_close_active_project(
-                    interactive_launch, settings
-                ):
+                if _should_close_active_project(interactive_launch, settings):
                     close_active_project()
             except Exception as error:  # noqa: BLE001 - el cierre no debe ocultar el resultado
                 write_log(f"PROJECT AUTOSAVE CLOSE ERROR detail={error}")

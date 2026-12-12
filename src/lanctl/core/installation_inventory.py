@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import stat
 from pathlib import Path
 
 from lanctl.core.file_transaction import (
@@ -17,12 +18,23 @@ MAX_INVENTORY_BYTES = 1024 * 1024
 MAX_INVENTORY_FILES = 4096
 
 
+def _is_redirected(path):
+    try:
+        information = path.lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return stat.S_ISLNK(information.st_mode) or bool(
+        getattr(information, "st_file_attributes", 0)
+        & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    )
+
+
 def _plain_path(path):
     path = Path(path)
     if (
         not path.is_absolute()
         or ".." in path.parts
-        or any(item.is_symlink() or item.is_junction() for item in (path, *path.parents))
+        or any(_is_redirected(item) for item in (path, *path.parents))
     ):
         raise ValueError(t("LANCTL.INSTALLATION.INVENTORY.UNSAFE_PATH"))
     return path

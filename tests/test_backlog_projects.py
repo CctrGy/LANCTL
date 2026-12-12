@@ -173,23 +173,6 @@ def test_posix_ctrl_s_reaches_application_and_tty_restores_on_failure(monkeypatc
     assert termios.tcsetattr.call_args.args == (5, 1, [7])
 
 
-def test_suite_metadata_api_keeps_validation_and_updates_catalog(project):
-    from threading import RLock
-
-    from lanctl.apps.suite.gui import SuiteApi
-
-    path, _ = project
-    api = SuiteApi.__new__(SuiteApi)
-    api._lock = RLock()
-    api._desktop = SimpleNamespace(_projects_payload=lambda: {"projects": []})
-    data = api.project_metadata(str(path))
-    assert data["ok"]
-    values = data["values"] | {"author": "Equipo"}
-    assert api.save_project_metadata(str(path), values, data["revision"])["ok"]
-    assert not api.save_project_metadata(str(path), values, data["revision"])["ok"]
-    assert read_metadata(path)["values"]["author"] == "Equipo"
-
-
 @pytest.mark.parametrize("size", [(40, 12), (80, 24), (160, 50), (240, 70)])
 def test_project_form_keeps_last_field_visible_after_resize(size):
     from rich.text import Text
@@ -242,7 +225,7 @@ def test_metadata_edit_notifies_edited_project_instead_of_editors_active_project
     # An in-flight background job retains its originating project; interactive
     # windows now follow the shared selection instead of pinning independently.
     editor = Session("lanctl", "backend", {**load_config(), "activeProject": "other.vlf"})
-    viewer = Session("lanip", "gui", load_config())
+    viewer = Session("lanip", "tui", load_config())
     for session in (editor, viewer):
         session.stop_event.set()
         session.thread.join()

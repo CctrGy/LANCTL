@@ -324,8 +324,7 @@ def coordinated_launcher(launcher):
         def wrapped(argv=None, *args, **kwargs):
             global _current
             arguments = list(sys.argv[1:] if argv is None else argv)
-            # A routed application owns its session/window. The orchestrator
-            # must not claim LANCTL's GUI singleton for `lanctl lanwire --gui`.
+            # A routed application owns its own session.
             if (
                 launcher == "lanctl"
                 and arguments
@@ -361,14 +360,12 @@ def coordinated_launcher(launcher):
                 config = consume_context(launcher, load_config())
                 if not arguments:
                     preferred = config.get("startupInterface", "cli")
-                    if preferred not in {"cli", "tui", "gui"}:
+                    if preferred not in {"cli", "tui"}:
                         preferred = "cli"
                     arguments = [f"--{preferred}"]
                     argv = arguments
                 mode = (
-                    "gui"
-                    if "--gui" in arguments
-                    else "tui"
+                    "tui"
                     if any(word in {"--tui", "-tui"} for word in arguments)
                     else "backend"
                     if "foreground" in arguments
@@ -378,12 +375,6 @@ def coordinated_launcher(launcher):
                     from lanctl.core.window_icons import apply_terminal_icon
 
                     apply_terminal_icon(launcher)
-                if mode == "gui":
-                    from lanctl.core.gui_instance import GuiInstance
-
-                    if not stack.enter_context(GuiInstance(launcher)):
-                        stack.close()
-                        return 0
                 session = Session(launcher, mode, config, parent=parent.id if parent else None)
             except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
                 stack.close()

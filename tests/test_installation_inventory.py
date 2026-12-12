@@ -1,6 +1,8 @@
 """Cleanup plans are scoped by trusted roots and preserve changed/foreign files."""
 
 import json
+import os
+import subprocess
 
 import pytest
 
@@ -40,7 +42,16 @@ def test_tampered_path_and_symlink_are_never_removable(tmp_path):
     document["files"].append({**document["files"][0], "relative": "../foreign"})
     manifest.write_text(json.dumps(document))
     target.unlink()
-    target.symlink_to(foreign)
+    if os.name == "nt":
+        directory = tmp_path / "foreign-directory"
+        directory.mkdir()
+        subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(target), str(directory)],
+            check=True,
+            capture_output=True,
+        )
+    else:
+        target.symlink_to(foreign)
     plan = plan_owned_file_cleanup(manifest, allowed_roots=[root])
     assert len(plan["unsafe"]) == 2
     assert not plan["removable"]

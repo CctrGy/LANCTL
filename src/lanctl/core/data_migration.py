@@ -229,9 +229,16 @@ def _legacy_sources(destination: Path) -> list[Path]:
 def _copy_legacy_tree(source: Path, destination_root: Path) -> list[Path]:
     conflicts = []
     for item in sorted(source.rglob("*")):
-        if item.is_dir():
+        # Lock files coordinate live processes; they are not persisted data.
+        # Reading the target migration lock would also read our own locked byte
+        # on Windows, where that fails with PermissionError.
+        if item.is_dir() or item.suffix.casefold() == ".lock":
             continue
         relative = item.relative_to(source)
+        # Completion belongs to this destination, not to the source layout.
+        # Importing its marker could hide an interrupted copy on the next run.
+        if relative.as_posix().casefold() == "config/migration-v2.complete":
+            continue
         if relative.parts and (
             relative.parts[0].startswith(".merge-backup-")
             or relative.parts[0].startswith("migration-backup-")

@@ -10,8 +10,8 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "docs/P100-STRING-INVENTORY.csv"
-OUTPUT = ROOT / "docs/P100-STRING-MAP.lang"
+SOURCE = ROOT / ".tool-reports/languages/P100-STRING-INVENTORY.csv"
+OUTPUT = ROOT / ".tool-reports/languages/P100-STRING-MAP.lang"
 
 
 def build_inventory(source: bytes) -> dict:
@@ -68,7 +68,7 @@ def build_inventory(source: bytes) -> dict:
 def build_documents(source: bytes) -> tuple[dict, dict]:
     inventory = build_inventory(source)
     launchers = {
-        name: {interface: {} for interface in ("CLI", "TUI", "GUI")}
+        name: {interface: {} for interface in ("CLI", "TUI")}
         for name in ("LANCTL", "LANIP", "LANWIRE", "LANRACK", "LANACCESS", "LANMON")
     }
     pending = {}
@@ -112,7 +112,7 @@ def main():
     mapping, metadata = build_documents(source)
     outputs = {
         OUTPUT: mapping,
-        ROOT / "docs/P100-STRING-MAP-SOURCES.json": metadata,
+        ROOT / ".tool-reports/languages/P100-STRING-MAP-SOURCES.json": metadata,
     }
     serialized = {
         path: (json.dumps(document, ensure_ascii=False, indent=2) + "\n").encode()
@@ -131,6 +131,7 @@ def main():
             raise SystemExit(f"Existing map differs: preserve/reconcile annotations in {path.name}")
     if not args.check:
         for path, content in serialized.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(content)
     print("P100 string map: current" if args.check else "P100 string map: generated")
 

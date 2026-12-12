@@ -17,11 +17,9 @@
 LANCTL utiliza `.lcp` como contenedor ZIP seguro para todos sus complementos.
 Un mismo paquete puede aportar capacidades `plugin`, `theme`, `language`,
 `settings`, `automation`, `network`, `analysis`, `ui`, `security`, `protocol`,
-`scanner`, `parser`, `exporter`, `project-handler` o `project-save-mode`. CLI, TUI y la futura GUI
+`scanner`, `parser`, `exporter`, `project-handler` o `project-save-mode`. CLI, TUI y la futura
 consumen el mismo registro de extensiones.
 
-Los plugins también pueden aportar recursos gráficos `icon` de 125×125 para
-la futura GUI mediante el permiso `icon.register`.
 
 ## Estructura
 
@@ -49,32 +47,8 @@ capacidades, permisos y dependencias. `api/api.map` registra extensiones
 declarativas sin ejecutar código:
 
 ```json
-{"extensions":[{"id":"example.theme.dark","type":"theme","specification":{"palette":"dark"}}]}
+{"extensions":[{"id":"example.analysis.summary","type":"analysis","specification":{"summary":true}}]}
 ```
-
-### Temas de la GUI
-
-Los temas son extensiones declarativas `theme` con permiso `theme.register`.
-No pueden incluir ni ejecutar CSS o JavaScript. La especificación contiene
-`tokens` globales y ajustes opcionales para identificadores estables:
-
-```json
-{
-  "id": "example.theme.dark",
-  "type": "theme",
-  "specification": {
-    "tokens": {"color.accent": "#25a9e8", "radius.panel": "10px"},
-    "components": {
-      "lanctl.primary-action": {"color.accent": "#25a9e8"}
-    }
-  }
-}
-```
-
-El core valida nombres, valores e identificadores antes de registrarlos. Los
-colores solo admiten hexadecimal y las medidas admiten `px` o `rem`, evitando
-la inyección de CSS arbitrario. El HTML enlaza el mismo contrato mediante
-`data-component-id="lanctl.*"`.
 
 ### Modos de guardado de proyectos
 
@@ -324,4 +298,20 @@ reservados del núcleo, el actor ni el origen. Todos los detalles pasan por la
 redacción central antes de escribirse en el VLF.
 # Paneles y acciones de datos
 
-`ui-panel` declara una plantilla permitida (`resource-browser`, `master-detail`, `table` o `form`), un `dataProvider` JSON y columnas con tipos visuales validados. `ui-action` declara una función del mismo propietario, placement, selección y confirmación. El core nunca interpreta HTML, JavaScript o CSS de plugins y elimina paneles/acciones al desactivar su propietario. Los contratos son JSON transportables y no dependen de pywebview.
+
+## Fuentes en repositorios independientes
+
+Las fuentes de los seis plugins se mantienen en repositorios hermanos de
+LANCTL: `lanctl.analysis.mac-vendor`, `lanctl.discovery.mdns-ssdp`,
+`lanctl.discovery.windows-smb`, `lanctl.integration.terminal`,
+`lanctl.lab.network-emulator` y `lanctl.network.wol`.
+Cada repositorio incluye manifiesto, código, documentación, pruebas y
+`tools/build.py`. El SDK/Core de LANCTL es una dependencia de desarrollo;
+no se copia dentro del plugin. Los artefactos `.lcp` se publican por versión.
+
+LANCTL conserva los paquetes oficiales de `bundled/` y verifica su integridad;
+compilarlo o ejecutar sus pruebas no requiere clonar esos repositorios.
+Las pruebas de integración obtienen fixtures de los paquetes distribuidos.
+Para actualizar un plugin incluido, construir y verificar su `.lcp`, reemplazar
+el paquete de `bundled/` y actualizar `bundled/plugin-catalog.json` cuando
+cambie su versión. No se descargan fuentes flotantes durante el build.

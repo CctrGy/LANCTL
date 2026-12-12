@@ -132,6 +132,14 @@ class CredentialStore:
 
     @staticmethod
     def identifier(device_id: str, protocol: str) -> str:
+        from lanctl.apps.ip.domain.models import normalize_protocol
+
+        if not isinstance(device_id, str) or not device_id.strip():
+            from lanctl.shared.i18n import t
+
+            raise ValueError(t("LANCTL.STORAGE.ERROR.CREDENTIAL_DEVICE_ID"))
+        # A protocol cannot contain the tuple separator. Keep existing valid IDs stable.
+        normalize_protocol(protocol)
         digest = hashlib.sha256(f"{device_id}:{protocol}".encode()).hexdigest()[:24]
         return f"cred_{digest}"
 
@@ -189,8 +197,37 @@ class CredentialStore:
 
     @transactional_method
     def set(self, device_id: str, protocol: str, username: str, password: str) -> str:
-        credential_id = self.identifier(device_id, protocol)
+        from lanctl.apps.ip.domain.models import normalize_protocol
+
+        protocol = normalize_protocol(protocol)
+        self.identifier(device_id, protocol)  # Validate even before opening an empty store.
         value = self._load()
+        matches = [
+            (key, entry)
+            for key, entry in value["entries"].items()
+            if entry["deviceId"] == device_id and normalize_protocol(entry["protocol"]) == protocol
+        ]
+        if matches:
+            credential_id, existing = matches[0]
+            protocol = existing["protocol"]  # Preserve legacy references and their stable hashes.
+        else:
+            credential_id = self.identifier(device_id, protocol)
+        previous = value["entries"].get(credential_id)
+        if len(matches) > 1 or (
+            previous is not None
+            and (previous["deviceId"], previous["protocol"]) != (device_id, protocol)
+        ):
+            from lanctl.core.errors import errors
+            from lanctl.shared.i18n import t
+
+            event = errors.emit(
+                origin="LANCTL.Storage.Credentials",
+                code="STORAGE.CREDENTIAL.IDENTITY_COLLISION",
+                level=48,
+                message=t("LANCTL.STORAGE.ERROR.CREDENTIAL_COLLISION"),
+                print_output=False,
+            )
+            raise ValueError(f"{event.message} [{event.error_id}]")
         value["entries"][credential_id] = {
             "deviceId": device_id,
             "protocol": protocol,
@@ -201,18 +238,22 @@ class CredentialStore:
         return credential_id
 
     def get(self, credential_id: str) -> dict[str, str]:
+        from lanctl.apps.ip.domain.models import normalize_protocol
+
         entry = self._load()["entries"].get(credential_id)
         if entry is None:
             raise ValueError(f"credencial no encontrada: {credential_id}")
-        return dict(entry)
+        return {**entry, "protocol": normalize_protocol(entry["protocol"])}
 
     def metadata(self) -> list[dict[str, str]]:
         """Lista metadatos seguros sin descifrar secretos fuera del almacén."""
+        from lanctl.apps.ip.domain.models import normalize_protocol
+
         return [
             {
                 "credentialId": identifier,
                 "deviceId": str(entry.get("deviceId", "")),
-                "protocol": str(entry.get("protocol", "")),
+                "protocol": normalize_protocol(entry["protocol"]),
                 "username": str(entry.get("username", "")),
             }
             for identifier, entry in sorted(self._load()["entries"].items())

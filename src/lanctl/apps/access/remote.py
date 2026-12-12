@@ -5,7 +5,6 @@ import os
 import shlex
 import subprocess
 from concurrent.futures import CancelledError
-from typing import ClassVar
 
 from .remote_process import bounded_run
 
@@ -239,83 +238,6 @@ class LanctlCommandAdapter:
             payload = forced_view(view)
         else:
             raise ValueError(
-                "usa root status | root refresh | root forced-view "
-                "gui|tui|plugins|projects|settings"
+                "usa root status | root refresh | root forced-view tui|plugins|projects|settings"
             )
         return 0, json.dumps(payload, indent=2, ensure_ascii=False)
-
-
-class RemoteGuiApi:
-    """Puente RPC con lista blanca y permisos para la interfaz HTTPS."""
-
-    METHODS: ClassVar[dict[str, tuple[str, str]]] = {
-        "bootstrap": ("inventory.read", "bootstrap"),
-        "list_devices": ("inventory.read", "list_devices"),
-        "get_device": ("inventory.read", "get_device"),
-        "get_history": ("history.read", "get_history"),
-        "monitor_data": ("monitor.read", "monitor_data"),
-        "list_projects": ("inventory.read", "list_projects"),
-        "scan_network": ("scan.run", "scan_network"),
-        "diagnose_device": ("scan.run", "diagnose_device"),
-        "get_device_details": ("scan.run", "get_device_details"),
-        "wake_device": ("wol.send", "wake_device"),
-        "update_device": ("system.configure", "update_device"),
-        "undo_edit": ("system.configure", "undo_edit"),
-        "redo_edit": ("system.configure", "redo_edit"),
-        "delete_device": ("system.destructive", "delete_device"),
-        "use_project": ("project.manage", "use_project"),
-        "save_project": ("project.manage", "save_project"),
-        "create_project": ("project.manage", "create_project"),
-    }
-
-    def __init__(self, authorization, api=None):
-        if api is None:
-            from lanctl.apps.ip.interfaces.gui.main import GuiApi
-
-            api = GuiApi()
-        self.authorization = authorization
-        self.api = api
-
-    def call(self, user, method: str, arguments):
-        if method == "plugin_panel_data":
-            self.authorization.require(user, "smb.read")
-            if (
-                not isinstance(arguments, list)
-                or not arguments
-                or arguments[0] != "windows-smb.resources"
-            ):
-                raise PermissionError("panel de plugin remoto no permitido")
-            return self.api.plugin_panel_data(*arguments)
-        if method == "plugin_action":
-            self.authorization.require(user, "scan.run")
-            if (
-                not isinstance(arguments, list)
-                or not arguments
-                or arguments[0] != "windows-smb.scan"
-            ):
-                raise PermissionError("accion de plugin remota no permitida")
-            return self.api.plugin_action(*arguments)
-        specification = self.METHODS.get(str(method))
-        if specification is None:
-            raise PermissionError("metodo remoto no permitido")
-        permission, attribute = specification
-        self.authorization.require(user, permission)
-        if not isinstance(arguments, list) or len(arguments) > 8:
-            raise ValueError("argumentos RPC no validos")
-        response = getattr(self.api, attribute)(*arguments)
-        if method == "bootstrap" and response.get("ok"):
-            # La interfaz remota no ejecuta acciones arbitrarias de plugins.
-            response["pluginPanels"] = [
-                {
-                    **item,
-                    "actions": [
-                        action
-                        for action in item.get("actions", [])
-                        if action.get("id") == "windows-smb.scan"
-                    ],
-                }
-                for item in response.get("pluginPanels", [])
-                if item.get("owner") == "LANCTL" or item.get("id") == "windows-smb.resources"
-            ]
-            response["remote"] = True
-        return response

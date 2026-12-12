@@ -1,0 +1,13 @@
+{
+  "extensions": [
+    {
+      "id": "lanctl.example.hello.command",
+      "type": "command",
+      "specification": {
+        "name": "hello-inventory",
+        "help": "Resume los dispositivos almacenados sin escanear la red.",
+        "action": "inventory.summary"
+      }
+    }
+  ]
+}

@@ -6,7 +6,7 @@ No lo edites manualmente; ejecuta `python tools/generate_cli_reference.py`.
 ## `LANCTL`
 
 ```text
-Usage: LANCTL [-h] [--version] [--deep-scan | --cli | -tui | --gui] [-web | -github | -reference]
+Usage: LANCTL [-h] [--version] [--deep-scan | --cli | -tui] [-web | -github | -reference]
               [--admin]
               LAUNCHER ...
 
@@ -19,14 +19,13 @@ Arguments:
     lanrack (rack)         Technical rooms, racks, rack units and equipment.
     lanaccess (access)     Users, credentials and remote access.
     lanmon (monitor)       Monitoring, events, incidents and history.
-    plugin                 Shared suite administration.
+    plugin (plugins)       Shared suite administration.
     settings               Shared suite administration.
     language               Shared suite administration.
     backend                Shared suite administration.
     shortcut               Preview or create a desktop shortcut.
     setup-defaults         Initialize installation preferences without overwriting existing ones.
     completions            Register or remove Clink completion for the current user.
-    post-install           Open LANIP as the normal user after installation.
 
 Options:
   -h, --help               Show this help and exit.
@@ -34,7 +33,6 @@ Options:
   --deep-scan              L2/L3 discovery and physical topology by evidence; --deep-scan --help
   --cli, -cli              Open the main console.
   -tui, --tui              Open the main TUI.
-  --gui                    Open the LANCTL graphical hub.
   -web, --web              Show and open the official website.
   -github, --github        Show and open the official GitHub.
   -reference, --reference  Show and open the official reference.
@@ -77,8 +75,8 @@ Options:
 ## `LANIP`
 
 ```text
-Usage: LANIP [-h] [--version] [--quiet | --verbose] [--gui] [--first-scan] [--cli]
-             [-tui [VENTANA]] [-project ARCHIVO.vlf]
+Usage: LANIP [-h] [--version] [--quiet | --verbose] [--cli] [-tui [VENTANA]]
+             [-project ARCHIVO.vlf]
              COMANDO ...
 
 Logical control of LAN devices and infrastructure.
@@ -131,9 +129,6 @@ Options:
   --version                   Show the version and exit.
   --quiet                     Suppress successful output; preserve errors.
   --verbose                   Add execution diagnostics to stderr.
-  --gui                       Open the LANIP graphical interface.
-  --first-scan                Request first scan confirmation when opening the GUI; do not scan
-                              automatically.
   --cli, -cli                 Open the persistent interactive LANCTL terminal.
   -tui [VENTANA], --tui [VENTANA]
                               Open the advanced full-screen terminal interface. Can open PLUGINS,
@@ -322,8 +317,8 @@ Options:
 Usage: LANIP settings [-h] [--echo-scan {active,disabled,on,off}]
                       [--echo-broadcast {active,disabled,on,off}] [--echo-port ECHO_PORT]
                       [--echo-timeout ECHO_TIMEOUT] [--echo-attempts ECHO_ATTEMPTS]
-                      [--startup-interface {cli,tui,gui}] [--close-gui-on-launch {on,off}]
-                      [-range CIDR] [-list-fields CAMPO [CAMPO ...]] [-dhcp-range INICIO-FIN]
+                      [--startup-interface {cli,tui}] [-range CIDR]
+                      [-list-fields CAMPO [CAMPO ...]] [-dhcp-range INICIO-FIN]
                       [-credentials ARCHIVO] [-discovery {icmp,arp,hybrid}]
                       [--scan-profile {fast,normal,accurate}] [--progress {on,off}]
                       [--service-identification {on,off}]
@@ -339,7 +334,7 @@ Usage: LANIP settings [-h] [--echo-scan {active,disabled,on,off}]
                       [--remote-access {on,off}] [--remote-bind IP] [--remote-cidr CIDR]
                       [--remote-port REMOTE_PORT] [--remote-password-auth {on,off}]
                       [--remote-backend {service,user}]
-                      [--remote-forced-view {off,gui,tui,plugins,projects,settings}]
+                      [--remote-forced-view {off,tui,plugins,projects,settings}]
                       [--tui-key ACCIÓN=TECLA] [--tui-layout {cli.bottom,cli.top}]
                       [--tui-cli-percent 15-75] [--tui-column COLUMNA=TAMAÑO]
                       [--tui-footer-buttons ACCIONES] [--tui-footer-button ACCIÓN=on|off]
@@ -357,11 +352,9 @@ Options:
                               LanEcho wait per round in seconds (0.1-10)
   --echo-attempts ECHO_ATTEMPTS
                               LanEcho rounds (1-5)
-  --startup-interface {cli,tui,gui}
+  --startup-interface {cli,tui}
                               Preferred interface when opening any LANCTL launcher without
                               arguments.
-  --close-gui-on-launch {on,off}
-                              Close the main GUI when the requested launcher is available.
   -range CIDR                 Default LAN range, for example 192.168.1.1/24.
   -list-fields CAMPO [CAMPO ...], --list-fields CAMPO [CAMPO ...], -list CAMPO [CAMPO ...]
                               Columns displayed by list, separated by spaces or commas.
@@ -418,7 +411,7 @@ Options:
                               Allow or block SSH password authentication.
   --remote-backend {service,user}
                               Run the backend as a persistent service or user process.
-  --remote-forced-view {off,gui,tui,plugins,projects,settings}
+  --remote-forced-view {off,tui,plugins,projects,settings}
                               Default view for root forced-view.
   --tui-key ACCIÓN=TECLA      Assign a key to a TUI action. May be repeated.
   --tui-layout {cli.bottom,cli.top}
@@ -1154,6 +1147,12 @@ Arguments:
   ACCIÓN
     list       List installed plugins.
     catalog    Show the bundled official catalog.
+    search     Busca plugins en GitHub por categoría o nombre
+    official   Enlaces de los seis plugins oficiales
+    import     Importa un LCP de una release estable de GitHub
+    updates    Consulta actualizaciones sin instalarlas
+    source     Asocia un plugin instalado con su repositorio
+    metadata   Sincroniza y muestra plugins.json
     info       Show manifest, permissions and state.
     install    Verify and install a disabled .lcp package.
     enable     Grant permissions and enable a plugin.
@@ -1166,7 +1165,7 @@ Arguments:
     revoke     Revoke a plugin's permissions and trust.
     publisher  Manage Ed25519 fingerprints of trusted LCP publishers.
     extensions
-               List extensions for CLI, TUI and the future GUI.
+               List CLI and TUI extensions.
     pack       Build a .lcp package from a directory.
 
 Options:
@@ -1191,6 +1190,77 @@ Options:
   -h, --help  Show this help and exit.
 ```
 
+## `LANIP plugin search`
+
+```text
+Usage: LANIP plugin search [-h] [--page PAGE] [--limit LIMIT] [query ...]
+
+Arguments:
+  query          Palabras del nombre del plugin
+
+Options:
+  -h, --help     Show this help and exit.
+  --page PAGE    Result page (1-50).
+  --limit LIMIT  Results per page (1-100).
+```
+
+## `LANIP plugin official`
+
+```text
+Usage: LANIP plugin official [-h]
+
+Options:
+  -h, --help  Show this help and exit.
+```
+
+## `LANIP plugin import`
+
+```text
+Usage: LANIP plugin import [-h] [--tag TAG] [--asset ASSET] repository
+
+Arguments:
+  repository     autor/LANCTL.plugin-categoria.nombre o URL HTTPS
+
+Options:
+  -h, --help     Show this help and exit.
+  --tag TAG      Versión concreta; por defecto la última release estable
+  --asset ASSET  Nombre exacto del archivo .lcp si hay varios
+```
+
+## `LANIP plugin updates`
+
+```text
+Usage: LANIP plugin updates [-h] [plugin_id]
+
+Arguments:
+  plugin_id   Omitir para consultar todos los instalados
+
+Options:
+  -h, --help  Show this help and exit.
+```
+
+## `LANIP plugin source`
+
+```text
+Usage: LANIP plugin source [-h] plugin_id url
+
+Arguments:
+  plugin_id   Stable plugin identifier.
+  url         URL HTTPS de GitHub o autor/repositorio
+
+Options:
+  -h, --help  Show this help and exit.
+```
+
+## `LANIP plugin metadata`
+
+```text
+Usage: LANIP plugin metadata [-h]
+
+Options:
+  -h, --help  Show this help and exit.
+```
+
 ## `LANIP plugin info`
 
 ```text
@@ -1206,13 +1276,14 @@ Options:
 ## `LANIP plugin install`
 
 ```text
-Usage: LANIP plugin install [-h] file
+Usage: LANIP plugin install [-h] [--ref REF] file
 
 Arguments:
-  file        Package file with the .lcp extension.
+  file        Archivo .lcp o URL HTTPS de un repositorio GitHub
 
 Options:
   -h, --help  Show this help and exit.
+  --ref REF   Rama, tag o commit de GitHub; por defecto la rama principal
 ```
 
 ## `LANIP plugin enable`
@@ -1734,7 +1805,7 @@ Options:
 ## `LANWIRE`
 
 ```text
-Usage: LANWIRE [-h] [--version] [--database ARCHIVO.db] [--gui | -tui | --cli] COMANDO ...
+Usage: LANWIRE [-h] [--version] [--database ARCHIVO.db] [-tui | --cli] COMANDO ...
 
 Physical management, IDF, wiring and topology for the LANCTL suite.
 
@@ -1758,7 +1829,6 @@ Options:
   -h, --help             Show this help and exit.
   --version              Show the common suite version and exit.
   --database ARCHIVO.db  Physical IDF database; defaults to physical/idf.db in the shared root.
-  --gui                  Open the desktop graphical interface.
   -tui, --tui            Open the full-screen interface.
   --cli, -cli            Open the LANWIRE interactive console.
 ```
@@ -2068,7 +2138,7 @@ Options:
 ## `LANRACK`
 
 ```text
-Usage: LANRACK [-h] [--version] [--database ARCHIVO.db] [--gui | -tui | --cli]
+Usage: LANRACK [-h] [--version] [--database ARCHIVO.db] [-tui | --cli]
                {list,ls,show,dimensions,elements,add-element,element} ...
 
 Display racks and their equipment.
@@ -2086,7 +2156,6 @@ Options:
   -h, --help                  Show this help and exit.
   --version                   Show the common suite version and exit.
   --database ARCHIVO.db       Shared physical IDF database.
-  --gui                       Open the desktop graphical interface.
   -tui, --tui                 Open the full-screen interface.
   --cli, -cli                 Open the interactive console.
 ```
@@ -2176,7 +2245,7 @@ Options:
 ```text
 Usage: LANACCESS [-h] [--version] [--database DATABASE] [--store STORE]
                  [--cipher {auto,dpapi,portable}] [--scope {program,windows,project}]
-                 [--project-dir PROJECT_DIR] [--gui | -tui | --cli]
+                 [--project-dir PROJECT_DIR] [-tui | --cli]
                  {remote-setup,list,ls,show,set,delete,del,credential,doctor,settings,protocol,user}
                  ...
 
@@ -2206,7 +2275,6 @@ Options:
   --scope {program,windows,project}
                               Location; does not change permissions or copy secrets automatically.
   --project-dir PROJECT_DIR   Project directory for its independent store.
-  --gui                       Open the desktop graphical interface.
   -tui, --tui                 Open the full-screen interface.
   --cli, -cli                 Open the interactive console.
 ```
@@ -2450,8 +2518,8 @@ Usage: LANMON [-h] [--version] [--project PROJECT] [--permanent] [--duration DUR
               [--profiles PROFILES] [--assignments-store ASSIGNMENTS_STORE] [--profile PROFILE]
               [--priority {low,normal,high,critical}] [--check CHECK] [--presence PRESENCE]
               [--discovery DISCOVERY] [--services SERVICES] [--deep DEEP] [--workers WORKERS]
-              [--timeout TIMEOUT] [--gui | --cli | --tui] [--source {all,program,project}]
-              [--limit LIMIT] [--window] [--level LEVEL]
+              [--timeout TIMEOUT] [--cli | --tui] [--source {all,program,project}] [--limit LIMIT]
+              [--window] [--level LEVEL]
               [words ...]
 
 Monitoring, events and incidents for the LANCTL suite.
@@ -2498,7 +2566,6 @@ Options:
   --deep DEEP                 Deep scan interval.
   --workers WORKERS           Profile workers.
   --timeout TIMEOUT           Profile timeout.
-  --gui                       Open the desktop graphical interface.
   --cli, -cli                 Open the command console.
   --tui, -tui                 Open the tabular event viewer.
   --source {all,program,project}

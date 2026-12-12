@@ -133,32 +133,13 @@
     "name": "help-full",
     "command": [
       "{python}",
-      "{root}/fullHelp.py"
+      "{root}/tools/fullHelp.py"
     ],
     "cwd": "{root}",
     "args": [],
     "environment": {},
     "instance": "block",
     "timeout": 0
-  },
-  {
-    "name": "build-legacy",
-    "command": [
-      "{python}",
-      "-m",
-      "PyInstaller",
-      "--noconfirm",
-      "--clean",
-      "LANCTL.spec"
-    ],
-    "cwd": "{root}",
-    "args": [],
-    "environment": {},
-    "instance": "block",
-    "timeout": 0,
-    "resources": [
-      "build"
-    ]
   },
   {
     "name": "repository-build",
@@ -332,21 +313,6 @@
     "environment": {},
     "instance": "block",
     "timeout": 0
-  },
-  {
-    "name": "terminal-sign",
-    "command": [
-      "{python}",
-      "{root}/repositoryTerminal/sign-terminal-plugin.py"
-    ],
-    "cwd": "{root}",
-    "args": [],
-    "environment": {},
-    "instance": "block",
-    "timeout": 0,
-    "resources": [
-      "signing"
-    ]
   },
   {
     "name": "tree",

@@ -1,4 +1,4 @@
-"""Stable release discovery only. Call from a background worker, never the GUI thread."""
+"""Stable release discovery only. Call from a background worker, without blocking the terminal."""
 
 from __future__ import annotations
 

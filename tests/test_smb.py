@@ -91,7 +91,7 @@ class SMBTests(unittest.TestCase):
         )
         native = SMBNative()
         with (
-            patch("lanctl.core.plugins.smb_runtime.os.name", "posix"),
+            patch("lanctl.core.plugins.smb_runtime.os", SimpleNamespace(name="posix")),
             patch(
                 "lanctl.core.plugins.smb_runtime.shutil.which", return_value="/usr/bin/smbclient"
             ),

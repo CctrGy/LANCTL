@@ -102,7 +102,7 @@ def prepare_diagnostic(
     steps="",
     expected="",
     application="lanctl",
-    interface="gui",
+    interface="cli",
     errors=(),
     logs=(),
     plugins=(),

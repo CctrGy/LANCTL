@@ -33,7 +33,7 @@ class RootControlTests(unittest.TestCase):
     def test_enqueue_targets_the_active_root_interface(self):
         with tempfile.TemporaryDirectory() as temporary:
             command_path = Path(temporary) / "commands.json"
-            status = {"running": True, "mode": "gui", "pid": 456, "interactive": True}
+            status = {"running": True, "mode": "tui", "pid": 456, "interactive": True}
             with (
                 patch.object(root_control, "COMMAND_PATH", command_path),
                 patch.object(root_control, "interface_status", return_value=status),
@@ -151,11 +151,11 @@ class RootControlTests(unittest.TestCase):
             commands = root / "commands.json"
             with patch.object(root_control, "_identity", return_value="identity"):
                 agent = root_control.RootInterfaceAgent(
-                    "gui", lambda _command: None, runtime, commands
+                    "tui", lambda _command: None, runtime, commands
                 )
                 agent.start()
                 published = json.loads(runtime.read_text(encoding="utf-8"))
-                self.assertEqual(published["mode"], "gui")
+                self.assertEqual(published["mode"], "tui")
                 self.assertEqual(published["pid"], os.getpid())
                 agent.stop()
             self.assertFalse(runtime.exists())

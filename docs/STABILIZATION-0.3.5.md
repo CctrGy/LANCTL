@@ -1,0 +1,93 @@
+# Estabilización de 0.3.5
+
+Objetivo solicitado: llegar a `0.3.5` estable mediante revisiones
+`0.3.5-beta.N`. La primera revisión es `0.3.5-beta.1`, a partir del árbol
+local `0.3.5-alpha.1`, conservando los cambios previos de retirada de GUI.
+
+Cada beta debe incorporar correcciones o evidencia de validación concreta.
+El número de beta no implica certificación ni publicación. Las comprobaciones
+se repiten cuando cambia el código que validan. No se cierra todo el backlog
+por cambiar la versión: las limitaciones aceptadas se documentan expresamente.
+
+## Beta 1 — 12/12/2026
+
+- Metadatos de aplicación, builds, empaquetado y referencias sincronizados.
+- Pruebas de catálogos del instalador y contrato de idiomas: lectura y escritura
+  UTF-8 explícitas para no depender de cp1252 en Windows.
+- Rama local: `stabilization/0.3.5-beta.1`. Conserva las modificaciones locales
+  anteriores; no se ha creado una Release ni actualizado un programa instalado.
+- Ruff, formato, catálogo de errores, referencias CLI/web, idiomas del
+  instalador e higiene correctos. `pip check` correcto. Bandit sin hallazgos
+  de severidad media o alta; conserva avisos sobre comentarios `nosec` existentes.
+- 41 pruebas de los dos módulos de idiomas corregidos pasan en Windows/Python 3.11.
+- Corrección del estado remoto: las lecturas comparten el bloqueo de las
+  escrituras para impedir que Windows rechace el reemplazo atómico mientras
+  otro proceso mantiene abierto el JSON. Reproducido en la suite y en el
+  módulo remoto antes del cambio; 64 pruebas correctas y una omisión después.
+- Auditoría `python -m pip_audit . --strict`: sin vulnerabilidades conocidas.
+- Suite previa a esa corrección: 1768 correctas, un fallo remoto y 53 omisiones
+  (691 subtests correctos).
+- Suite integrada final: **1769 correctas, 53 omitidas y 691 subtests correctos**,
+  Windows/Python 3.11, 354,06 segundos. Comando: `python -m pytest -q --tb=short`.
+  Informe: `.tool-reports/stability/pytest-beta1-locked-state.log`. Las omisiones
+  no certifican sus flujos en otras plataformas.
+- Los seis launchers pasan `--help` y `--version` con datos temporales: 12
+  comprobaciones correctas, versión `0.3.5-beta.1`.
+- Entorno instalado con `python -m pip install -e .`; `pip check` correcto.
+  Los informes locales están en `.tool-reports/stability/`.
+
+Los informes anteriores a esta beta (1769 pruebas correctas, cobertura 72,32 %
+y smoke de binarios Windows) son evidencia histórica; no certifican los
+metadatos ni los instalables de esta beta.
+
+## Beta 2 — 13/12/2026
+
+- Versión actual: `0.3.5-beta.2`; se conservan las correcciones de beta 1.
+- Migración: no copia archivos de bloqueo ni el marcador de finalización del
+  origen. Un bloqueo activo no impide arrancar y un fallo a mitad de la copia
+  no marca el destino como completado. Dos regresiones con archivos reales.
+- Setup: el generador de idiomas emite comentarios Pascal válidos; el compilador
+  Inno encuentra también instalaciones por usuario. Compilación con fixtures
+  inertes y construcción real del Setup correctas.
+- Portable: comprueba la versión de cada ejecutable y aísla datos y secretos.
+  ZIP extraído: 12 comprobaciones correctas, demo generada por el ejecutable y
+  VLF verificado (`valid: true`). Informes `beta2-final-*` en
+  `.tool-reports/stability/`.
+- Windows x64: Setup y ZIP locales con hashes verificados. Se construyeron con
+  `-AllowDirty`; son artefactos de prueba, sin publicación oficial ni instalación
+  sobre el programa del usuario. La instalación/actualización/desinstalación
+  completa sigue pendiente en un runner limpio.
+- Debian: el campo interno pasa de `0.3.5-beta.N` a `0.3.5~beta.N` para ordenar
+  antes de `0.3.5`. El workflow comprueba el campo y el orden con `dpkg`; queda
+  pendiente ejecutar esa certificación nativa en amd64 y arm64.
+- El workflow de paquetes acepta PR a `main`, toma la versión de las fuentes y
+  omite la publicación en PR. Cinco pruebas ejecutan el resolver Bash real,
+  incluidos tag, rama estable y rechazo de una versión incoherente.
+- Documentación de instalación actualizada a CLI/TUI; se retiran instrucciones
+  de Qt y `.run` que ya no corresponden al empaquetado actual.
+- Entornos de comprobación aislados con herramientas de `.[dev]`: Python 3.10
+  y 3.11. Se corrige el aislamiento de la prueba de apertura CLI y la limpieza
+  del autorizador SQLite de inyección de fallo, incompatible con `None` en
+  Python 3.10. La prueba conserva el rechazo de COMMIT y las aserciones de rollback.
+- Matriz completa y cobertura de ramas: en curso; los resultados finales se
+  registrarán al terminar. No se declaran cubiertas las plataformas pendientes.
+
+## Condiciones para 0.3.5 estable
+
+- [ ] Suite completa sobre las fuentes finales en Windows y Linux, con las
+  versiones Python de CI; revisar cada omisión según su plataforma.
+- [ ] Cobertura de ramas conforme al umbral de CI (60 %).
+- [ ] Ruff, formato, seguridad de fuentes y dependencias, catálogos,
+  referencias, idiomas, higiene y diferencias Git correctos.
+- [ ] Recorridos CLI/TUI de los seis launchers, proyectos VLF y persistencia,
+  credenciales, monitorización y plugins sin regresiones bloqueantes.
+- [ ] Construir y comprobar Setup/portable Windows y DEB/tarballs Linux
+  amd64/arm64; verificar instalación, actualización y desinstalación.
+- [ ] Revisar `KNOWN-ISSUES.md` y clasificar los problemas pendientes que
+  afecten a integridad de datos, seguridad o flujos soportados.
+- [ ] Tras integrar y validar el commit final, declarar `0.3.5`, sincronizar
+  los metadatos y seguir el procedimiento de `DEVELOPMENT-RULES.md` para
+  la rama inmutable `stable/0.3.5` y sus artefactos.
+
+Las validaciones pendientes mantienen el objetivo abierto. No se atribuye a
+esta beta una certificación Linux ni de instaladores que no se haya ejecutado.

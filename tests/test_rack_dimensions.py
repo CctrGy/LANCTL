@@ -3,8 +3,8 @@ import json
 import pytest
 
 from lanctl.apps.rack.service import RackService
-from lanctl.apps.wire.gui_service import WireGuiService
 from lanctl.apps.wire.idf.database import IDFDatabaseManager
+from lanctl.apps.wire.service import WireService
 from lanctl.core.rack_dimensions import dimension_status
 
 
@@ -12,7 +12,7 @@ from lanctl.core.rack_dimensions import dimension_status
 @pytest.mark.parametrize("width", [10, 19, 21, 23])
 def test_dimensions_roundtrip_through_shared_database(tmp_path, units, width):
     path = tmp_path / "idf.db"
-    wire = WireGuiService(path)
+    wire = WireService(path)
     identifier = wire.create(
         {"kind": "rack", "prefix": "RK", "units": units, "widthInches": width}
     )["id"]
@@ -27,7 +27,7 @@ def test_dimensions_roundtrip_through_shared_database(tmp_path, units, width):
 
 @pytest.mark.parametrize("units", [3, 53, 4.5, True, "42", None])
 def test_invalid_height_rejected_without_coercion(tmp_path, units):
-    wire = WireGuiService(tmp_path / "idf.db")
+    wire = WireService(tmp_path / "idf.db")
     with pytest.raises(ValueError):
         wire.create({"kind": "rack", "prefix": "RK", "units": units})
     with pytest.raises(ValueError):
@@ -37,7 +37,7 @@ def test_invalid_height_rejected_without_coercion(tmp_path, units):
 
 @pytest.mark.parametrize("width", [9, 20, 24, 19.0, True, "19"])
 def test_invalid_width_refused(tmp_path, width):
-    wire = WireGuiService(tmp_path / "idf.db")
+    wire = WireService(tmp_path / "idf.db")
     with pytest.raises(ValueError):
         wire.create({"kind": "rack", "prefix": "RK", "units": 42, "widthInches": width})
 

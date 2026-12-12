@@ -25,13 +25,6 @@ sigue disponible para consumidores anteriores, pero las interfaces coordinadas
 se registran individualmente. Si hay varias ventanas, las órdenes requieren
 un ID de sesión; nunca se escoge arbitrariamente la última ventana abierta.
 
-Las GUI de LANCTL y LANIP añaden exclusión por launcher, usuario y raíz de datos
-mediante un bloqueo del SO mantenido durante la vida del proceso. Una segunda
-apertura espera a que la interfaz esté disponible y le envía `view gui`; restaura
-la ventana y solicita el primer plano. Al morir el proceso se libera el bloqueo.
-Un timeout informa del fallo sin crear una ventana duplicada. Launchers distintos
-conservan bloqueos independientes. Las órdenes explícitas de backend mantienen
-su requisito de destinatario; la apertura GUI resuelve su única instancia.
 
 ## Uso
 
@@ -65,11 +58,6 @@ root forced-view settings --session ID
   independiente indefinidamente.
 - Las opciones generales continúan compartidas. Guardar opciones desde una
   sesión antigua no restaura su proyecto sobre el último proyecto seleccionado.
-- Cada operación GUI y comando de inventario conserva una instantánea durante
-  su ejecución, para que un cambio concurrente no redirija sus escrituras.
-  Los trabajos backend ya iniciados conservan el proyecto original hasta
-  terminar; el cambio de ventana no inicia ni redirige sondas de monitorización.
-  Los temporizadores de guardado siguen a su interfaz propietaria.
 - Dos sesiones sobre el mismo proyecto ven el mismo workspace. Los locks del SO,
   escrituras atómicas y journal devices/groups siguen protegiendo los datos;
   el registro de eventos no los sustituye.
@@ -78,14 +66,6 @@ root forced-view settings --session ID
 - Una recarga destructiva no descarta cambios pendientes cuando otra sesión
   mantiene abierto ese proyecto. Tampoco se materializa un archivo que cambió
   durante su lectura.
-- LANIP GUI/TUI y LANWIRE TUI reciben notificaciones. LANIP difiere la recarga
-  durante escaneos, formularios y ediciones; LANWIRE mientras edita un detalle.
-  No se inicia un escaneo al recibir una notificación.
-- Las GUI nativas envían la identidad del proyecto y de sus almacenes con las
-  acciones de edición (`project_call`, sobre aditivo v1). Un formulario antiguo
-  se rechaza sin aplicar cambios; actualizar una vista no autoriza una edición
-  preparada en otro proyecto. LANACCESS vuelve a bloquear el almacén al renovar
-  su servicio. Los métodos RPC existentes conservan sus firmas.
 - Las consolas de comandos leen datos al ejecutar sus consultas; no se imprime
   salida asíncrona sobre el texto que el usuario está escribiendo.
 
@@ -114,8 +94,6 @@ LANCTL.Core.Storage.Changed
 LANCTL.Core.Config.Changed
 ```
 
-Orígenes de tareas: `LANCTL.Core.Command.Execute`,
-`LANCTL.Core.Storage.Transaction`, `LANCTL.GUI.Desktop.Operation`.
 
 ## Seguridad y recuperación
 

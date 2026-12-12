@@ -4,7 +4,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-from test_launcher_gui import workspace as workspace
+from workspace_fixtures import workspace as workspace
 
 from lanctl.core.coordination import Coordinator
 from lanctl.core.database import DeviceDatabase
@@ -22,8 +22,8 @@ from lanctl.core.projects.provisional import (
 
 def test_intermediate_close_claim_blocks_join_and_writes_until_cancelled(tmp_path):
     coordinator = Coordinator(tmp_path / "coordinator.db")
-    first = coordinator.register("lanip", "gui", None)
-    second = coordinator.register("lanwire", "gui", None)
+    first = coordinator.register("lanip", "tui", None)
+    second = coordinator.register("lanwire", "tui", None)
     workspace = prepare_provisional_workspace(root=tmp_path / "provisional")
     for owner in (first, second):
         join_provisional_workspace(workspace, owner, coordinator=coordinator)
@@ -49,7 +49,7 @@ def test_intermediate_close_claim_blocks_join_and_writes_until_cancelled(tmp_pat
 
 def test_concurrent_close_claims_have_one_owner_and_no_duplicate_decision(tmp_path):
     coordinator = Coordinator(tmp_path / "coordinator.db")
-    owners = [coordinator.register(name, "gui", None) for name in ("lanip", "lanwire")]
+    owners = [coordinator.register(name, "tui", None) for name in ("lanip", "lanwire")]
     workspace = prepare_provisional_workspace(root=tmp_path / "provisional")
     for owner in owners:
         join_provisional_workspace(workspace, owner, coordinator=coordinator)
@@ -67,8 +67,8 @@ def test_concurrent_close_claims_have_one_owner_and_no_duplicate_decision(tmp_pa
 
 def test_unknown_owner_cannot_join_or_claim_and_dead_peer_is_not_last_owner(tmp_path):
     coordinator = Coordinator(tmp_path / "coordinator.db")
-    owner = coordinator.register("lanip", "gui", None)
-    peer = coordinator.register("lanwire", "gui", None)
+    owner = coordinator.register("lanip", "tui", None)
+    peer = coordinator.register("lanwire", "tui", None)
     workspace = prepare_provisional_workspace(root=tmp_path / "provisional")
     with pytest.raises(ValueError):
         join_provisional_workspace(workspace, "foreign-owner", coordinator=coordinator)
@@ -82,7 +82,7 @@ def test_unknown_owner_cannot_join_or_claim_and_dead_peer_is_not_last_owner(tmp_
 @pytest.mark.parametrize("decision", ["save", "discard"])
 def test_only_last_owner_decides_and_source_survives_native_close(workspace, tmp_path, decision):
     coordinator = Coordinator(tmp_path / "coordinator.db")
-    first, second = [coordinator.register(name, "gui", None) for name in ("lanip", "lanwire")]
+    first, second = [coordinator.register(name, "tui", None) for name in ("lanip", "lanwire")]
     provisional = prepare_provisional_workspace(root=tmp_path / "provisional")
     for owner in (first, second):
         join_provisional_workspace(provisional, owner, coordinator=coordinator)
@@ -125,7 +125,7 @@ def test_only_last_owner_decides_and_source_survives_native_close(workspace, tmp
 
 def test_failed_save_can_cancel_close_and_continue_working(workspace, tmp_path):
     coordinator = Coordinator(tmp_path / "coordinator.db")
-    owner = coordinator.register("lanip", "gui", None)
+    owner = coordinator.register("lanip", "tui", None)
     provisional = prepare_provisional_workspace(root=tmp_path / "provisional")
     join_provisional_workspace(provisional, owner, coordinator=coordinator)
     with provisional_operation(
@@ -159,7 +159,7 @@ def test_failed_save_can_cancel_close_and_continue_working(workspace, tmp_path):
 )
 def test_invalid_owner_metadata_is_rejected_without_rewriting(tmp_path, change):
     coordinator = Coordinator(tmp_path / "coordinator.db")
-    owner = coordinator.register("lanip", "gui", None)
+    owner = coordinator.register("lanip", "tui", None)
     provisional = prepare_provisional_workspace(root=tmp_path / "provisional")
     metadata = provisional.root / "workspace.json"
     document = json.loads(metadata.read_text())
@@ -174,7 +174,7 @@ def test_invalid_owner_metadata_is_rejected_without_rewriting(tmp_path, change):
 @pytest.mark.parametrize("next_decision", ["ask", "save"])
 def test_changed_close_decision_cannot_reuse_previous_discard(workspace, tmp_path, next_decision):
     coordinator = Coordinator(tmp_path / "coordinator.db")
-    owner = coordinator.register("lanip", "gui", None)
+    owner = coordinator.register("lanip", "tui", None)
     draft = prepare_provisional_workspace(root=tmp_path / "provisional")
     join_provisional_workspace(draft, owner, coordinator=coordinator)
     with provisional_operation(draft, owner, coordinator=coordinator, base=workspace) as settings:
@@ -212,7 +212,7 @@ def test_changed_close_decision_cannot_reuse_previous_discard(workspace, tmp_pat
 @pytest.mark.parametrize("damage", ["missing", "replaced"])
 def test_saved_project_must_survive_until_close_confirmation(workspace, tmp_path, damage):
     coordinator = Coordinator(tmp_path / "coordinator.db")
-    owner = coordinator.register("lanip", "gui", None)
+    owner = coordinator.register("lanip", "tui", None)
     draft = prepare_provisional_workspace(root=tmp_path / "provisional")
     join_provisional_workspace(draft, owner, coordinator=coordinator)
     with provisional_operation(draft, owner, coordinator=coordinator, base=workspace) as settings:
@@ -248,7 +248,7 @@ def test_saved_project_must_survive_until_close_confirmation(workspace, tmp_path
 
 def test_preflight_retains_owner_and_requires_native_confirmation(tmp_path):
     coordinator = Coordinator(tmp_path / "coordinator.db")
-    owner = coordinator.register("lanip", "gui", None)
+    owner = coordinator.register("lanip", "tui", None)
     draft = prepare_provisional_workspace(root=tmp_path / "provisional")
     join_provisional_workspace(draft, owner, coordinator=coordinator)
     claim = claim_provisional_close(draft, owner, coordinator=coordinator)

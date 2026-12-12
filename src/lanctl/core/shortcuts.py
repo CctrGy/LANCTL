@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 LAUNCHERS = frozenset({"lanctl", "lanip", "lanwire", "lanrack", "lanaccess", "lanmon"})
-MODES = frozenset({"cli", "tui", "gui"})
+MODES = frozenset({"cli", "tui"})
 
 
 def _single_line(value: str) -> bool:
@@ -66,7 +66,6 @@ def plan_linux_shortcut(
     destination: Path | None = None,
     working_directory: Path | None = None,
     icon: Path | None = None,
-    gui_available: bool = True,
 ) -> LinuxShortcutPlan:
     """Plan an explicit mode shortcut from a caller-resolved distribution folder.
 
@@ -75,8 +74,6 @@ def plan_linux_shortcut(
     """
     if launcher not in LAUNCHERS or mode not in MODES:
         raise ValueError("SHORTCUT.INVALID_LAUNCH_MODE")
-    if mode == "gui" and not gui_available:
-        raise ValueError("SHORTCUT.GUI_UNAVAILABLE")
     if (
         not _single_line(name)
         or name != name.strip()
@@ -111,7 +108,7 @@ def plan_linux_shortcut(
         directory / f"{name}.desktop",
         icon,
         name,
-        mode != "gui",
+        True,
     )
 
 
@@ -129,7 +126,8 @@ def create_linux_shortcut(plan: LinuxShortcutPlan) -> Path:
         with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
             stream.write(plan.content())
             stream.flush()
-            os.fchmod(stream.fileno(), 0o755)
+            # A public .desktop launcher contains no secrets; executable but not world-writable.
+            os.fchmod(stream.fileno(), 0o755)  # nosec B103
             os.fsync(stream.fileno())
         os.link(temporary, plan.target)
     finally:

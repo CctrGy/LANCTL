@@ -19,7 +19,7 @@ def test_v2_roundtrip_preserves_public_keys_and_layout(tmp_path):
     assert document["schemaVersion"] == 2
     assert len(document["LAUNCHERS"]) == 6
     assert all(
-        {"CLI", "TUI", "GUI"} <= set(interfaces) <= {"CLI", "TUI", "GUI", "SHARED"}
+        {"CLI", "TUI"} <= set(interfaces) <= {"CLI", "TUI", "SHARED"}
         for interfaces in document["LAUNCHERS"].values()
     )
     assert LanguageManager(tmp_path).load_file(write(tmp_path, document)).strings == ENGLISH_STRINGS
@@ -103,7 +103,7 @@ def test_v1_custom_catalog_survives_new_templates_and_runtime_fallback(tmp_path)
     assert manager.presentation_payload()["strings"][key] == ENGLISH_STRINGS[key]
     assert path.read_bytes() == before
     exported = manager.export_template(tmp_path / "template.lang")
-    assert json.loads(exported.read_text())["schemaVersion"] == 2
+    assert json.loads(exported.read_text(encoding="utf-8"))["schemaVersion"] == 2
 
 
 def test_regional_fallback_and_literal_interpolated_values(tmp_path):
@@ -129,7 +129,7 @@ def test_bundled_catalogs_match_generated_sources(tmp_path):
     manager = LanguageManager(tmp_path)
     for filename, expected in (("english", _english_document()), ("spanish", spanish_document())):
         path = root / f"bundled/languages/{filename}.lang"
-        assert json.loads(path.read_text()) == expected
+        assert json.loads(path.read_text(encoding="utf-8")) == expected
         assert manager.load_file(path).strings == flatten_document(expected)
 
 
@@ -150,7 +150,7 @@ def test_all_explicit_consumers_have_catalog_keys(monkeypatch):
     root = Path(__file__).resolve().parents[1]
     monkeypatch.syspath_prepend(str(root / "tools"))
     outputs = runpy.run_path(str(root / "tools/audit_language_usage.py"))["audit"]()
-    report = json.loads(outputs[root / "docs/P100-PRELIMINARY-REVIEW.json"])
+    report = json.loads(outputs[root / ".tool-reports/languages/P100-PRELIMINARY-REVIEW.json"])
     assert report["missingConsumerKeys"] == []
     assert report["catalogKeysMatch"]
     assert report["placeholderMismatches"] == []
@@ -170,3 +170,18 @@ def test_duplicate_english_catalogs_are_rejected(tmp_path):
     write(tmp_path, _english_document(), "another.lang")
     with pytest.raises(ValueError, match="Duplicate installed language code"):
         LanguageManager(tmp_path).initialize()
+
+
+def test_installed_catalog_ignores_retired_sections_without_rewriting(tmp_path):
+    document = _english_document()
+    document["meta"]["code"] = "es"
+    document["LAUNCHERS"]["LANIP"]["RETIRED"] = {"LANCTL.RETIRED.LABEL": "obsolete"}
+    path = write(tmp_path, document, "spanish.lang")
+    before = path.read_bytes()
+    manager = LanguageManager(tmp_path)
+    manager.initialize("es")
+    assert manager.selected == "es"
+    assert path.read_bytes() == before
+    assert "LANCTL.RETIRED.LABEL" not in manager.catalogs["es"].strings
+    with pytest.raises(ValueError, match="Invalid language interface"):
+        LanguageManager(tmp_path).load_file(path)

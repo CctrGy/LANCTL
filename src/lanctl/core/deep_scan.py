@@ -58,7 +58,7 @@ def build_parser():
     parser.add_argument("--max-hosts", type=int, default=1024, help=t("LANCTL.DEEP_SCAN.MAX_HOSTS"))
     parser.add_argument("--output", help=t("LANCTL.DEEP_SCAN.OUTPUT"))
     # Compatibility CLI adapter: the application service owns discovery behavior.
-    from lanctl.apps.ip.interfaces.cli.commands.echo import add_echo_options
+    from lanctl.shared.echo_options import add_echo_options
 
     add_echo_options(parser)
     return parser

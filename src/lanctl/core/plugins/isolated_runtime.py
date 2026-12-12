@@ -332,9 +332,8 @@ def _install_security_policy(connection, plugin_root: Path, report=None) -> None
             )
             if writing or not allowed_read(path):
                 violation(event, (path, mode, flags))
-        elif event in {"os.listdir", "os.scandir"} and arguments:
-            if not allowed_read(arguments[0]):
-                violation(event, arguments)
+        elif event in {"os.listdir", "os.scandir"} and arguments and not allowed_read(arguments[0]):
+            violation(event, arguments)
 
     sys.dont_write_bytecode = True
     sys.addaudithook(audit)

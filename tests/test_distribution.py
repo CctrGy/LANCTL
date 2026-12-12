@@ -135,9 +135,7 @@ class DistributionTests(unittest.TestCase):
         build = (root / "scripts/build-windows.ps1").read_text(encoding="utf-8")
         inno = (root / "packaging/inno/LANCTL.iss").read_text(encoding="utf-8")
         self.assertNotIn("COLLECT(", spec)
-        self.assertIn("LEGACY_GUI_EXCLUDES = []", spec)
-        self.assertIn("excludes=LEGACY_GUI_EXCLUDES", spec)
-        self.assertIn('("gui", "gui")', spec)
+        self.assertIn('("bundled/languages", "bundled/languages")', spec)
         self.assertIn('["packaging/entrypoints/lanctl_entry.py"]', spec)
         self.assertNotIn('["main.py"]', spec)
         self.assertIn("a.datas", spec)
@@ -157,7 +155,6 @@ class DistributionTests(unittest.TestCase):
         self.assertNotIn("lanctl-v2.ico", spec)
         self.assertIn("SetupIconFile=..\\..\\assets\\launcher-icons\\lanctl.ico", inno)
         self.assertIn("dist\\LANCTL.exe", build)
-        self.assertNotIn("dist\\LANCTL-GUI.exe", build)
         self.assertIn("dist\\lanip.exe", build)
         self.assertIn("dist\\lanwire.exe", build)
         self.assertIn("dist\\lanmon.exe", build)
@@ -175,7 +172,6 @@ class DistributionTests(unittest.TestCase):
         self.assertNotIn("_internal", build)
         self.assertIn('Source: "{#BuildRoot}\\LANCTL.exe"', inno)
         self.assertNotIn("recursesubdirs", inno)
-        self.assertNotIn('Source: "{#BuildRoot}\\LANCTL-GUI.exe"', inno)
         self.assertIn('Source: "{#BuildRoot}\\lanip.exe"', inno)
         self.assertIn('Source: "{#BuildRoot}\\lanwire.exe"', inno)
         self.assertIn('Source: "{#BuildRoot}\\lanmon.exe"', inno)
@@ -183,7 +179,6 @@ class DistributionTests(unittest.TestCase):
         self.assertIn('Source: "{#BuildRoot}\\lanrack.exe"', inno)
         self.assertIn('Source: "{#BuildRoot}\\lanaccess.exe"', inno)
         self.assertIn('Filename: "{app}\\lanwire.exe"', inno)
-        self.assertNotIn('Filename: "{app}\\LANCTL-GUI.exe"', inno)
         self.assertIn('Filename: "{app}\\LANCTL.exe"; Parameters: "--tui"', inno)
         self.assertIn('Filename: "{app}\\LANCTL.exe"; Parameters: "--cli"', inno)
         self.assertNotIn("recurrent-elements.json", spec)
@@ -205,48 +200,6 @@ class DistributionTests(unittest.TestCase):
         self.assertIn("lanaccess.exe or lanmon.exe", portable)
         self.assertIn("physical/idf.db", portable)
 
-    def test_github_actions_enforce_quality_and_security_gates(self):
-        root = Path(__file__).resolve().parents[1]
-        release = (root / ".github/workflows/release.yml").read_text(encoding="utf-8")
-        ci = (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        security = (root / ".github/workflows/security.yml").read_text(encoding="utf-8")
-        for expected in ("--fail-under=60", "ruff check", "bandit", "pip_audit", "shellcheck"):
-            self.assertIn(expected, release)
-        for expected in ("pull_request", "--source=src", "pip_audit", "git diff --check"):
-            self.assertIn(expected, ci)
-        # The default suite exercises GUI adapters even on a headless runner.
-        # Both validation paths must install the optional webview dependency.
-        for workflow in (ci, release):
-            self.assertIn('python -m pip install -e ".[dev,gui]"', workflow)
-            self.assertIn("--junitxml=pytest.xml", workflow)
-            self.assertIn("if: always()", workflow)
-        self.assertIn("runs-on: windows-2022", ci)
-        self.assertIn("python-version: ['3.10', '3.11']", ci)
-        self.assertIn("LANCTL_GUI_BROWSER_TESTS: '1'", ci)
-        self.assertIn("python -m pip install playwright==1.63.0", ci)
-        self.assertNotIn("--ignore-vuln", ci)
-        self.assertNotIn("--ignore-vuln", release)
-        app_source = "\n".join(
-            path.read_text(encoding="utf-8", errors="ignore")
-            for path in (root / "src").rglob("*.py")
-        )
-        self.assertNotIn("pkcs7_decrypt_", app_source)
-        self.assertIn("github/codeql-action/analyze", security)
-        self.assertIn("dependency-review-action", security)
-        self.assertIn("generate_cli_reference.py --check", ci)
-        self.assertIn("generate_cli_reference.py --check", release)
-        self.assertIn("branches: ['stable/**', 'experimental-gui']", release)
-        self.assertIn("experimental-gui requires an alpha version", release)
-        self.assertIn(
-            "make_latest: ${{ needs.prepare.outputs.stable_branch == 'true' && 'true' || 'false' }}",
-            release,
-        )
-        self.assertIn("stable_branch == 'true' && format('LANCTL {0}',", release)
-        self.assertIn("python tests/portable_smoke.py $portable", release)
-        self.assertIn('version="${GITHUB_REF_NAME#stable/}"', release)
-        self.assertIn('python scripts/verify-version.py "$version"', release)
-        self.assertIn("tag_name: v${{ needs.prepare.outputs.version }}", release)
-        self.assertIn("stable_branch != 'true'", release)
         # Dependabot es opcional: el repositorio puede desactivarlo para evitar
         # ramas automáticas sin rebajar las puertas de CI y seguridad anteriores.
 

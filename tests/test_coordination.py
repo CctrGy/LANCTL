@@ -38,7 +38,7 @@ def test_real_processes_share_ordered_events(tmp_path):
 
 def test_addressed_commands_owner_and_expiration(tmp_path):
     coordinator = Coordinator(tmp_path / "runtime.db")
-    first = coordinator.register("lanip", "gui")
+    first = coordinator.register("lanip", "tui")
     second = coordinator.register("lanip", "tui")
     coordinator.heartbeat(first, controls=True)
     coordinator.heartbeat(second, controls=True)
@@ -56,7 +56,7 @@ def test_addressed_commands_owner_and_expiration(tmp_path):
 
 def test_crashed_session_marks_task_interrupted(tmp_path):
     coordinator = Coordinator(tmp_path / "runtime.db")
-    identifier = coordinator.register("lanip", "gui")
+    identifier = coordinator.register("lanip", "tui")
     coordinator.task(identifier, "LANCTL.Core.Command.Execute", "task")
     with coordinator.connection() as db:
         db.execute("UPDATE sessions SET heartbeat=?", (time.time() - 100,))
@@ -77,7 +77,7 @@ def test_no_arbitrary_payloads_and_version_rejection(tmp_path):
 
 def test_session_follows_shared_project_and_retains_notifications(tmp_path):
     coordinator = Coordinator(tmp_path / "runtime.db")
-    first = Session("lanip", "gui", {"activeProject": "A"}, coordinator=coordinator)
+    first = Session("lanip", "tui", {"activeProject": "A"}, coordinator=coordinator)
     first.stop_event.set()
     first.thread.join()
     try:
@@ -182,7 +182,7 @@ def test_failed_config_write_does_not_change_session(tmp_path):
     from lanctl.core import config
 
     coordinator = Coordinator(tmp_path / "runtime.db")
-    session = Session("lanip", "gui", {"activeProject": "A"}, coordinator=coordinator)
+    session = Session("lanip", "tui", {"activeProject": "A"}, coordinator=coordinator)
     try:
         with (
             patch("lanctl.core.session._current", session),

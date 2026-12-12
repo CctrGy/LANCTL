@@ -32,7 +32,6 @@ CATEGORIES = {
 
 CATEGORIES["startup"] = "Inicio de LANCTL y ventanas"
 # Append new categories so existing numbered CLI navigation keeps its meaning.
-CATEGORIES["gui"] = "Apariencia y GUI"
 
 
 def leaves(document, prefix=""):
@@ -76,7 +75,7 @@ def _assign(document, path, value):
 
 
 VALUE_CHOICES = {
-    "startup.interface": ("cli", "tui", "gui"),
+    "startup.interface": ("cli", "tui"),
     "ip.discovery": ("icmp", "arp", "hybrid"),
     "ip.scanProfile": ("fast", "normal", "accurate"),
     "ip.scanOrder": ("ascending", "descending", "random"),
@@ -87,7 +86,7 @@ VALUE_CHOICES = {
     "monitor.authority": ("observe", "operate", "administer"),
     "monitor.mode": ("permanent", "temporary", "diagnostic", "once"),
     "access.remote.backend": ("service", "user"),
-    "access.remote.forcedView": ("off", "gui", "tui", "plugins", "projects", "settings"),
+    "access.remote.forcedView": ("off", "tui", "plugins", "projects", "settings"),
     "wol.method": ("auto", "arp", "ping", "port"),
 }
 
@@ -104,13 +103,6 @@ def validate_value(path, value, default):
             "ip.echoAttempts": "attempts",
         }[path]
         EchoOptions(**{field: value})
-    if path.startswith("gui.") and path != "gui.schemaVersion":
-        from lanctl.core.gui_preferences import validate_preferences
-
-        values = {k: v for k, v in DOCUMENT_DEFAULTS["gui"].items() if k != "schemaVersion"}
-        key = path.split(".", 1)[1]
-        values[key] = value
-        return validate_preferences(values)[key]
     if value is None and path.startswith("tui.keyBindings."):
         return None
     if (
@@ -240,7 +232,6 @@ _CATEGORY_KEYS = {
     "monitor": "LANCTL.UI.TEXT.LANMON_RUNTIME_INTERVALS_AND_RETENTION",
     "schemaVersion": "LANCTL.UI.TEXT.FORMAT_INFORMATION",
     "startup": "LANCTL.UI.TEXT.LANCTL_STARTUP_AND_WINDOWS",
-    "gui": "LANCTL.UI.TEXT.APPEARANCE_AND_GUI",
 }
 
 

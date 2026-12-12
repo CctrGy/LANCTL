@@ -9,9 +9,8 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 import pytest
-from test_launcher_gui import api
-from test_launcher_gui import workspace as workspace
-from test_project_sync import projects
+from workspace_fixtures import projects
+from workspace_fixtures import workspace as workspace
 
 from lanctl.apps.wire.cli.commands import CommandProcessor
 from lanctl.apps.wire.idf.database import IDFDatabaseManager
@@ -274,30 +273,6 @@ def test_concurrent_commands_keep_both_commits(workspace, tmp_path):
     assert all(not result.lines[0].startswith("Error") for result in results), results
     assert set(saved_inventory(first)["records"]) == {"PC-01", "PC-02"}
     assert not workspace_is_dirty(config.load_config())
-
-
-def test_gui_and_cpd_services_use_single_shared_policy_call(workspace, tmp_path):
-    from lanctl.apps.rack.service import RackService
-
-    first, _ = projects(workspace, tmp_path)
-    settings = set_mode()
-    wire = api("lanwire")
-    with patch(
-        "lanctl.core.projects.save_policy.save_active_project", wraps=save_active_project
-    ) as save:
-        created = wire.wire_create({"kind": "rack", "prefix": "RK"})
-        assert created["ok"], created
-        assert save.call_count == 1
-        wire_room = wire.wire_organization(
-            wire.bootstrap()["organizationRevision"], "create", {"name": "Wire room"}
-        )
-        assert wire_room["ok"], wire_room
-        assert save.call_count == 2
-        rack = RackService(settings["physicalDatabase"])
-        room = rack.organize(rack.snapshot()["organizationRevision"], "create", {"name": "Main"})
-        assert save.call_count == 3
-    assert room["id"] in saved_inventory(first)["cpdOrganization"]["rooms"]
-    assert wire_room["id"] in saved_inventory(first)["cpdOrganization"]["rooms"]
 
 
 def test_explicit_import_uses_policy_and_preserves_source(workspace, tmp_path):

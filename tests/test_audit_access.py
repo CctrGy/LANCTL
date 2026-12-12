@@ -1,9 +1,4 @@
-import http.client
-import json
-import socket
-import ssl
 import subprocess
-import threading
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -13,7 +8,6 @@ from unittest.mock import Mock
 import pytest
 
 from lanctl.apps.access.auth import AuthenticationService, AuthorizationService
-from lanctl.apps.access.https_server import HttpsAccessServer
 from lanctl.apps.access.remote import LanctlCommandAdapter, parse_remote_command
 from lanctl.apps.access.store import AccessStore
 from lanctl.apps.ip.infrastructure.protocols.ssh import (
@@ -137,55 +131,3 @@ def test_show_pins_the_authenticated_connection_before_credentials(matching):
         with pytest.raises(ValueError, match="huella SSH ha cambiado"):
             run_show_command("192.0.2.1", "user", "secret", profile, "show system", connector)
         assert steps == ["close"]
-
-
-def test_slow_tls_peer_does_not_block_https_and_missing_csrf_is_rejected(tmp_path):
-    from lanctl.apps.access.keys import generate_certificate
-
-    certificate, key = generate_certificate(tmp_path / "tls.crt", tmp_path / "tls.key", "127.0.0.1")
-    (tmp_path / "index.html").write_text("LANCTL", encoding="utf-8")
-    auth = AuthenticationService(AccessStore(tmp_path / "users.dc"))
-    user = auth.add_user("viewer", password="audit-test-password")
-    session, csrf = auth.create_session(user, "web-password", "127.0.0.1")
-    server = HttpsAccessServer(
-        "127.0.0.1",
-        0,
-        "127.0.0.0/8",
-        certificate,
-        key,
-        auth,
-        static_directory=tmp_path,
-        gui_api=Mock(),
-    )
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    port = server.server.server_address[1]
-    stalled = socket.create_connection(("127.0.0.1", port), timeout=2)
-    context = ssl.create_default_context(cafile=str(certificate))
-    connection = http.client.HTTPSConnection("127.0.0.1", port, context=context, timeout=3)
-    try:
-        connection.request("GET", "/")
-        response = connection.getresponse()
-        assert (response.status, response.read()) == (200, b"LANCTL")
-        for token in (None, "", "wrong"):
-            headers = {"Cookie": f"lanctl_session={session.sessionId}"}
-            if token is not None:
-                headers["X-CSRF-Token"] = token
-            connection.request("POST", "/api/logout", "{}", headers)
-            response = connection.getresponse()
-            response.read()
-            assert response.status == 403
-        connection.request(
-            "POST",
-            "/api/logout",
-            "{}",
-            {"Cookie": f"lanctl_session={session.sessionId}", "X-CSRF-Token": csrf},
-        )
-        response = connection.getresponse()
-        assert response.status == 200
-        assert json.loads(response.read())["ok"]
-    finally:
-        stalled.close()
-        connection.close()
-        server.stop()
-        thread.join(2)

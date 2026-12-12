@@ -21,6 +21,24 @@ class ProjectChangesPendingError(RuntimeError):
     """Impide sobrescribir o abandonar un workspace con cambios locales."""
 
 
+def _require_workspace_owner(metadata, source):
+    owner = _metadata(metadata).get("project")
+    if not owner or Path(owner).resolve() == source:
+        return
+    if Path(owner).exists() or project_used_elsewhere(owner):
+        from lanctl.core.errors import errors
+        from lanctl.shared.i18n import t
+
+        event = errors.emit(
+            origin="LANCTL.Project.Workspace",
+            code="PROJECT.WORKSPACE.IDENTITY_COLLISION",
+            level=48,
+            message=t("LANCTL.STORAGE.ERROR.WORKSPACE_COLLISION"),
+            print_output=False,
+        )
+        raise ProjectChangesPendingError(f"{event.message} [{event.error_id}]")
+
+
 def project_used_elsewhere(project: str | Path) -> bool:
     """Check live sessions before discarding shared working data."""
     from lanctl.core.coordination import Coordinator
@@ -227,6 +245,7 @@ def prepare_project_workspace(
     physical_database = physical.workspace_path(database)
 
     current = _metadata(metadata)
+    _require_workspace_owner(metadata, source)
     if (
         current.get("physicalSchemaVersion") == 1
         and not physical_database.is_file()
@@ -262,6 +281,7 @@ def prepare_project_workspace(
             )
         workspace_root.mkdir(parents=True, exist_ok=True)
         with locked_files((database, groups, metadata, physical_database)):
+            _require_workspace_owner(metadata, source)
             if str(inspect_project(source).get("contentHash") or "") != content_hash:
                 raise ProjectChangesPendingError(
                     "el archivo de proyecto cambió durante la apertura; vuelve a intentarlo"
@@ -310,6 +330,8 @@ def prepare_project_workspace(
                 current["physicalSchemaVersion"] = 1
                 atomic_write_json(metadata, current)
 
+    with locked_files((database, groups, metadata, physical_database)):
+        _require_workspace_owner(metadata, source)
     return ProjectWorkspace(
         project=source,
         project_id=project_id,
@@ -434,5 +456,5 @@ def ensure_active_project_workspace() -> ProjectWorkspace | None:
             print_output=False,
         )
         # Un proyecto movido, borrado o dañado no debe impedir que arranque la
-        # GUI. Seguirá figurando como no disponible y podrá elegirse otro.
+        # TUI. Seguirá figurando como no disponible y podrá elegirse otro.
         return None

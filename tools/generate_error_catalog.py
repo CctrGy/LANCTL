@@ -149,7 +149,6 @@ def classify(kind: str, node: ast.AST, path: str) -> int:
         return 43
     if path.startswith(("src/assets/", "src/models/")) or path in {
         "src/i18n.py",
-        "src/gui_theme.py",
     }:
         return 33
     if path.startswith("src/protocols/"):

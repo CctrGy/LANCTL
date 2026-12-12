@@ -38,18 +38,17 @@ al programa se usa .\run.exe RECETA -- ARGUMENTOS.
 | run.cmd ARGUMENTOS | start -- ARGUMENTOS | Mismo script; falta validar TUI real |
 | run.cmd --cli / --tui | cli / lanctl-tui | Consola heredada; fallback conservado |
 | project run APP ARGUMENTOS | lanip, lanwire, lanrack, lanaccess, lanmon | Argumentos individuales tras -- |
-| build.cmd | build-legacy | Mismo módulo PyInstaller y spec; no ejecutado |
-| helper.cmd | help-full | Mismo fullHelp.py; Python explícito, sin búsqueda automática |
+| Compilación local | repository-build | Única receta de build Windows; usa el script mantenido |
+| python tools/fullHelp.py | help-full | Python explícito, sin envoltorio CMD redundante |
 | install.cmd build | repository-build | Conserva detección de versión y AllowDirty del script original |
 | install.cmd | repository-install | Conserva asistente y elevación; no ejecutado |
 | install.cmd remote | repository-remote | Conserva instalador público; no ejecutado |
 | install.cmd help | repository-help | Ayuda del orquestador original |
 | terminal-profile.cmd | terminal-profile | Conserva PS1 y protección de perfiles existentes |
-| sign-terminal-plugin.py | terminal-sign | Conserva firma especializada; no ejecutado ni accedido a claves |
 | project tree | tree | Archivos Git; no reproduce dibujo del árbol |
 | project version | version | Revisión y rama Git; no reproduce versión LANCTL |
 | project environment | python-info | Solo intérprete; inventario completo pendiente |
-| project tools | GUI de ProjectDock / conectores futuros | Monitor privado sin migrar |
+
 
 Las recetas repository-*-plan usan -DryRun; permiten revisar el plan.
 terminal-profile-plan también usa -DryRun, pero puede leer configuración
@@ -63,11 +62,13 @@ Los comandos de instalación, firma y creación de perfiles producen cambios al
 ejecutarlos. Solo se han preparado sus definiciones. No hay receta de push.
 No se ha ejecutado el build, ninguna instalación LANCTL ni firma.
 
-## Retirada pendiente
+## Accesos conservados y retirados
 
-No se retira ningún envoltorio todavía. Se conservan run.cmd, build.cmd,
-helper.cmd, install.cmd, el project.cmd local ignorado y
-terminal-profile.cmd. Se conservan todas las implementaciones PS1/Python,
+Se retiraron build.cmd, su receta build-legacy y tools/helper.cmd. Para compilar
+se usa repository-build, install.cmd build o scripts/build-windows.ps1;
+para ayuda completa, python tools/fullHelp.py o help-full.
+Se conservan run.cmd, install.cmd, el project.cmd local ignorado y
+terminal-profile.cmd. Se conservan las implementaciones PS1/Python activas,
 scripts de generación/validación/compilación e install.ps1 / install.sh.
 CI y las referencias CLI/web mantienen sus rutas.
 
@@ -85,11 +86,5 @@ el lanzador compilado conserva espacios, comillas, Unicode y metacaracteres,
 devuelve el código 7 del programa de prueba y recibe una consola real.
 LANCTL_DATA_DIR apunta al espacio temporal, sin cargar datos reales.
 
-La receta test ejecuta dos pasos: test-isolated mantiene LANCTL_DATA_DIR;
-test-paths lo vacía solo para cinco pruebas de rutas que usan mocks/directorios
-temporales o calculan rutas sin leerlas. Esas cinco comprueban precisamente el
-comportamiento sin override. Resultado de validación: 736 pruebas pasan bajo
-el override y las cinco restantes pasan separadamente; 21 pruebas legacy_gui
-quedan excluidas por la configuración del repositorio. También pasan las ocho
-pruebas focalizadas de integración y scripts, Ruff, formato, referencias,
-catálogo de errores e higiene.
+La firma de Terminal Integration se trasladó a su repositorio independiente;
+la receta `terminal-sign` se retiró de LANCTL.

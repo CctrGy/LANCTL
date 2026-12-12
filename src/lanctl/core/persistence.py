@@ -40,9 +40,13 @@ def create_backup(path: str | Path, *, directory: str | Path | None = None) -> P
     target = Path(name)
     try:
         with locked_files((source, target)):
-            shutil.copy2(source, target)
-            with target.open("rb") as snapshot:
+            # Windows cannot flush a descriptor opened read-only. Copy content
+            # through the writable snapshot, then preserve source metadata.
+            with source.open("rb") as original, target.open("wb") as snapshot:
+                shutil.copyfileobj(original, snapshot)
+                snapshot.flush()
                 os.fsync(snapshot.fileno())
+            shutil.copystat(source, target)
             from lanctl.core.file_transaction import fsync_directory
 
             fsync_directory(target_root)

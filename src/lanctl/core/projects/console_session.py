@@ -1,4 +1,4 @@
-"""Own physical console lifetimes without borrowing the GUI's lifecycle."""
+"""Own physical console lifetimes with independent lifecycles."""
 
 from contextlib import contextmanager
 from contextvars import ContextVar
