@@ -1,5 +1,10 @@
 # LANCTL
 
+La presentación pública de [LANCTL en Victor.dev](https://cctrgy.github.io/lanctl/)
+se prepara en [`.web/`](.web/README.md). La entrega estable publicada sigue siendo
+[v0.3.3](https://github.com/CctrGy/LANCTL/releases/tag/v0.3.3); este checkout
+continúa la estabilización de 0.3.5. Cambiar `.web/` no publica automáticamente la web.
+
 Suite CLI/TUI para descubrir, inventariar, diagnosticar y administrar
 infraestructuras LAN desde Windows, Linux y Raspberry Pi OS.
 
