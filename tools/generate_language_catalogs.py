@@ -35,10 +35,10 @@ def main():
     args = parser.parse_args()
     for path, text in outputs().items():
         if args.check:
-            if not path.exists() or path.read_text(encoding="utf-8") != text:
+            if not path.exists() or path.read_bytes() != text.encode("utf-8"):
                 raise SystemExit(f"Stale language resource: {path.relative_to(ROOT)}")
         else:
-            path.write_text(text, encoding="utf-8")
+            path.write_text(text, encoding="utf-8", newline="\n")
     manager = LanguageManager(ROOT / "bundled/languages")
     catalogs = [
         manager.load_file(ROOT / f"bundled/languages/{name}.lang")
