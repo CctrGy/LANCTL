@@ -4,6 +4,9 @@ Todos los comandos admiten `-h`, `--help` y `/?`. `list` y `recurrent` ofrecen
 `table`, `json`, `csv`, `html`, `xml` y `yaml`. Usa `--output` para escritura
 atómica a archivo.
 
+LanEcho: `lanip scan -echo`, `lanip list -echo` y fase final opcional en
+`lanip -scan`/`lanctl --deep-scan`. Véanse [argumentos y configuración](LANECHO.md).
+
 ## Códigos de salida
 
 | Código | Significado |

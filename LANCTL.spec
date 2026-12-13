@@ -11,27 +11,27 @@ PROJECT_ROOT = Path(SPECPATH)
 SOURCE_ROOT = PROJECT_ROOT / "src"
 sys.path.insert(0, str(SOURCE_ROOT))
 VERSION_INFO = os.environ.get("LANCTL_VERSION_INFO", "packaging/windows_version_info.txt")
-LEGACY_GUI_EXCLUDES = []
+RUNTIME_EXCLUDES = []
 
 
 def collect_runtime_modules():
-    """Incluye los contratos RPC y la nueva interfaz gráfica de LANIP."""
+    """Incluye los servicios y comandos CLI/TUI de LANCTL."""
     return collect_submodules("lanctl")
 
 
 datas = collect_data_files("manuf") + [
-    ("gui", "gui"),
-    ("bundled/lanctl.theme.default.lcp", "bundled"),
     ("bundled/lanctl.analysis.mac-vendor.lcp", "bundled"),
     ("bundled/lanctl.discovery.mdns-ssdp.lcp", "bundled"),
     ("bundled/lanctl.discovery.windows-smb.lcp", "bundled"),
     ("bundled/lanctl.network.wol.lcp", "bundled"),
     ("bundled/lanctl.lab.network-emulator.lcp", "bundled"),
     ("bundled/plugin-catalog.json", "bundled"),
+    ("bundled/languages", "bundled/languages"),
     ("assets/lanctl-icon-v3.png", "assets"),
-    ("assets/device-icons", "assets/device-icons"),
+    ("assets/launcher-icons", "assets/launcher-icons"),
     ("errorList.txt", "."),
 ]
+
 
 a = Analysis(
     ["packaging/entrypoints/lanctl_entry.py"],
@@ -44,7 +44,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=LEGACY_GUI_EXCLUDES,
+    excludes=RUNTIME_EXCLUDES,
     noarchive=False,
     optimize=0,
 )
@@ -62,7 +62,7 @@ exe = EXE(
     strip=False,
     upx=True,
     console=True,
-    icon="assets/lanctl-v3.ico",
+    icon="assets/launcher-icons/lanctl.ico",
     version=VERSION_INFO,
 )
 
@@ -79,7 +79,7 @@ ip_a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=LEGACY_GUI_EXCLUDES,
+    excludes=RUNTIME_EXCLUDES,
     noarchive=False,
     optimize=0,
 )
@@ -97,7 +97,7 @@ ip_exe = EXE(
     strip=False,
     upx=True,
     console=True,
-    icon="assets/lanctl-v3.ico",
+    icon="assets/launcher-icons/lanip.ico",
     version=VERSION_INFO,
 )
 
@@ -108,12 +108,12 @@ physical_a = Analysis(
     ["packaging/entrypoints/lanwire_entry.py"],
     pathex=[str(SOURCE_ROOT)],
     binaries=[],
-    datas=[],
-    hiddenimports=collect_submodules("lanctl.apps.wire"),
+    datas=datas,
+    hiddenimports=["paramiko", "cryptography"] + collect_runtime_modules(),
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=["PIL", "numpy"],
+    excludes=RUNTIME_EXCLUDES,
     noarchive=False,
     optimize=0,
 )
@@ -131,7 +131,7 @@ physical_exe = EXE(
     strip=False,
     upx=True,
     console=True,
-    icon="assets/lanctl-v3.ico",
+    icon="assets/launcher-icons/lanwire.ico",
     version=VERSION_INFO,
 )
 
@@ -146,7 +146,7 @@ monitor_a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=LEGACY_GUI_EXCLUDES,
+    excludes=RUNTIME_EXCLUDES,
     noarchive=False,
     optimize=0,
 )
@@ -163,7 +163,7 @@ monitor_exe = EXE(
     strip=False,
     upx=True,
     console=True,
-    icon="assets/lanctl-v3.ico",
+    icon="assets/launcher-icons/lanmon.ico",
     version=VERSION_INFO,
 )
 
@@ -173,14 +173,14 @@ rack_a = Analysis(
     binaries=[],
     datas=datas,
     hiddenimports=["paramiko", "cryptography"] + collect_runtime_modules(),
-    hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=LEGACY_GUI_EXCLUDES,
+    hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=RUNTIME_EXCLUDES,
     noarchive=False, optimize=0,
 )
 rack_pyz = PYZ(rack_a.pure)
 rack_exe = EXE(
     rack_pyz, rack_a.scripts, rack_a.binaries, rack_a.datas, [], name="lanrack",
     debug=False, bootloader_ignore_signals=False, strip=False, upx=True, console=True,
-    icon="assets/lanctl-v3.ico", version=VERSION_INFO,
+    icon="assets/launcher-icons/lanrack.ico", version=VERSION_INFO,
 )
 
 access_a = Analysis(
@@ -189,12 +189,12 @@ access_a = Analysis(
     binaries=[],
     datas=datas,
     hiddenimports=["paramiko", "cryptography"] + collect_runtime_modules(),
-    hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=LEGACY_GUI_EXCLUDES,
+    hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=RUNTIME_EXCLUDES,
     noarchive=False, optimize=0,
 )
 access_pyz = PYZ(access_a.pure)
 access_exe = EXE(
     access_pyz, access_a.scripts, access_a.binaries, access_a.datas, [], name="lanaccess",
     debug=False, bootloader_ignore_signals=False, strip=False, upx=True, console=True,
-    icon="assets/lanctl-v3.ico", version=VERSION_INFO,
+    icon="assets/launcher-icons/lanaccess.ico", version=VERSION_INFO,
 )

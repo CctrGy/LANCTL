@@ -39,18 +39,58 @@ un canal confiable. `access status` distingue configuración habilitada de
 proceso realmente activo. La recuperación se ejecuta localmente y no existen
 cuentas o contraseñas predeterminadas.
 
+## Cuenta inicial desde el instalador de Windows
+
+Setup ofrece **Crear la primera cuenta de acceso remoto del servicio**. Después
+de copiar los ejecutables y proteger el directorio de acceso, abre el asistente
+`lanaccess remote-setup` con los privilegios de la instalación. Solicita usuario,
+contraseña (al menos 12 caracteres) y confirmación directamente en su ventana.
+No recibe contraseñas por línea de comandos ni las guarda en archivos temporales.
+
+La cuenta tiene el rol `administrator` de LANACCESS y pertenece al ámbito
+`service`, en `ProgramData\LANCTL\access\users.dc`; no crea usuarios de Windows
+ni credenciales para dispositivos del inventario. El almacén conserva únicamente
+el hash Scrypt. Si ya existen cuentas, las conserva y bloquea una nueva creación
+inicial; para administrarlas usa los comandos `access user` con `--scope service`.
+Las rutas personalizadas requieren esa administración existente, sin sobrescribir
+su configuración desde este asistente.
+
+Crear la cuenta no habilita SSH/HTTPS ni modifica el firewall. Configura después
+los endpoints y autenticadores necesarios siguiendo los pasos anteriores. Es
+posible omitir o cerrar el asistente; una instalación silenciosa no lo abre.
+
 ## Remote Access desde SETTINGS
 
-La pestaña `REMOTE ACCESS` de F12 reúne la IP de escucha, CIDR autorizado,
-puerto, autenticación, tipo de backend y vista forzada predeterminada. El modo
-`service` usa el servicio MONITOR y continúa funcionando sin TUI/GUI ni sesión
-interactiva; el modo `user` inicia un backend oculto en la sesión actual y sí
-puede abrir ventanas visibles. Para hacer persistente el primero:
 
 ```text
 lanctl monitor service install --yes
 lanctl monitor service start
 ```
+
+Al guardar ajustes remotos, LANCTL confirma la parada del listener anterior y
+el arranque de la revisión nueva antes de guardar las preferencias. Cambiar
+backend, IP, puerto, CIDR o autenticación reinicia el listener correspondiente;
+las conexiones SSH abiertas se cierran. El servicio MONITOR debe estar activo
+y actualizado para confirmar los cambios del backend `service`. Un timeout,
+una denegación o un fallo de disco no se presentan como guardado correcto.
+
+La operación mantiene un registro local `config.json.remote-transaction.json`
+junto a la configuración del programa. Contiene revisiones, rutas e identidad
+del proceso, sin contraseñas, hashes de usuarios ni claves privadas. Si falla
+antes del guardado del programa, se intenta restaurar el endpoint anterior;
+si el programa ya se guardó, se conserva el backend confirmado. Los cambios
+concurrentes de HTTPS, usuarios y sesiones se preservan. Los archivos de usuario
+y las claves preexistentes no se regeneran ni se copian para compensar.
+
+Si la recuperación falla, el registro se conserva y bloquea otra modificación
+remota. Se reintenta al abrir LANCTL de forma interactiva y antes del siguiente
+cambio remoto. Las operaciones del ámbito `service` vuelven a exigir elevación;
+no se solicita ni concede automáticamente. Un conflicto de revisión se informa
+sin sobrescribir la modificación ajena. La parada independiente verifica la
+identidad mediante un handle nativo en Windows y requiere `pidfd` en Linux.
+No se termina un PID cuya identidad no pueda comprobarse. Las instalaciones
+anteriores sin confirmación de propietario requieren actualizar/reiniciar su
+backend antes de administrarlo mediante este ciclo.
 
 Antes de entrar hay que crear al menos una identidad. Se recomiendan claves
 públicas y el ámbito debe coincidir con el backend:
@@ -80,22 +120,75 @@ para el ordenador raíz:
 ```text
 root status
 root refresh
-root forced-view gui
 root forced-view tui
 root forced-view plugins
 root forced-view projects
 root forced-view settings
 ```
 
-`root status` diferencia `BACKEND`, `TUI`, `GUI`, `TUI+BACKEND`,
-`GUI+BACKEND` y `STOPPED`. `root refresh` actualiza la lista ya visible sin
-iniciar un escaneo nuevo. `root forced-view` abre o enfoca la vista solicitada.
-Por aislamiento de Windows, un servicio que corre en Session 0 no puede dibujar
-una ventana sobre el escritorio del usuario: para esa acción usa backend
-`user`, o mantén una TUI/GUI agente abierta. Las operaciones de consulta,
-inventario y escaneo siguen disponibles desde el backend `service`.
 
 Las eliminaciones remotas de elementos, grupos y proyectos requieren el permiso
 adicional `system.destructive`, reservado al rol `administrator`. Los roles
 `operator` y `manager` no reciben ese permiso aunque puedan modificar otros
 datos de su ámbito.
+
+## Límites de salida de comandos
+
+Los subcomandos autorizados se ejecutan sin shell y con stdin cerrado. La captura
+por defecto drena stdout y stderr incrementalmente, reteniendo como máximo 1 MiB
+agregado. El exceso se descarta hasta que el comando termina o vence su timeout;
+no se crea un archivo temporal ni un hilo lector por stream. La respuesta final
+incluye el marcador de truncamiento traducido dentro del límite de 1 MiB UTF-8.
+Se conserva stdout seguido de stderr; no se garantiza su orden cronológico mutuo.
+
+El timeout devuelve 124 y conserva el ID del diagnóstico. El adaptador admite
+un evento de cancelación opcional y devuelve 130; no presupone que desconectar
+un cliente proporcione ese evento. Al cancelar/expirar se cierran pipes y se
+recoge el proceso directo. En POSIX se limpia además el grupo de procesos creado
+para esa invocación, incluidos hijos que heredaron los pipes. La limpieza de
+árboles de procesos Windows requiere certificación nativa y no se afirma aquí.
+Los runners personalizados inyectados mantienen su contrato anterior: deben
+proporcionar sus propios límites de captura; el límite de respuesta sí se aplica.
+
+## Web común de los launchers
+
+La raíz HTTPS y `/lanctl` abren la navegación común. La barra lateral puede
+ocultarse y reaparecer con el botón de menú; permanece al cambiar de aplicación.
+
+| Ruta | Interfaz reutilizada |
+| --- | --- |
+| `/lanctl/panel` | LANCTL: proyectos, plugins y configuración |
+| `/lanctl/ip` | LANIP |
+| `/lanctl/wire` | LANWIRE |
+| `/lanctl/access` | LANACCESS |
+| `/lanctl/rack` | LANRACK |
+| `/lanctl/mon` | LANMON |
+
+
+Para publicar `https://core.lan/lanctl/`, el proxy debe conservar el prefijo y el
+origen externo debe coincidir con el origen permitido del servicio. Esta
+función no configura DNS, certificados ni el proxy inverso y no modifica los
+puertos de otros servicios. En la RPi de prueba se utiliza temporalmente
+`https://192.168.1.9:8443/lanctl/panel`.
+
+### Menú compacto y enlaces a otros servicios
+
+El menú común distribuye los seis launchers sin scroll, seguido de
+Configuración general, el proyecto activo y un bloque inferior de servicios.
+En pantallas bajas reduce separaciones y descripciones, conservando el orden
+vertical de los launchers. Al plegarse, desaparece por completo
+y deja el ancho disponible al contenido. Configuración abre la ventana de
+ajustes existente de LANCTL y respeta `system.configure`.
+
+Las direcciones de los otros servicios se definen en el entorno del proceso:
+`LANCTL_WEB_HARDWARE_URL`, `LANCTL_WEB_DNS_URL` y `LANCTL_WEB_VPN_URL`.
+Aceptan enlaces HTTP/HTTPS sin credenciales. Si no se configura una dirección,
+se conserva su espacio como etiqueta inactiva. Se abren en otra pestaña sin
+acceso a la ventana de LANCTL. Cada servicio conserva su propia autenticación.
+Estas variables son propias del despliegue; no se fijan IP o puertos personales
+en los fuentes ni se adivina una web a partir del puerto UDP de WireGuard.
+
+En la RPi5 se localizaron Hardware en `/hardware/`, Pi-hole en `/admin/` y
+WireGuard VPN en `/vpn/`, servidos por el acceso común `https://core.lan`.
+El proxy Caddy de ese acceso ya existía al revisar esta modificación; no se
+cambió su configuración ni la de los otros servicios.

@@ -68,9 +68,12 @@ class AccessService:
         }
 
     def config(self):
-        if not self.config_path.exists():
-            return deepcopy(DEFAULT_CONFIG)
-        return self._merged(json.loads(self.config_path.read_text(encoding="utf-8")))
+        # Readers share the writer lock: Windows cannot atomically replace an
+        # open configuration file while a listener checks its startup claim.
+        with locked_file(self.config_path):
+            if not self.config_path.exists():
+                return deepcopy(DEFAULT_CONFIG)
+            return self._merged(json.loads(self.config_path.read_text(encoding="utf-8")))
 
     def save_config(self, value):
         with locked_file(self.config_path):
@@ -165,7 +168,11 @@ class AccessService:
         access_data = self.store.load()
         current = self.auth.clock()
         result = {
-            "ssh": {k: v for k, v in config["ssh"].items() if k != "hostKey"},
+            "ssh": {
+                k: v
+                for k, v in config["ssh"].items()
+                if k not in {"hostKey", "processToken", "lifecycleRevision", "lifecycleBackend"}
+            },
             "https": {k: v for k, v in config["https"].items() if k != "privateKey"},
             "users": len(access_data["users"]),
             "sessions": sum(
@@ -174,7 +181,11 @@ class AccessService:
             ),
         }
         for protocol in ("ssh", "https"):
-            result[protocol]["running"] = access_process_running(config[protocol])
+            from .runtime_state import _ready
+
+            result[protocol]["running"] = access_process_running(config[protocol]) or _ready(
+                self, protocol, config[protocol], "service"
+            )
         return result
 
     def _audit(self, event_type, user, result, source_ip=""):

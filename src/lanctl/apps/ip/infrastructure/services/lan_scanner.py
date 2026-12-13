@@ -21,14 +21,25 @@ DISCOVERY_MODES = ("icmp", "arp", "hybrid")
 SCAN_ORDERS = ("ascending", "descending", "random")
 
 
-def active_arp_mac(ip: str, timeout: float = 1.0) -> str:
+def active_arp_mac(
+    ip: str,
+    timeout: float = 1.0,
+    *,
+    source_address: str | None = None,
+    interface: str | None = None,
+) -> str:
     """Pregunta activamente por una IPv4 local sin confiar en la caché ARP."""
+    if source_address is not None:
+        source_address = str(ipaddress.IPv4Address(source_address))
     if platform.system() == "Windows":
         destination = ctypes.windll.ws2_32.inet_addr(ip.encode("ascii"))
         mac = (ctypes.c_ubyte * 6)()
         length = ctypes.c_ulong(6)
         result = ctypes.windll.iphlpapi.SendARP(
-            destination, 0, ctypes.byref(mac), ctypes.byref(length)
+            destination,
+            ctypes.windll.ws2_32.inet_addr(source_address.encode("ascii")) if source_address else 0,
+            ctypes.byref(mac),
+            ctypes.byref(length),
         )
         if result != 0 or length.value < 6:
             return ""
@@ -36,7 +47,16 @@ def active_arp_mac(ip: str, timeout: float = 1.0) -> str:
 
     try:
         result = subprocess.run(
-            ["arping", "-c", "1", "-w", str(max(1, round(timeout))), ip],
+            [
+                "arping",
+                "-c",
+                "1",
+                "-w",
+                str(max(1, round(timeout))),
+                *(["-I", interface] if interface else []),
+                *(["-s", source_address] if source_address else []),
+                ip,
+            ],
             capture_output=True,
             text=True,
             errors="replace",
@@ -101,12 +121,19 @@ class LanScanner:
         max_hosts: int,
         scan_order: str = "ascending",
         gateway: str | None = None,
+        *,
+        source_address: str | None = None,
     ):
         scan_order = scan_order.casefold()
         if scan_order not in SCAN_ORDERS:
             raise ValueError(
                 f"orden de escaneo no válido: {scan_order}. Disponibles: {', '.join(SCAN_ORDERS)}"
             )
+        from lanctl.core.network_interfaces import select_interface
+
+        self.interface = (
+            select_interface(source_address, str(network)) if source_address is not None else None
+        )
         self.network = network
         self.workers = workers
         self.timeout = timeout
@@ -116,6 +143,18 @@ class LanScanner:
         self.discovery_methods: dict[str, set[str]] = {}
         self.confirmed_devices: set[str] = set()
         self.response_times_ms: dict[str, dict[str, float]] = {}
+        self.echo_responses: dict[str, dict[str, str]] = {}
+        self.echo_issues: list[dict] = []
+
+    def _arp(self, ip):
+        if self.interface:
+            return active_arp_mac(
+                ip,
+                self.timeout,
+                source_address=self.interface["address"],
+                interface=self.interface["name"],
+            )
+        return active_arp_mac(ip, self.timeout)
 
     def _ordered_hosts(self) -> list[ipaddress.IPv4Address]:
         if self.max_hosts < 1:
@@ -181,7 +220,9 @@ class LanScanner:
         except BaseException:
             for future in futures:
                 future.cancel()
-            executor.shutdown(wait=False, cancel_futures=True)
+            executor.shutdown(
+                wait=bool(getattr(progress, "wait_for_workers", False)), cancel_futures=True
+            )
             raise
         else:
             executor.shutdown()
@@ -210,7 +251,7 @@ class LanScanner:
                     if use_icmp:
                         yield ("icmp", ip), self._timed, (self._ping, ip)
                     if use_arp:
-                        yield ("arp", ip), self._timed, (active_arp_mac, ip, self.timeout)
+                        yield ("arp", ip), self._timed, (self._arp, ip)
 
             for future, (method, ip) in self._bounded_futures(executor, jobs(), futures):
                 if progress and getattr(progress, "cancelled", lambda: False)():
@@ -233,7 +274,9 @@ class LanScanner:
         except BaseException:
             for future in futures:
                 future.cancel()
-            executor.shutdown(wait=False, cancel_futures=True)
+            executor.shutdown(
+                wait=bool(getattr(progress, "wait_for_workers", False)), cancel_futures=True
+            )
             raise
         else:
             executor.shutdown()
@@ -258,7 +301,7 @@ class LanScanner:
         methods = set(self.discovery_methods.get(f"ip:{device.ip}", set()))
         if device.mac:
             methods.update(self.discovery_methods.get(f"mac:{device.mac.upper()}", set()))
-        order = ("ICMP", "ARP", "MDNS", "SSDP", "WSD", "LOCAL", "BASIC", "CACHE")
+        order = ("ICMP", "ARP", "MDNS", "SSDP", "WSD", "ECHO", "LOCAL", "BASIC", "CACHE")
         return "+".join(method for method in order if method in methods) or "-"
 
     def is_confirmed(self, device: Device) -> bool:
@@ -312,9 +355,7 @@ class LanScanner:
 
         missing = [ip for ip in ips if ip not in active_arp]
         if missing:
-            macs = self._parallel(
-                lambda ip: active_arp_mac(ip, self.timeout), missing, "ARP servicios", None
-            )
+            macs = self._parallel(self._arp, missing, "ARP servicios", None)
             active_arp.update({ip: mac for ip, mac in zip(missing, macs) if mac})
         return findings, ips
 
@@ -368,10 +409,14 @@ class LanScanner:
 
     def _include_local_device(self, records):
         # El equipo local no aparece en su propia caché ARP.
-        own_ip = str(local_ipv4(self.network))
+        own_ip = self.interface["address"] if self.interface else str(local_ipv4(self.network))
         if ipaddress.IPv4Address(own_ip) not in self.network:
             return
-        own_mac = self._local_mac(own_ip)
+        own_mac = (
+            self._local_mac(own_ip, interface=self.interface["name"])
+            if self.interface
+            else self._local_mac(own_ip)
+        )
         existing = next((record for record in records if record.ip == own_ip), None)
         if existing and own_mac:
             existing.mac = own_mac
@@ -435,6 +480,7 @@ class LanScanner:
         progress=None,
         registered_total: int = 0,
         registered_identities: dict[str, str] | None = None,
+        echo_options=None,
     ) -> list[Device]:
         discovery = discovery.casefold()
         if discovery not in DISCOVERY_MODES:
@@ -442,9 +488,25 @@ class LanScanner:
                 f"método de descubrimiento no válido: {discovery}. "
                 f"Disponibles: {', '.join(DISCOVERY_MODES)}"
             )
+        if self.interface:
+            from lanctl.core.errors import errors
+            from lanctl.core.network_interfaces import select_interface
+
+            self.interface = select_interface(self.interface["id"], str(self.network))
+            if resolve_names or extra_methods:
+                errors.emit(
+                    level=12,
+                    origin="LANCTL.Scanner.Interface.Methods",
+                    code="SCANNER.INTERFACE.LIMITED_METHODS",
+                    message="Interfaz fijada: se usan ICMP/ARP; DNS y descubridores externos se omiten porque no garantizan el origen",
+                    print_output=False,
+                )
+            resolve_names, extra_methods = False, ()
         self.discovery_methods = {}
         self.confirmed_devices = set()
         self.response_times_ms = {}
+        self.echo_responses = {}
+        self.echo_issues = []
         attempts = max(1, attempts)
         hosts = self._ordered_hosts()
         if len(hosts) > self.max_hosts:
@@ -458,6 +520,7 @@ class LanScanner:
             + (len(host_strings) if discovery in ("arp", "hybrid") else 0)
             + len(extra_methods)
             + (len(host_strings) if resolve_names else 0)
+            + int(echo_options is not None and echo_options.enabled)
         )
         if progress:
             progress.begin(
@@ -493,9 +556,52 @@ class LanScanner:
         self._include_local_device(records)
         records = self._include_special_devices(records, arp_entries)
         self._enrich_records(records, resolve_names, len(host_strings), progress)
+        if echo_options is not None and echo_options.enabled:
+            self._discover_echo(records, host_strings, echo_options, progress)
+            if progress:
+                progress.advance()
         if progress:
             progress.complete()
         return records
+
+    def _discover_echo(self, records, addresses, options, progress):
+        from lanctl.apps.ip.infrastructure.services.echo import discover_echo
+        from lanctl.core.errors import errors
+        from lanctl.shared.i18n import t
+
+        if progress:
+            progress.phase("LanEcho")
+        try:
+            self.echo_responses = discover_echo(
+                self.network,
+                addresses,
+                options,
+                source_address=self.interface["address"] if self.interface else None,
+                progress=progress,
+                max_hosts=self.max_hosts,
+            )
+        except InterruptedError:
+            raise
+        except (OSError, ValueError) as exc:
+            event = errors.emit(
+                origin="LANCTL.Scanner.Echo.Discovery",
+                code="SCANNER.ECHO.DISCOVERY",
+                level=36,
+                message=t("LANCTL.ECHO.ERROR.DISCOVERY"),
+                print_output=False,
+                details={"exceptionType": type(exc).__name__, "reason": str(exc)},
+            )
+            self.echo_issues.append(event.to_dict())
+            return
+        by_ip = {record.ip: record for record in records}
+        for ip in self.echo_responses:
+            record = by_ip.get(ip)
+            if record is None:
+                record = Device(ip=ip)
+                records.append(record)
+            self._mark_discovery(ip, record.mac, "ECHO")
+            if progress:
+                progress.found(ip, record.mac)
 
     @staticmethod
     def _make_record(
@@ -556,7 +662,7 @@ class LanScanner:
         return parts[1].rstrip(".") if len(parts) >= 2 else ""
 
     @staticmethod
-    def _local_mac(ip: str) -> str:
+    def _local_mac(ip: str, *, interface: str | None = None) -> str:
         if platform.system() == "Windows":
             script = (
                 "$a=Get-NetIPAddress -AddressFamily IPv4 "
@@ -573,7 +679,7 @@ class LanScanner:
                 script,
             ]
         else:
-            command = ["ip", "-o", "link"]
+            command = ["ip", "-o", "link", *(["show", "dev", interface] if interface else [])]
 
         try:
             result = subprocess.run(
@@ -593,10 +699,26 @@ class LanScanner:
     def _ping(self, ip: str) -> bool:
         milliseconds = max(1, int(self.timeout * 1000))
         if platform.system() == "Windows":
+            if self.interface:
+                from lanctl.apps.ip.infrastructure.services.source_binding import windows_ping
+
+                return windows_ping(self.interface["address"], ip, self.timeout)
             command = ["ping", "-n", "1", "-w", str(milliseconds), ip]
         else:
             seconds = max(1, round(self.timeout))
-            command = ["ping", "-c", "1", "-W", str(seconds), ip]
+            command = [
+                "ping",
+                "-c",
+                "1",
+                "-W",
+                str(seconds),
+                *(
+                    ["-I", self.interface["name"], "-I", self.interface["address"], "-n"]
+                    if self.interface
+                    else []
+                ),
+                ip,
+            ]
 
         try:
             result = subprocess.run(
@@ -611,20 +733,52 @@ class LanScanner:
             return False
 
     def _read_arp_table(self) -> dict[str, str]:
-        try:
-            result = subprocess.run(
-                ["arp", "-a"],
-                capture_output=True,
-                text=True,
-                errors="replace",
-                timeout=10,
-                check=False,
-            )
-        except (OSError, subprocess.TimeoutExpired) as error:
-            raise OSError("no se pudo consultar la tabla ARP del sistema") from error
+        from lanctl.core.errors import errors
+
+        if platform.system() == "Windows":
+            commands = [
+                ["arp", "-a", *(["-N", self.interface["address"]] if self.interface else [])]
+            ]
+        else:
+            commands = [
+                [
+                    "ip",
+                    "-4",
+                    "neigh",
+                    "show",
+                    *(["dev", self.interface["name"]] if self.interface else []),
+                ]
+            ]
+            # Preserve the selected adapter when querying neighbours.
+            if not self.interface:
+                commands.append(["arp", "-a"])
+        output = ""
+        for command in commands:
+            try:
+                result = subprocess.run(
+                    command,
+                    capture_output=True,
+                    text=True,
+                    errors="replace",
+                    timeout=10,
+                    check=False,
+                )
+                if result.returncode != 0:
+                    raise OSError(f"{command[0]} terminó con código {result.returncode}")
+            except (OSError, subprocess.TimeoutExpired) as error:
+                errors.from_exception(
+                    error,
+                    origin="LANCTL.Scanner.ARPTable",
+                    code="SCANNER.ARP_TABLE.UNAVAILABLE",
+                    level=14,
+                    print_output=False,
+                )
+                continue
+            output = result.stdout
+            break
 
         entries: dict[str, str] = {}
-        for line in result.stdout.splitlines():
+        for line in output.splitlines():
             ip_match = re.search(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", line)
             mac_match = re.search(MAC_PATTERN, line)
             if not ip_match or not mac_match:

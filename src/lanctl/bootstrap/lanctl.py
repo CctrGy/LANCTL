@@ -13,13 +13,14 @@ from lanctl.core.parser import (
     normalize_help_arguments,
 )
 from lanctl.core.session import coordinated_launcher
+from lanctl.shared.i18n import initialize_language, t
 
 _LAUNCHERS = {
-    "lanip": ("ip", "Inventario lógico, descubrimiento, IP, MAC y servicios."),
-    "lanwire": ("wire", "Cableado, puertos, paneles y topología física."),
-    "lanrack": ("rack", "Salas técnicas, racks, unidades U y equipos."),
-    "lanaccess": ("access", "Usuarios, credenciales y accesos remotos."),
-    "lanmon": ("monitor", "Monitorización, eventos, incidencias e historial."),
+    "lanip": ("ip", "LANCTL.UI.TEXT.LOGICAL_INVENTORY_DISCOVERY_IP_MAC_AND_SERVICES"),
+    "lanwire": ("wire", "LANCTL.UI.TEXT.WIRING_PORTS_PANELS_AND_PHYSICAL_TOPOLOGY"),
+    "lanrack": ("rack", "LANCTL.UI.TEXT.TECHNICAL_ROOMS_RACKS_RACK_UNITS_AND_EQUIPMENT"),
+    "lanaccess": ("access", "LANCTL.UI.TEXT.USERS_CREDENTIALS_AND_REMOTE_ACCESS"),
+    "lanmon": ("monitor", "LANCTL.UI.TEXT.MONITORING_EVENTS_INCIDENTS_AND_HISTORY"),
 }
 
 
@@ -34,31 +35,82 @@ def configure_utf8_stdio() -> None:
 def build_parser() -> LANCTLArgumentParser:
     parser = LANCTLArgumentParser(
         prog="LANCTL",
-        description="Orquestador raíz de las aplicaciones de la suite LANCTL.",
+        description=t("LANCTL.UI.TEXT.ROOT_ORCHESTRATOR_FOR_THE_LANCTL_SUITE_APPLICATIONS"),
     )
     parser.add_argument(
         "--version",
         action="version",
         version=f"%(prog)s {__version__}",
-        help="Muestra la versión común de la suite y termina.",
+        help=t("LANCTL.UI.TEXT.SHOW_THE_COMMON_SUITE_VERSION_AND_EXIT"),
     )
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--cli", "-cli", action="store_true", help="Abre la consola principal.")
-    mode.add_argument("-tui", "--tui", action="store_true", help="Abre el TUI principal.")
+    mode.add_argument(
+        "--deep-scan",
+        action="store_true",
+        help=t("LANCTL.DEEP_SCAN.HELP"),
+    )
+    mode.add_argument(
+        "--cli", "-cli", action="store_true", help=t("LANCTL.UI.TEXT.OPEN_THE_MAIN_CONSOLE")
+    )
+    mode.add_argument(
+        "-tui", "--tui", action="store_true", help=t("LANCTL.UI.TEXT.OPEN_THE_MAIN_TUI")
+    )
+    links = parser.add_mutually_exclusive_group()
+    for key, label in (
+        ("web", t("LANCTL.SUITE.LINK.WEBSITE")),
+        ("github", "GitHub"),
+        ("reference", t("LANCTL.SUITE.LINK.REFERENCE")),
+    ):
+        links.add_argument(
+            f"-{key}",
+            f"--{key}",
+            action="store_true",
+            help=t("LANCTL.SUITE.LINK.HELP", label=label),
+        )
     parser.add_argument(
         "--admin",
         action="store_true",
-        help="Solicita UAC explícitamente para un launcher instalado en Windows.",
+        help=t("LANCTL.UI.TEXT.EXPLICITLY_REQUEST_UAC_FOR_AN_INSTALLED_LAUNCHER_ON_WINDOWS"),
     )
     launchers = parser.add_subparsers(dest="launcher", metavar="LAUNCHER")
     for name, (alias, description) in _LAUNCHERS.items():
-        child = launchers.add_parser(name, aliases=[alias], help=description, add_help=False)
+        child = launchers.add_parser(name, aliases=[alias], help=t(description), add_help=False)
         child.add_argument("arguments", nargs=argparse.REMAINDER, help=argparse.SUPPRESS)
     for name in ("plugin", "settings", "language", "backend"):
         child = launchers.add_parser(
-            name, help="Administración compartida de la suite.", add_help=False
+            name,
+            aliases=["plugins"] if name == "plugin" else [],
+            help=t("LANCTL.UI.TEXT.SHARED_SUITE_ADMINISTRATION"),
+            add_help=False,
         )
         child.add_argument("arguments", nargs=argparse.REMAINDER, help=argparse.SUPPRESS)
+    from lanctl.apps.suite.shortcuts_cli import register_shortcut_command
+
+    register_shortcut_command(launchers)
+    setup = launchers.add_parser(
+        "setup-defaults",
+        help=t(
+            "LANCTL.UI.TEXT.INITIALIZE_INSTALLATION_PREFERENCES_WITHOUT_OVERWRITING_EXISTING_ONES"
+        ),
+    )
+    setup.add_argument(
+        "--plugins",
+        default="all",
+        help=t("LANCTL.UI.TEXT.ALL_NONE_OR_COMMA_SEPARATED_OPTIONAL_PLUGIN_IDS"),
+    )
+    setup.add_argument(
+        "--language", help=t("LANCTL.UI.TEXT.LANGUAGE_CODE_INCLUDED_IN_THIS_DISTRIBUTION")
+    )
+    setup.add_argument(
+        "--change-language",
+        action="store_true",
+        help=t("LANCTL.UI.TEXT.EXPLICITLY_CHANGE_THE_LANGUAGE_OF_AN_EXISTING_INSTALLATION"),
+    )
+    completions = launchers.add_parser(
+        "completions",
+        help=t("LANCTL.UI.TEXT.REGISTER_OR_REMOVE_CLINK_COMPLETION_FOR_THE_CURRENT_USER"),
+    )
+    completions.add_argument("action", choices=("install", "uninstall"))
     return parser
 
 
@@ -85,8 +137,21 @@ def _run_launcher(name: str, arguments: list[str]) -> int:
 
 @coordinated_launcher("lanctl")
 def main(argv: list[str] | None = None) -> int:
+    initialize_language()
     configure_utf8_stdio()
     arguments = normalize_help_arguments(list(sys.argv[1:] if argv is None else argv))
+    if arguments and arguments[0] in {"-plugin", "--plugin", "-plugins", "--plugins", "plugins"}:
+        arguments[0] = "plugin"
+    if arguments == ["plugin"]:
+        arguments.append("--help")
+    if arguments and arguments[0] == "--deep-scan":
+        from lanctl.core.deep_scan import main as deep_scan_main
+
+        return deep_scan_main(arguments[1:])
+    if arguments and arguments[0] == "shortcut":
+        from lanctl.apps.suite.shortcuts_cli import run_shortcut
+
+        return run_shortcut(build_parser().parse_args(arguments))
     if arguments and arguments[0] == "backend":
         from lanctl.core.coordination_cli import run
 
@@ -107,6 +172,35 @@ def main(argv: list[str] | None = None) -> int:
         from lanctl.bootstrap.lanip import main as ip_main
 
         return ip_main(arguments)
+    if arguments and arguments[0] in {"setup-defaults", "completions"}:
+        import json
+
+        args = build_parser().parse_args(arguments)
+        try:
+            if args.launcher == "setup-defaults":
+                from lanctl.core.installation import initialize_defaults
+
+                result = initialize_defaults(
+                    plugins=args.plugins,
+                    language=args.language,
+                    change_language=args.change_language,
+                )
+            elif args.launcher == "completions":
+                from lanctl.core.clink_integration import configure_clink
+
+                result = configure_clink(args.action)
+            print(json.dumps(result, ensure_ascii=False))
+            return 0
+        except (OSError, ValueError) as exc:
+            from lanctl.core.errors import errors
+
+            errors.from_exception(
+                exc,
+                origin="LANCTL.Suite.Install.Configure",
+                code="INSTALL.CONFIGURE.FAILED",
+                level=43,
+            )
+            return 2
     launcher_names = {*_LAUNCHERS, "ip", "wire", "rack", "access", "monitor"}
     if has_help_argument(arguments):
         if arguments and arguments[0].casefold() in launcher_names:
@@ -114,12 +208,41 @@ def main(argv: list[str] | None = None) -> int:
         return build_parser().parse_args(arguments)
     if arguments and arguments[0].casefold() in launcher_names:
         return _run_launcher(arguments[0].casefold(), arguments[1:])
+    if any(
+        word in {"-web", "--web", "-github", "--github", "-reference", "--reference"}
+        for word in arguments
+    ):
+        import webbrowser
+
+        from lanctl.core.official_links import get_official_links, open_official_link
+
+        parser = build_parser()
+        args = parser.parse_args(arguments)
+        if args.launcher or args.cli or args.tui or args.admin:
+            parser.error("usa el enlace oficial sin otros modos ni comandos")
+        key = next(key for key in get_official_links() if getattr(args, key))
+        # Plain complete URLs are clickable in capable terminals and remain useful
+        # when redirected; no escape sequences or shell interpolation are needed.
+        print(get_official_links()[key])
+        try:
+            open_official_link(key)
+        except (OSError, webbrowser.Error) as exc:
+            from lanctl.core.errors import errors
+
+            errors.from_exception(
+                exc, origin="LANCTL.Suite.Links.Open", code="SUITE.LINK.OPEN.FAILED", level=24
+            )
+            return 2
+        return 0
     if not arguments or arguments[0] in {"--cli", "-cli", "--tui", "-tui"}:
         from lanctl.apps.suite.interfaces import run_console
 
         args = build_parser().parse_args(arguments)
         if args.launcher:
             build_parser().error("usa lanctl LAUNCHER --cli o --tui")
+        from lanctl.apps.access.settings_lifecycle import _recover_on_startup
+
+        _recover_on_startup()
         return run_console(tui=args.tui)
     parser = build_parser()
     parser.parse_args(arguments)

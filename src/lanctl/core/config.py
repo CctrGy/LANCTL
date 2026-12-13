@@ -88,6 +88,7 @@ DOCUMENT_DEFAULTS = {
         },
         "networkDatabase": None,
         "networkGroups": None,
+        "legacyPhysicalDatabase": None,
         "databaseLog": None,
     },
     "plugins": {
@@ -101,6 +102,7 @@ DOCUMENT_DEFAULTS = {
         "promptSaveOnCommandExit": False,
         "commandChaining": True,
     },
+    "startup": {"interface": "cli"},
     "network": {
         "range": None,
         "dhcpRange": None,
@@ -124,6 +126,11 @@ DOCUMENT_DEFAULTS = {
         "scanOrder": "ascending",
         "progress": True,
         "serviceIdentification": True,
+        "echoScan": True,
+        "echoBroadcast": False,
+        "echoPort": 47831,
+        "echoTimeout": 0.5,
+        "echoAttempts": 2,
         "disconnectedRetention": "permanent",
         "disconnectedRetentionTarget": "unconfirmed",
         "disconnectedRetentionScope": "all",
@@ -209,6 +216,9 @@ DOCUMENT_DEFAULTS = {
         "profile": "normal",
         "mode": "permanent",
         "authority": "observe",
+        "interface": "",
+        "cidr": "",
+        "duration": None,
         "execution": {
             "workers": 32,
             "timeout": 0.8,
@@ -250,6 +260,7 @@ DEFAULTS = {
     "projectWorkspace": None,
     "networkDatabase": None,
     "networkGroups": None,
+    "legacyPhysicalDatabase": None,
     "databaseLog": None,
     "plugins": "data/lc/plugins",
     "pluginRegistry": "data/lc/plugins.registry",
@@ -258,6 +269,7 @@ DEFAULTS = {
     "languagesDirectory": "data/lc/languages",
     "cliPromptSaveOnCommandExit": False,
     "cliCommandChaining": True,
+    "startupInterface": "cli",
     "iconsDirectory": "data/lc/icons",
     "logCleanupEnabled": False,
     "logRetentionDays": 90,
@@ -331,6 +343,11 @@ DEFAULTS = {
     "scanOrder": "ascending",
     "progress": True,
     "serviceIdentification": True,
+    "echoScan": True,
+    "echoBroadcast": False,
+    "echoPort": 47831,
+    "echoTimeout": 0.5,
+    "echoAttempts": 2,
     "disconnectedRetention": "permanent",
     "disconnectedRetentionTarget": "unconfirmed",
     "disconnectedRetentionScope": "all",
@@ -355,6 +372,7 @@ _LEGACY_PATHS = {
     "projectWorkspace": ("projects", "workspace", "active"),
     "networkDatabase": ("projects", "networkDatabase"),
     "networkGroups": ("projects", "networkGroups"),
+    "legacyPhysicalDatabase": ("projects", "legacyPhysicalDatabase"),
     "databaseLog": ("projects", "databaseLog"),
     "plugins": ("plugins", "directory"),
     "pluginRegistry": ("plugins", "registry"),
@@ -364,6 +382,7 @@ _LEGACY_PATHS = {
     "languagesDirectory": ("localization", "languagesDirectory"),
     "cliPromptSaveOnCommandExit": ("cli", "promptSaveOnCommandExit"),
     "cliCommandChaining": ("cli", "commandChaining"),
+    "startupInterface": ("startup", "interface"),
     "range": ("network", "range"),
     "dhcpRange": ("network", "dhcpRange"),
     "tr064Port": ("network", "tr064Port"),
@@ -384,6 +403,11 @@ _LEGACY_PATHS = {
     "scanOrder": ("ip", "scanOrder"),
     "progress": ("ip", "progress"),
     "serviceIdentification": ("ip", "serviceIdentification"),
+    "echoScan": ("ip", "echoScan"),
+    "echoBroadcast": ("ip", "echoBroadcast"),
+    "echoPort": ("ip", "echoPort"),
+    "echoTimeout": ("ip", "echoTimeout"),
+    "echoAttempts": ("ip", "echoAttempts"),
     "disconnectedRetention": ("ip", "disconnectedRetention"),
     "disconnectedRetentionTarget": ("ip", "disconnectedRetentionTarget"),
     "disconnectedRetentionScope": ("ip", "disconnectedRetentionScope"),
@@ -420,9 +444,16 @@ class ConfigSnapshot(dict):
     def __init__(self, values: dict, document: dict | None = None) -> None:
         super().__init__(values)
         self.document = deepcopy(document) if document is not None else None
+        from lanctl.core.session import PROJECT_KEYS
+
+        self.project_base = {key: deepcopy(values.get(key)) for key in PROJECT_KEYS}
+        self.base_values = deepcopy(values)
 
     def __deepcopy__(self, memo):
-        return ConfigSnapshot(deepcopy(dict(self), memo), deepcopy(self.document, memo))
+        result = ConfigSnapshot(deepcopy(dict(self), memo), deepcopy(self.document, memo))
+        result.project_base = deepcopy(self.project_base, memo)
+        result.base_values = deepcopy(self.base_values, memo)
+        return result
 
 
 def _deep_merge(base: dict, override: dict) -> dict:
@@ -458,6 +489,9 @@ def _legacy_monitor(document: dict) -> dict:
         "profile": monitor["profile"],
         "mode": monitor["mode"],
         "authority": monitor["authority"],
+        "interface": monitor.get("interface", ""),
+        "cidr": monitor.get("cidr", ""),
+        "duration": monitor.get("duration"),
         **deepcopy(monitor["execution"]),
         "intervals": deepcopy(monitor["intervals"]),
         "retention": deepcopy(monitor["retention"]),
@@ -472,6 +506,10 @@ def _document_to_legacy(document: dict) -> ConfigSnapshot:
         key: deepcopy(value) for key, value in document["wol"].items() if key != "sequences"
     }
     values["monitor"] = _legacy_monitor(document)
+    from lanctl.core.storage_paths import protected_stores, require_distinct_stores
+
+    # Configuration errors must not recursively load configuration through the logger.
+    require_distinct_stores(protected_stores(values), report=False)
     return ConfigSnapshot(values, document)
 
 
@@ -491,7 +529,7 @@ def _legacy_to_document(config: dict) -> dict:
                 document["wol"][key] = deepcopy(value)
     if isinstance(config.get("monitor"), dict):
         monitor = config["monitor"]
-        for key in ("enabled", "profile", "mode", "authority"):
+        for key in ("enabled", "profile", "mode", "authority", "interface", "cidr", "duration"):
             if key in monitor:
                 document["monitor"][key] = deepcopy(monitor[key])
         for key in ("workers", "timeout", "scanOrder", "failureThreshold", "recoveryThreshold"):
@@ -501,13 +539,29 @@ def _legacy_to_document(config: dict) -> dict:
             if isinstance(monitor.get(key), dict):
                 document["monitor"][key] = _deep_merge(document["monitor"][key], monitor[key])
     document["schemaVersion"] = CONFIG_SCHEMA_VERSION
+    return _without_retired_preferences(document)
+
+
+def _without_retired_preferences(document):
+    """Discard presentation-only settings without touching domain data or unknown extensions."""
+    document.pop("gui", None)
+    document.pop("guiPreferences", None)
+    document.pop("closeGuiOnLaunch", None)
+    startup = document.get("startup")
+    if isinstance(startup, dict):
+        startup.pop("closeGuiOnLaunch", None)
+        if startup.get("interface") == "gui":
+            startup["interface"] = "cli"
+    remote = document.get("access", {}).get("remote")
+    if isinstance(remote, dict) and remote.get("forcedView") == "gui":
+        remote["forcedView"] = "off"
     return document
 
 
 def _normalize_v2_document(config: dict) -> dict:
     """Admite borradores v2 anteriores sin perder sus rutas."""
 
-    document = deepcopy(config)
+    document = _without_retired_preferences(deepcopy(config))
     tui = document.get("tui")
     if isinstance(tui, dict):
         tui_schema = int(tui.get("schemaVersion", 0) or 0)
@@ -612,6 +666,9 @@ def _load_config() -> dict:
     if os.environ.get("LANCTL_CANONICAL_HELP") == "1":
         return _document_to_legacy(deepcopy(DOCUMENT_DEFAULTS))
 
+    from lanctl.core.storage_import import recover_for_paths
+
+    recover_for_paths((CONFIG_PATH,))
     if not CONFIG_PATH.exists():
         from lanctl.core.errors import errors
 
@@ -689,7 +746,9 @@ def load_config() -> dict:
 def save_config(config: dict) -> Path:
     from lanctl.core.session import commit_config, current_session, prepare_config_save
 
-    atomic_write_json(CONFIG_PATH, canonical_config(prepare_config_save(config, _load_config())))
+    document = canonical_config(prepare_config_save(config, _load_config()))
+    _document_to_legacy(document)  # Validate all destination paths before replacing configuration.
+    atomic_write_json(CONFIG_PATH, document)
     commit_config(config)
     session = current_session()
     if session:
@@ -702,8 +761,26 @@ def update_config(update: Callable[[dict], Any]) -> dict:
 
     with locked_file(CONFIG_PATH):
         config = load_config()
+        original = deepcopy(config)
         replacement = update(config)
         if replacement is not None:
             config = replacement
+            if isinstance(config, ConfigSnapshot):
+                # Document-based editors construct a new snapshot after the
+                # edit. Its baseline must still be the transaction's input.
+                from lanctl.core.session import PROJECT_KEYS
+
+                config.project_base = {key: deepcopy(original.get(key)) for key in PROJECT_KEYS}
+                config.base_values = deepcopy(dict(original))
         save_config(config)
         return config
+
+
+def config_from_document(document: dict) -> ConfigSnapshot:
+    """Adapt a canonical document to the session-aware compatible config view."""
+    snapshot = _document_to_legacy(canonical_config(document))
+    # An explicit document is a replacement, not a snapshot read from storage.
+    # update_config supplies the actual baseline when used transactionally.
+    snapshot.project_base = None
+    snapshot.base_values = None
+    return snapshot

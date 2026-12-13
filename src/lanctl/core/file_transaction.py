@@ -20,6 +20,8 @@ T = TypeVar("T")
 _THREAD_LOCKS: WeakValueDictionary[str, threading.RLock] = WeakValueDictionary()
 _THREAD_LOCKS_GUARD = threading.Lock()
 _HELD_LOCKS = threading.local()
+_REPLACE_RETRY_CODES = frozenset({5, 32, 33}) if os.name == "nt" else frozenset()
+_REPLACE_RETRY_TIMEOUT = 1.0
 
 
 def _thread_lock(path: Path) -> threading.RLock:
@@ -142,7 +144,7 @@ def lock_path(path: str | Path) -> Path:
 
 @contextmanager
 def locked_file(path: str | Path, *, timeout: float = 15.0) -> Iterator[None]:
-    with InterProcessLock(lock_path(path), timeout=timeout):
+    with locked_files((path,), timeout=timeout):
         yield
 
 
@@ -162,15 +164,26 @@ def locked_files(
         InterProcessLock(lock_path(unique_paths[key]), timeout=timeout)
         for key in sorted(unique_paths)
     ]
-    acquired: list[InterProcessLock] = []
-    try:
-        for lock in locks:
-            lock.acquire()
-            acquired.append(lock)
-        yield
-    finally:
-        for lock in reversed(acquired):
-            lock.release()
+    from lanctl.core.storage_import import pending, recover_for_paths
+
+    while True:
+        recover_for_paths(tuple(unique_paths.values()))
+        acquired: list[InterProcessLock] = []
+        retry = False
+        try:
+            for lock in locks:
+                lock.acquire()
+                acquired.append(lock)
+            # An importer may have started and died while this reader waited.
+            retry = pending(tuple(unique_paths.values()))
+            if not retry:
+                yield
+                return
+        finally:
+            for lock in reversed(acquired):
+                lock.release()
+        if not retry:
+            return
 
 
 def transactional_method(method):
@@ -217,6 +230,22 @@ def transactional_path_argument(
     return decorate
 
 
+def _replace_file(temporary: Path, target: Path) -> None:
+    # Windows may retain a non-delete-sharing handle briefly, including outside
+    # our cooperating readers. Retry only its access/sharing errors and keep the
+    # original file intact until a single atomic replacement succeeds.
+    deadline = time.monotonic() + _REPLACE_RETRY_TIMEOUT
+    while True:
+        try:
+            os.replace(temporary, target)
+            return
+        except OSError as error:
+            remaining = deadline - time.monotonic()
+            if getattr(error, "winerror", None) not in _REPLACE_RETRY_CODES or remaining <= 0:
+                raise
+            time.sleep(min(0.01, remaining))
+
+
 def atomic_write_bytes(path: str | Path, payload: bytes) -> Path:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -229,7 +258,7 @@ def atomic_write_bytes(path: str | Path, payload: bytes) -> Path:
             stream.write(payload)
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary, target)
+        _replace_file(temporary, target)
         fsync_directory(target.parent)
         from lanctl.core.session import notify_write
 

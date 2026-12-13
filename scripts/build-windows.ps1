@@ -1,5 +1,5 @@
 [CmdletBinding()] param(
-    [string]$Version = '0.3.3',
+    [string]$Version = '0.3.5',
     [switch]$SkipInstaller,
     [switch]$AllowDirty,
     [string]$SigningCertificateThumbprint = '',
@@ -50,10 +50,10 @@ try {
     # Usa el entorno reproducible del repositorio cuando existe.
     $Python = Join-Path $Root '.venv\Scripts\python.exe'
     if (-not (Test-Path -LiteralPath $Python)) { $Python = 'python' }
-    & $Python -c "import webview"
-    if ($LASTEXITCODE -ne 0) { throw 'LANIP GUI requires GUI dependencies: pip install -e .[gui]' }
     & $Python scripts/verify-version.py $Version
     if ($LASTEXITCODE -ne 0) { throw 'Build version does not match the application version' }
+    & $Python tools/generate_installer_languages.py --check
+    if ($LASTEXITCODE -ne 0) { throw 'Invalid or stale installer language catalog' }
     $VersionInfo = Join-Path $Root 'build\windows-version-info.generated.txt'
     & $Python scripts/generate-windows-version-info.py $Version $Revision $VersionInfo
     if ($LASTEXITCODE -ne 0) { throw 'Windows version metadata generation failed' }
@@ -114,6 +114,11 @@ try {
     Copy-Item dist\lanrack.exe (Join-Path $portable 'lanrack.exe')
     Copy-Item dist\lanaccess.exe (Join-Path $portable 'lanaccess.exe')
     Copy-Item packaging\portable\README-portable.txt (Join-Path $portable 'README-portable.txt')
+    Copy-Item packaging\portable\prepare.ps1 (Join-Path $portable 'prepare.ps1')
+    $ClinkDirectory = Join-Path $portable 'clink'
+    New-Item -ItemType Directory -Path $ClinkDirectory | Out-Null
+    Copy-Item packaging\clink\lanctl.lua (Join-Path $ClinkDirectory 'lanctl.lua')
+    Copy-Item packaging\clink\README.md (Join-Path $ClinkDirectory 'README.md')
     Set-Content -LiteralPath (Join-Path $portable 'LANCTL.portable') -Value 'LANCTL-PORTABLE-V1' -Encoding ascii
     Compress-Archive -Path "$portable\*" -DestinationPath "dist\release\LANCTL-$Version-windows-x64-portable.zip" -Force
     if (-not $SkipInstaller) {

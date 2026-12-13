@@ -4,12 +4,14 @@ on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+*']
     branches: ['stable/**']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       version:
         description: Version without v prefix
         required: true
-        default: 0.3.3
+        default: 0.3.5
 
 permissions:
   contents: read
@@ -19,7 +21,7 @@ env:
 
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   prepare:
@@ -32,9 +34,14 @@ jobs:
       - id: release
         name: Resolve and validate release version
         shell: bash
+        env:
+          RELEASE_INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
-            version='${{ inputs.version }}'
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            version=$(python -c 'import runpy; print(runpy.run_path("src/lanctl/__init__.py")["__version__"])')
+            stable_branch=false
+          elif [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            version="$RELEASE_INPUT_VERSION"
             stable_branch=false
           elif [[ "${GITHUB_REF}" == refs/heads/stable/* ]]; then
             version="${GITHUB_REF_NAME#stable/}"
@@ -61,10 +68,14 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[dev]" pyinstaller==6.21.0
       - run: python -m pip check
+      - name: Native terminal fixture for Gio shortcut tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xterm xvfb xauth xfonts-base
       - name: Tests
         run: |
           set +e
-          python -m coverage run --branch --source=src -m pytest -p no:cacheprovider 2>&1 | tee test-output.log
+          xvfb-run -a python -m coverage run --branch --source=src -m pytest -p no:cacheprovider --junitxml=pytest.xml 2>&1 | tee test-output.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
             grep -E 'FAIL:|ERROR:|FAILED|AssertionError|ModuleNotFoundError|AttributeError|OSError|Ran [0-9]+ tests' test-output.log | tail -10 | while IFS= read -r line; do
@@ -72,6 +83,16 @@ jobs:
             done
           fi
           exit "$status"
+      - name: Preserve validation diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-validation-${{ github.sha }}
+          path: |
+            pytest.xml
+            test-output.log
+          if-no-files-found: warn
+          retention-days: 14
       - name: Coverage gate
         run: |
           python -m coverage report --precision=4 --fail-under=60
@@ -95,8 +116,11 @@ jobs:
       - name: Dependency vulnerability gate
         run: python -m pip_audit . --strict
       - run: python -m compileall -q src tests
-      - run: bash -n install.sh scripts/build-linux.sh
-      - run: shellcheck install.sh scripts/build-linux.sh packaging/debian/postinst packaging/debian/prerm
+      - run: |
+          for script in install.sh scripts/build-linux.sh scripts/package-linux.sh tests/linux_tarball_smoke.sh packaging/debian/postinst packaging/debian/prerm packaging/debian/postrm; do
+            bash -n "$script"
+          done
+      - run: shellcheck install.sh scripts/build-linux.sh scripts/package-linux.sh tests/linux_tarball_smoke.sh packaging/debian/postinst packaging/debian/prerm packaging/debian/postrm
       - name: Repository hygiene and secret guard
         run: python tools/check_repository_hygiene.py
       - run: git diff --check
@@ -111,7 +135,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.11', cache: pip}
       - run: python -m pip install --upgrade pip
-      - run: python -m pip install -e ".[gui]" pyinstaller==6.21.0
+      - run: python -m pip install -e "." pyinstaller==6.21.0
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
       - name: Import optional Authenticode certificate
@@ -146,7 +170,9 @@ jobs:
           $version = '${{ needs.prepare.outputs.version }}'
           $setup = (Resolve-Path "dist/release/LANCTL-$version-windows-x64-setup.exe").Path
           $install = Join-Path $env:RUNNER_TEMP 'LANCTL-clean-install'
-          $setupArguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$install")
+          $groupName = 'LANCTL-release-smoke'
+          $group = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) $groupName
+          $setupArguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$install", "/GROUP=$groupName")
           $installed = Start-Process -FilePath $setup -ArgumentList $setupArguments -Wait -PassThru
           if ($installed.ExitCode -ne 0) { throw "Clean installation failed ($($installed.ExitCode))" }
           & "$install/LANCTL.exe" --version
@@ -160,14 +186,42 @@ jobs:
           $sentinel = Join-Path $env:ProgramData 'LANCTL/config/release-sentinel.txt'
           New-Item -ItemType Directory -Force -Path (Split-Path $sentinel) | Out-Null
           Set-Content -LiteralPath $sentinel -Value 'preserve-release-data' -Encoding utf8
+          $retiredLaunchers = @('LANCTL-GUI.exe', 'lanctl-window.exe', 'landemo.exe')
+          foreach ($retired in $retiredLaunchers) {
+            [IO.File]::WriteAllBytes((Join-Path $install $retired), [byte[]]@(0x4D,0x5A))
+          }
+          $retiredLinks = @('LANCTL', 'LANIP', 'LANWIRE', 'LANRACK', 'LANACCESS', 'LANMON')
+          foreach ($retired in $retiredLinks) {
+            Set-Content -LiteralPath (Join-Path $group "$retired GUI.lnk") -Value 'inert shortcut fixture' -Encoding ascii
+          }
+          $foreignFile = Join-Path $install 'custom-helper.exe'
+          Set-Content -LiteralPath $foreignFile -Value 'preserve-foreign-file' -Encoding ascii
           $updated = Start-Process -FilePath $setup -ArgumentList $setupArguments -Wait -PassThru
           if ($updated.ExitCode -ne 0) { throw "Clean update failed ($($updated.ExitCode))" }
+          foreach ($retired in $retiredLaunchers) {
+            if (Test-Path -LiteralPath (Join-Path $install $retired)) { throw "Retired launcher remains: $retired" }
+          }
+          foreach ($retired in $retiredLinks) {
+            if (Test-Path -LiteralPath (Join-Path $group "$retired GUI.lnk")) { throw "Retired GUI shortcut remains: $retired" }
+          }
+          if ((Get-Content -LiteralPath $foreignFile -Raw).Trim() -ne 'preserve-foreign-file') {
+            throw 'Upgrade changed an unrelated file'
+          }
           & "$install/lanip.exe" demo --output (Join-Path $env:RUNNER_TEMP 'LANCTL-demo')
           if ($LASTEXITCODE -ne 0) { throw 'Installed demo walkthrough failed' }
           $uninstalled = Start-Process -FilePath "$install/unins000.exe" -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -Wait -PassThru
           if ($uninstalled.ExitCode -ne 0) { throw "Clean uninstall failed ($($uninstalled.ExitCode))" }
           if (-not (Test-Path -LiteralPath $sentinel)) { throw 'User data was not preserved' }
           if (Test-Path -LiteralPath "$install/LANCTL.exe") { throw 'Application files remain' }
+      - name: Frozen portable console smoke
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $version = '${{ needs.prepare.outputs.version }}'
+          $portable = Join-Path $env:RUNNER_TEMP 'LANCTL-portable-smoke'
+          Expand-Archive -LiteralPath "dist/release/LANCTL-$version-windows-x64-portable.zip" -DestinationPath $portable
+          python tests/portable_smoke.py $portable $version
+          if ($LASTEXITCODE -ne 0) { throw 'Frozen portable console smoke failed' }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-x64
@@ -206,6 +260,12 @@ jobs:
           export LANCTL_DATA_DIR="$sandbox/data"
           export LANCTL_SECRET_DIR="$sandbox/secrets"
           package="$PWD/dist/release/lanctl_${version}_${{ matrix.arch }}.deb"
+          package_version="$(dpkg-deb --field "$package" Version)"
+          expected_version="${version/-/\~}"
+          [[ "$package_version" == "$expected_version" ]]
+          if [[ "$version" == *-* ]]; then
+            dpkg --compare-versions "$package_version" lt "${version%%-*}"
+          fi
           for launcher in LANCTL lanip lanwire lanrack lanaccess lanmon; do
             [[ "$(dist/"$launcher" --version)" == *" $version" ]]
             dist/"$launcher" --help > /dev/null
@@ -220,6 +280,8 @@ jobs:
           sudo dpkg -r lanctl
           sudo test -f /var/lib/lanctl/release-sentinel.txt
           test ! -e /opt/lanctl/lanctl
+      - name: Native tarball portable and system bootstrap
+        run: bash tests/linux_tarball_smoke.sh "dist/release/LANCTL-${{ needs.prepare.outputs.version }}-linux-${{ matrix.arch }}.tar.gz" "${{ needs.prepare.outputs.version }}"
       - uses: actions/upload-artifact@v4
         with:
           name: linux-${{ matrix.arch }}
@@ -259,9 +321,9 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ needs.prepare.outputs.version }}
-          name: LANCTL ${{ needs.prepare.outputs.version }}
+          name: ${{ needs.prepare.outputs.stable_branch == 'true' && format('LANCTL {0}', needs.prepare.outputs.version) || format('LANCTL {0} - preview', needs.prepare.outputs.version) }}
+          make_latest: ${{ needs.prepare.outputs.stable_branch == 'true' && 'true' || 'false' }}
           target_commitish: ${{ github.sha }}
           prerelease: ${{ needs.prepare.outputs.stable_branch != 'true' && contains(needs.prepare.outputs.version, '-') }}
           generate_release_notes: true
-          body_path: docs/RELEASE-${{ needs.prepare.outputs.version }}.md
           files: dist/release/*

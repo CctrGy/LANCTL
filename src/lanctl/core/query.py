@@ -13,6 +13,7 @@ QUERY_FIELDS = {
     "manufacturer": "manufacturer",
     "protocol": "protocols",
     "description": "description",
+    "discovery": "discovery_methods",
 }
 
 
@@ -35,6 +36,10 @@ def matches_query(device, active: bool, expression: str | None) -> bool:
         raise ValueError("la consulta --where está vacía")
     for term in terms:
         state = term.casefold()
+        if state == "echo":
+            if "ECHO" not in device.discovery_methods:
+                return False
+            continue
         if state in ("active", "activo"):
             if not active:
                 return False

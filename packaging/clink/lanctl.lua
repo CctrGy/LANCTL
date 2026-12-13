@@ -1,5 +1,5 @@
 -- Autocompletado de LANCTL para Clink 1.3.23 o posterior.
--- Compatible con LANCTL 0.3.3.
+-- Compatible con LANCTL 0.3.5.
 -- Desarrollo: clink installscripts <ruta>\packaging\clink
 -- Instalación: <directorio-de-instalación>\clink\lanctl.lua
 
@@ -34,16 +34,24 @@ local protocols = values({
 local selector = history_value("IP, MAC, alias o nombre")
 local file_arg = clink.argmatcher():addarg(clink.filematches)
 local dir_arg = clink.argmatcher():addarg(clink.dirmatches)
+local echo_flags = {
+    "--echo-scan", "--no-echo-scan", "-broadcast", "--broadcast", "--echo-broadcast",
+    "--echo-unicast", "--echo-port" .. history_value("Puerto UDP"),
+    "--echo-timeout" .. history_value("Segundos"), "--echo-attempts" .. integer_range(1, 5)
+}
 
 local list = clink.argmatcher()
+    :addflags(echo_flags)
     :addflags({
         "-h", "--help", "/?",
         "--network" .. history_value("Red CIDR"),
+        "--interface" .. history_value("IPv4 local o ID de interfaz"),
         "--database" .. file_arg,
         "--groups" .. file_arg,
         "-f" .. formats, "--format" .. formats,
         "-o" .. file_arg, "--output" .. file_arg,
         "-recurrent", "--recurrent",
+        "-echo", "--echo-only",
         "--where" .. history_value("Consulta de filtrado"),
         "-w" .. history_value("Workers"), "--workers" .. history_value("Workers"),
         "-t" .. history_value("Segundos"), "--timeout" .. history_value("Segundos"),
@@ -103,6 +111,11 @@ local open = clink.argmatcher()
 
 local settings = clink.argmatcher()
     :addflags({
+        "--startup-interface" .. values({ "cli", "tui" }),
+        "--menu", "--catalog", "--get" .. history_value("Ruta de ajuste"),
+        "--set" .. history_value("Ruta y valor"),
+        "--scope" .. values({ "program", "project" }),
+        "--category" .. history_value("Categoría"),
         "-h", "--help", "/?",
         "-range" .. history_value("Red CIDR"),
         "-list-fields" .. history_value("Columnas"), "--list-fields" .. history_value("Columnas"),
@@ -111,6 +124,10 @@ local settings = clink.argmatcher()
         "-discovery" .. discovery, "--discovery" .. discovery,
         "--scan-profile" .. profiles, "--progress" .. on_off,
         "--service-identification" .. on_off,
+        "--echo-scan" .. values({ "ACTIVE", "DISABLED", "on", "off" }),
+        "--echo-broadcast" .. values({ "ACTIVE", "DISABLED", "on", "off" }),
+        "--echo-port" .. history_value("Puerto UDP"),
+        "--echo-timeout" .. history_value("Segundos"), "--echo-attempts" .. integer_range(1, 5),
         "--disconnected-retention" .. values({ "permanent", "session", "forget" }),
         "--disconnected-target" .. values({ "unconfirmed", "all" }),
         "--disconnected-scope" .. values({ "all", "dhcp" }),
@@ -136,7 +153,7 @@ local settings = clink.argmatcher()
         "--remote-port" .. history_value("Puerto SSH"),
         "--remote-password-auth" .. on_off,
         "--remote-backend" .. values({ "service", "user" }),
-        "--remote-forced-view" .. values({ "off", "gui", "tui", "plugins", "projects", "settings" }),
+        "--remote-forced-view" .. values({ "off", "tui", "plugins", "projects", "settings" }),
         "--tui-key" .. history_value("ACCIÓN=TECLA"),
         "--tui-layout" .. values({ "cli.bottom", "cli.top" }),
         "--tui-cli-percent" .. history_value("15-75"),
@@ -160,10 +177,14 @@ local search = clink.argmatcher()
     :nofiles()
 
 local scan = clink.argmatcher()
+    :addflags(echo_flags)
     :addarg({ fromhistory = true, hint = "IP, MAC o alias" })
     :addflags({
         "-h", "--help", "/?", "--ports" .. history_value("Puertos o rangos"),
         "--all-ports", "--timeout" .. history_value("Segundos"),
+        "-echo", "--echo", "-target" .. selector, "--target" .. selector,
+        "--network" .. history_value("Red CIDR"), "--interface" .. history_value("IPv4 local"),
+        "--max-hosts" .. history_value("Máximo"),
         "--workers" .. history_value("Workers"), "--banners", "--identify",
         "--json", "--database" .. file_arg
     }):nofiles()
@@ -382,6 +403,7 @@ local project = clink.argmatcher():addarg({
     "update" .. project_action(), "info" .. project_action({ "-h", "--help", "/?", "--json" }),
     "verify" .. project_action({ "-h", "--help", "/?", "--json" }),
     "use" .. project_action(), "list" .. project_action(),
+    "import-physical" .. project_action(),
     "save" .. clink.argmatcher():addflags(help_flags):nofiles()
 }):addflags(help_flags):nofiles()
 
@@ -389,8 +411,14 @@ local plugin_id = history_value("ID del plugin")
 local plugin = clink.argmatcher():addarg({
     "list" .. clink.argmatcher():addflags(help_flags):nofiles(),
     "catalog" .. clink.argmatcher():addflags(help_flags):nofiles(),
+    "official" .. clink.argmatcher():addflags(help_flags):nofiles(),
+    "search" .. clink.argmatcher():addarg({ fromhistory = true }):addflags({ "-h", "--help", "/?", "--page" .. integer_range(1, 50), "--limit" .. integer_range(1, 100) }):nofiles(),
+    "import" .. clink.argmatcher():addarg({ fromhistory = true }):addflags({ "-h", "--help", "/?", "--tag" .. history_value("Versión"), "--asset" .. history_value("Archivo .lcp") }):nofiles(),
+    "source" .. clink.argmatcher():addarg({ fromhistory = true }):addarg({ fromhistory = true }):addflags(help_flags):nofiles(),
+    "updates" .. clink.argmatcher():addarg({ fromhistory = true }):addflags(help_flags):nofiles(),
+    "metadata" .. clink.argmatcher():addflags(help_flags):nofiles(),
     "info" .. clink.argmatcher():addarg({ fromhistory = true }):addflags(help_flags):nofiles(),
-    "install" .. project_action(),
+    "install" .. project_action({ "-h", "--help", "/?", "--ref" .. history_value("Commit, rama o tag") }),
     "enable" .. clink.argmatcher():addarg({ fromhistory = true }):addflags({ "-h", "--help", "/?", "--grant" .. history_value("Permiso"), "--grant-all", "--trust" }):nofiles(),
     "disable" .. plugin_id, "reload" .. plugin_id, "uninstall" .. plugin_id,
     "verify" .. project_action(), "permissions" .. plugin_id, "revoke" .. plugin_id,
@@ -499,7 +527,10 @@ end
 
 local function configure_lanrack(matcher)
     return matcher:addarg({
-        "list", "ls", "show" .. history_value("ID o nombre del rack")
+        "list", "ls", "elements", "show" .. history_value("ID o nombre del rack"),
+        "add-element" .. clink.argmatcher():addflags({"-h", "--help", "/?", "--kind" .. values({"tray", "panel", "outlet", "switch.24ports", "router.gateway", "router.otg", "server.2ports", "pc.1port"}), "--prefix" .. history_value("Prefijo IDF"), "--name" .. history_value("Nombre")}),
+        "element" .. clink.argmatcher():addarg({fromhistory=true, hint="ID del elemento"}):addflags({"-h", "--help", "/?", "--name" .. history_value("Nombre"), "--description" .. history_value("Descripción"), "--placement" .. values({"inside", "environment", "independent", "hosted"}), "--rack" .. history_value("ID del rack"), "--unit" .. integer_range(1,52), "--height-u" .. integer_range(1,52), "--tray" .. history_value("ID de la bandeja")}):nofiles(),
+        "dimensions" .. clink.argmatcher():addarg({fromhistory=true, hint="ID del rack"}):addflags({"-h", "--help", "/?", "--units" .. integer_range(4,52), "--width-inches" .. values({"10","19","21","23"})}):nofiles()
     }):addflags({
         "-h", "--help", "/?", "--version", "--database" .. file_arg,
         "-tui", "--tui", "--cli", "-cli"
@@ -527,7 +558,7 @@ local function configure_lanaccess(matcher)
             "-user" .. history_value("Usuario")
         }):nofiles(),
         "delete" .. history_value("ID de credencial"), "del" .. history_value("ID de credencial"),
-        "credential" .. access_credential, "doctor",
+        "credential" .. access_credential, "doctor", "remote-setup",
         "settings" .. clink.argmatcher():addarg({ "show", "use-store" }):addarg(clink.filematches):addflags({ "-h", "--help", "/?", "--yes" }):nofiles(),
         "protocol" .. clink.argmatcher():addarg({ "list", "configure" }):addarg(selector):addarg(protocols):addflags({
             "-h", "--help", "/?", "--port" .. history_value("Puerto"),
@@ -603,7 +634,7 @@ local function configure_lanip(matcher)
     return matcher
         :addarg(root_commands)
         :addflags({
-            "-h", "--help", "/?", "--version", "--quiet", "--verbose", "--gui", "--cli", "-cli", "-tui", "--tui",
+            "-h", "--help", "/?", "--version", "--quiet", "--verbose", "--cli", "-cli", "-tui", "--tui",
             "-project" .. file_arg, "--project" .. file_arg
         })
         :nofiles()
@@ -629,6 +660,9 @@ for _, command in ipairs(root_commands) do
     table.insert(suite_commands, command)
 end
 local suite_launchers = {
+    "setup-defaults" .. clink.argmatcher():addflags({"-h","--help","/?","--plugins" .. history_value("all, none o IDs separados por comas"),"--language" .. history_value("Código de idioma incluido"),"--change-language"}):nofiles(),
+    "shortcut" .. clink.argmatcher():addflags({"-h","--help","/?","--launcher" .. values({"lanctl","lanip","lanwire","lanrack","lanaccess","lanmon"}),"--mode" .. values({"cli","tui"}),"--name" .. history_value("Nombre del acceso"),"--distribution" .. dir_arg,"--destination" .. dir_arg,"--working-directory" .. dir_arg,"--icon" .. file_arg,"--create"}):nofiles(),
+    "completions" .. values({"install","uninstall"}),
     "backend" .. backend,
     "lanip" .. configure_lanip(clink.argmatcher()),
     "ip" .. configure_lanip(clink.argmatcher()),
@@ -641,9 +675,20 @@ for _, launcher in ipairs(suite_launchers) do
     table.insert(suite_commands, launcher)
 end
 
+local deep_scan = clink.argmatcher():addflags(echo_flags):addflags({
+    "-h", "--help", "/?",
+    "--network" .. history_value("Red CIDR"),
+    "--switch" .. history_value("IP=cisco_ios|cisco_nxos|arista_eos"),
+    "--timeout" .. history_value("Segundos"),
+    "--workers" .. history_value("Workers"),
+    "--max-hosts" .. history_value("Máximo"),
+    "--output" .. file_arg
+}):nofiles()
+
 clink.argmatcher("lanctl", "lanctl.exe", "LANCTL.exe")
     :addarg(suite_commands)
-    :addflags({
-        "-h", "--help", "/?", "--version", "--cli", "-cli", "-tui", "--tui", "--admin"
+    :addflags({ "--deep-scan" .. deep_scan,
+        "-h", "--help", "/?", "--version", "--foreground", "--cli", "-cli", "-tui", "--tui", "--admin",
+        "-web", "--web", "-github", "--github", "-reference", "--reference"
     })
     :nofiles()

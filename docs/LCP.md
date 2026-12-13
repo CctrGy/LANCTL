@@ -17,11 +17,9 @@
 LANCTL utiliza `.lcp` como contenedor ZIP seguro para todos sus complementos.
 Un mismo paquete puede aportar capacidades `plugin`, `theme`, `language`,
 `settings`, `automation`, `network`, `analysis`, `ui`, `security`, `protocol`,
-`scanner`, `parser`, `exporter`, `project-handler` o `project-save-mode`. CLI, TUI y la futura GUI
+`scanner`, `parser`, `exporter`, `project-handler` o `project-save-mode`. CLI, TUI y la futura
 consumen el mismo registro de extensiones.
 
-Los plugins también pueden aportar recursos gráficos `icon` de 125×125 para
-la futura GUI mediante el permiso `icon.register`.
 
 ## Estructura
 
@@ -49,32 +47,8 @@ capacidades, permisos y dependencias. `api/api.map` registra extensiones
 declarativas sin ejecutar código:
 
 ```json
-{"extensions":[{"id":"example.theme.dark","type":"theme","specification":{"palette":"dark"}}]}
+{"extensions":[{"id":"example.analysis.summary","type":"analysis","specification":{"summary":true}}]}
 ```
-
-### Temas de la GUI
-
-Los temas son extensiones declarativas `theme` con permiso `theme.register`.
-No pueden incluir ni ejecutar CSS o JavaScript. La especificación contiene
-`tokens` globales y ajustes opcionales para identificadores estables:
-
-```json
-{
-  "id": "example.theme.dark",
-  "type": "theme",
-  "specification": {
-    "tokens": {"color.accent": "#25a9e8", "radius.panel": "10px"},
-    "components": {
-      "lanctl.primary-action": {"color.accent": "#25a9e8"}
-    }
-  }
-}
-```
-
-El core valida nombres, valores e identificadores antes de registrarlos. Los
-colores solo admiten hexadecimal y las medidas admiten `px` o `rem`, evitando
-la inyección de CSS arbitrario. El HTML enlaza el mismo contrato mediante
-`data-component-id="lanctl.*"`.
 
 ### Modos de guardado de proyectos
 
@@ -98,13 +72,71 @@ continúa ejecutándose de forma transaccional por el núcleo.
 
 ## Runtimes y confianza
 
-- `isolated`: carga manifiestos y extensiones declarativas. No ejecuta
-  `main.exec` dentro de LANCTL.
+- `isolated`: carga manifiestos y extensiones declarativas; `main.exec`, si
+  existe, se ejecuta en un proceso separado con límites de memoria y llamadas.
+  `runtimeApiVersion` omitido o `1` conserva la API anterior (`log`, preferencias).
 - `trusted`: ejecuta `activate(api)` dentro del proceso y exige
   `plugin enable ID --trust`.
 
 Los permisos no convierten Python in-process en un sandbox; `trusted` debe
 reservarse para código conocido.
+
+### Proceso cancelable y API v2
+
+Un paquete puede optar explícitamente por `"runtime": "isolated"` y
+`"runtimeApiVersion": 2`. No se cambia el esquema LCP 1, se conceden permisos
+adicionales ni se migra un paquete instalado. Las versiones de runtime
+desconocidas se rechazan; v2 no es válido con `trusted`. Los autores deben
+declarar una versión de LANCTL que implemente v2 y reconstruir/verificar el LCP;
+no basta editar el manifiesto de un paquete firmado.
+
+El proceso usa JSON acotado, versión de protocolo y una generación nueva por
+activación. El host valida cada llamada contra la autorización vigente, antes
+y después de ejecutarla. El catálogo v2 es deliberadamente explícito:
+
+| Operación | Permiso / retorno |
+| --- | --- |
+| `require`, `log`, `settings` | Concesión vigente; solo preferencias del propio plugin. |
+| `functions.register` | `functions.register`; callback con retorno `FunctionResult`. |
+| `functions.call` | `functions.call`; contratos transportables, sin ejecutar callbacks heredados in-process. |
+| `events.subscribe`, `events.emit` | `events.listen` / `events.emit`; contratos del Core y `HookDecision`; namespace y propietario conservados. Los callbacks heredados no se ejecutan desde RPC v2. |
+| `extensions.register` | Permiso correspondiente al tipo; devuelve `Extension`. |
+| `inventory.list` | `inventory.read`; devuelve copias JSON de los dispositivos del workspace. No es el snapshot de sesión viva de P50. |
+
+Solo se transportan valores JSON, fechas y los contratos concretos declarados
+por el protocolo. No se importan clases por nombre recibido ni se deserializa
+pickle. Contratos de funciones personalizados, nuevos esquemas de eventos,
+credenciales, red, almacenamiento y monitorización directa requieren sus
+adaptadores antes de migrar un plugin que los use. La API `trusted` existente
+permanece disponible con sus contratos anteriores.
+
+La revocación retira primero la concesión y los registros/callbacks; después
+termina el proceso con un plazo independiente del presupuesto de activación.
+No se garantiza ejecutar `deactivate` al terminar por revocación. Se confirma
+la muerte del proceso antes de autorizar otra generación. Si falla, se conserva
+su referencia y `runtime_status` informa `cleanupError`, `cleanupPending` y
+`terminationConfirmed`; `processId`, `generation` y `runtimeApiVersion` son
+campos aditivos. También se retiran las generaciones dependientes. Un efecto
+ya completado en el Core no se deshace al revocar; una llamada revocada no se
+devuelve como éxito autorizado. Los errores de carga/activación del worker
+conservan fase, archivo y línea del plugin cuando están disponibles; los fallos
+de llamadas conservan el identificador de función y el diagnóstico remoto.
+`terminationConfirmed` corresponde al propietario consultado, no es una
+confirmación agregada de todos los launchers abiertos.
+
+La recarga espera la limpieza del proceso con un plazo acotado y sin mantener
+el bloqueo del registro. Si el cierre sigue pendiente o falla, se rechaza la
+nueva generación y se conserva el estado de terminación para su diagnóstico.
+
+Los procesos no comparten locks de almacenamiento con el worker y sus canales
+son exclusivos de cada generación. El proceso termina si desaparece el host,
+incluidos los hilos no cooperativos. La política Python y sus límites siguen
+sin constituir un sandbox del sistema operativo contra código hostil.
+
+Un `trusted` heredado mantiene `execution: legacy-in-process` y puede indicar
+`restartRequired`: sus hilos nativos solo desaparecen al reiniciar el host.
+Migrarlo requiere adaptar y volver a verificar el paquete; no se presenta como
+cancelable por el mero hecho de retirar sus accesos al Core.
 
 ## Comandos
 
@@ -220,6 +252,42 @@ el arranque si su huella no sigue autorizada; `--trust` no omite esa comprobaci�
 Además, `plugin install` muestra firma y permisos solicitados antes de modificar
 la instalación. `lanctl plugin revoke ID [PERMISOS]` desactiva el plugin antes
 de retirar permisos y confianza de ejecución.
+
+La verificación de un ID instalado comprueba de nuevo los archivos, el checksum
+y la firma Ed25519; no utiliza el texto de firma guardado en el registro como
+prueba criptográfica. Activar, recargar y restaurar al arrancar aplica estas
+comprobaciones antes de cargar código o extensiones, junto con permisos,
+compatibilidad y dependencias. Los plugins alterados quedan en cuarentena y
+deben reinstalarse desde un LCP verificado.
+
+Las dependencias se activan antes de sus consumidores. `depends[].version`
+admite una versión exacta, `*`, prefijos como `1.x` o `1.2.*` y comparaciones
+`>=`, `<=`, `>`, `<`, `==`, `!=` combinadas con comas, por ejemplo
+`>=1.0.0,<2.0.0`. Un ciclo o una dependencia fallida impide cargar el consumidor.
+Desactivar una dependencia descarga también sus consumidores activos locales.
+
+Los registros de plugins y editores validan su esquema y rechazan documentos
+corruptos sin reemplazarlos por un estado vacío. Las modificaciones se protegen
+con bloqueo entre procesos; los cambios de un plugin no sobrescriben los de
+otro. Si otro proceso ha modificado el mismo plugin, el gestor rechaza operar
+con su copia antigua y pide recargar. Esta protección no constituye una
+notificación inmediata de revocaciones a runtimes ya cargados en otros procesos.
+
+## Estado de la distribución de plugins — 16/10/2026
+
+Los paquetes incluidos de MAC Vendor, mDNS/SSDP, Windows SMB y Wake-on-LAN usan
+runtime `trusted` y actualmente **no llevan firma**. Su checksum válido no
+autoriza ejecutar código dentro del proceso. Marcar todos los permisos o usar
+`--trust` no sustituye una firma válida ni la confianza explícita en el editor.
+El tema predeterminado y el emulador de red usan runtime `isolated`.
+
+Para distribuir las variantes `trusted`, el editor debe construir los LCP con
+su clave Ed25519, verificar los paquetes y comunicar la huella por un canal
+independiente. Después se instala el paquete firmado, se autoriza su editor y
+se conceden los permisos y la ejecución `trusted`. La auditoría utiliza claves
+efímeras exclusivamente en pruebas: no crea una identidad oficial ni concede
+confianza automáticamente. La publicación de esos paquetes sigue pendiente.
+
 # Fachada Wake-on-LAN
 
 Los plugins trusted pueden solicitar `network.udp` y usar exclusivamente
@@ -234,4 +302,20 @@ reservados del núcleo, el actor ni el origen. Todos los detalles pasan por la
 redacción central antes de escribirse en el VLF.
 # Paneles y acciones de datos
 
-`ui-panel` declara una plantilla permitida (`resource-browser`, `master-detail`, `table` o `form`), un `dataProvider` JSON y columnas con tipos visuales validados. `ui-action` declara una función del mismo propietario, placement, selección y confirmación. El core nunca interpreta HTML, JavaScript o CSS de plugins y elimina paneles/acciones al desactivar su propietario. Los contratos son JSON transportables y no dependen de pywebview.
+
+## Fuentes en repositorios independientes
+
+Las fuentes de los seis plugins se mantienen en repositorios hermanos de
+LANCTL: `lanctl.analysis.mac-vendor`, `lanctl.discovery.mdns-ssdp`,
+`lanctl.discovery.windows-smb`, `lanctl.integration.terminal`,
+`lanctl.lab.network-emulator` y `lanctl.network.wol`.
+Cada repositorio incluye manifiesto, código, documentación, pruebas y
+`tools/build.py`. El SDK/Core de LANCTL es una dependencia de desarrollo;
+no se copia dentro del plugin. Los artefactos `.lcp` se publican por versión.
+
+LANCTL conserva los paquetes oficiales de `bundled/` y verifica su integridad;
+compilarlo o ejecutar sus pruebas no requiere clonar esos repositorios.
+Las pruebas de integración obtienen fixtures de los paquetes distribuidos.
+Para actualizar un plugin incluido, construir y verificar su `.lcp`, reemplazar
+el paquete de `bundled/` y actualizar `bundled/plugin-catalog.json` cuando
+cambie su versión. No se descargan fuentes flotantes durante el build.

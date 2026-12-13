@@ -1,18 +1,12 @@
 # Comandos del repositorio
 
-## Firmar Terminal Integration
+## Plugin Terminal Integration
 
-```powershell
-.\.venv\Scripts\python.exe repositoryTerminal\sign-terminal-plugin.py
-```
-
-Reutiliza (o crea) la clave Ed25519 en
-`%LOCALAPPDATA%\LANCTL\publisher-keys\terminal-integration.pem`, fuera del
-repositorio. Restringe el directorio al usuario actual y SYSTEM mediante ACL.
-La clave no tiene contraseña: protege ese directorio y guarda una copia segura;
-nunca la publiques. El paquete firmado queda en `dist/plugins/`.
-Confiar en ese editor permite autorizar otros paquetes firmados con esa clave;
-no es una firma comercial ni una autorización de terceros.
+Las fuentes, pruebas y herramienta de firma del plugin pertenecen ahora al
+repositorio independiente `lanctl.integration.terminal`. Desde ese repositorio
+se usa `python tools/sign-terminal-plugin.py`. La clave privada sigue fuera de
+Git y no se ha creado ni leído durante la extracción. El gestor del Core y la
+configuración de perfiles desde el repositorio LANCTL se mantienen aquí.
 
 ## Perfil de Windows Terminal
 

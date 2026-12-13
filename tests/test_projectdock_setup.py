@@ -45,14 +45,14 @@ def test_recipe_mapping_preserves_specialized_implementations():
     items = {item["name"]: item for item in recipes}
     assert items["start"]["io"] == "inherit"
     assert items["start"]["command"] == ["{python}", "{root}/lanctl.py"]
-    assert items["build-legacy"]["command"][-1] == "LANCTL.spec"
+    assert "build-legacy" not in items
     assert items["repository-build"]["command"][-2:] == [
         "{root}/repositoryTerminal/repository.ps1",
         "build",
     ]
     for name in ["repository-build", "repository-install", "repository-remote"]:
         assert items[name + "-plan"]["command"] == [*items[name]["command"], "-DryRun"]
-    assert "terminal-sign" in items
+    assert "terminal-sign" not in items
     assert all(isinstance(arg, str) for item in recipes for arg in item.get("command", []))
     assert items["test"]["steps"] == ["test-isolated", "test-paths"]
     assert items["test-paths"]["environment"]["LANCTL_DATA_DIR"] == ""

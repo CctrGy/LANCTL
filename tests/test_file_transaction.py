@@ -1,10 +1,15 @@
 import json
 import multiprocessing
+import os
 import tempfile
+import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeoutError
 from pathlib import Path
 from unittest.mock import patch
 
+from lanctl.core import file_transaction
 from lanctl.core.file_transaction import (
     InterProcessLock,
     atomic_write_bytes,
@@ -30,6 +35,48 @@ def _hold_lock(path: str, ready, release) -> None:
 
 
 class FileTransactionTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == "nt", "Windows file-sharing semantics")
+    def test_atomic_replace_waits_for_external_reader_to_close(self):
+        with tempfile.TemporaryDirectory() as temporary, ThreadPoolExecutor(max_workers=1) as pool:
+            path = Path(temporary) / "state.bin"
+            path.write_bytes(b"original")
+            attempted = threading.Event()
+            original = os.replace
+
+            def replace(source, target):
+                attempted.set()
+                return original(source, target)
+
+            with patch.object(file_transaction.os, "replace", replace):
+                with path.open("rb") as reader:
+                    writing = pool.submit(atomic_write_bytes, path, b"replacement")
+                    self.assertTrue(attempted.wait(5))
+                    with self.assertRaises(FutureTimeoutError):
+                        writing.result(timeout=0.1)
+                    self.assertEqual(reader.read(), b"original")
+                self.assertEqual(writing.result(timeout=5), path)
+            self.assertEqual(path.read_bytes(), b"replacement")
+            self.assertEqual(list(path.parent.glob("*.tmp")), [])
+
+    def test_persistent_windows_sharing_error_preserves_original_and_is_bounded(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "state.bin"
+            path.write_bytes(b"original")
+            error = PermissionError("persistent sharing violation")
+            error.winerror = 32
+            with (
+                patch.object(file_transaction, "_REPLACE_RETRY_CODES", frozenset({32})),
+                patch.object(file_transaction, "_REPLACE_RETRY_TIMEOUT", 0.03),
+                patch.object(file_transaction.os, "replace", side_effect=error) as replace,
+                self.assertRaises(PermissionError) as failure,
+            ):
+                atomic_write_bytes(path, b"replacement")
+            self.assertIs(failure.exception, error)
+            self.assertGreater(replace.call_count, 1)
+            self.assertLess(replace.call_count, 20)
+            self.assertEqual(path.read_bytes(), b"original")
+            self.assertEqual(list(path.parent.glob("*.tmp")), [])
+
     def test_same_lock_instance_remains_owned_until_final_release(self):
         with tempfile.TemporaryDirectory() as temporary:
             lock = InterProcessLock(Path(temporary) / "state.lock")

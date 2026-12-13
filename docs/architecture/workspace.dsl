@@ -2,10 +2,10 @@ workspace "LANCTL" "Suite para descubrir, inventariar y administrar infraestruct
     model {
         operator = person "Operador" "Administra redes y dispositivos mediante LANCTL."
 
-        lanctl = softwareSystem "LANCTL" "Suite CLI, TUI y GUI para infraestructura LAN." {
+        lanctl = softwareSystem "LANCTL" "Suite CLI, TUI para infraestructura LAN." {
             launchers = container "Launchers" "LANCTL, LANIP, LANWIRE, LANRACK, LANACCESS y LANMON." "Python"
             core = container "Core" "Contratos, configuración, persistencia, proyectos, plugins y tareas." "Python"
-            interfaces = container "Interfaces" "CLI, TUI y GUI que presentan los servicios de la suite." "Python, JavaScript"
+            interfaces = container "Interfaces" "CLI, TUI que presentan los servicios de la suite." "Python, JavaScript"
             storage = container "Almacenamiento local" "Inventarios, proyectos VLF, configuración y auditoría." "JSON, SQLite, VLF"
             plugins = container "Plugins LCP" "Extensiones versionadas con permisos y contratos públicos." "LCP"
 

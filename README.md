@@ -1,34 +1,48 @@
 # LANCTL
 
 La presentación pública de [LANCTL en Victor.dev](https://cctrgy.github.io/lanctl/)
-se prepara en [`.web/`](.web/README.md). `main` es desarrollo; la entrega
-estable publicada tiene su propia rama inmutable `stable/0.3.3` y Release
-`v0.3.3`. Cambiar `.web/` no publica automáticamente la web.
-
-Interfaces de los seis launchers: [CLI y TUI](docs/LAUNCHER-INTERFACES.md).
-
-Interfaz de escritorio de LANIP: [GUI de LANIP](docs/LANIP-GUI.md).
-Se ejecuta con `lanip --gui` y se incluye en los instaladores de Windows de
-0.3.3. Linux conserva la distribución CLI/TUI.
-
-La integración de desarrollo con ProjectDock está documentada en
-[Gestión del repositorio con ProjectDock](repositoryTerminal/projectdock/README.md).
-La migración conserva los accesos anteriores mientras se valida su equivalencia.
+se prepara en [`.web/`](.web/README.md). Los paquetes oficiales se distribuyen en
+[GitHub Releases](https://github.com/CctrGy/LANCTL/releases). Cambiar `.web/`
+no publica automáticamente la web.
 
 Suite CLI/TUI para descubrir, inventariar, diagnosticar y administrar
 infraestructuras LAN desde Windows, Linux y Raspberry Pi OS.
 
+## Versión 0.3.5
+
+Esta revisión está centrada en la línea de comandos (CLI) y las interfaces de
+terminal (TUI). Se han retirado las interfaces gráficas de escritorio y de
+administración web, junto con sus recursos y dependencias exclusivos. Se conservan
+los servicios del backend y los flujos de datos compartidos entre aplicaciones.
+
+La evolución desde `0.3.5-beta.1` hasta `0.3.5-beta.4`, sus correcciones y las
+pruebas ejecutadas están en [Estabilización 0.3.5](docs/STABILIZATION-0.3.5.md).
+La promoción sigue las comprobaciones de CI y el procedimiento de rama
+inmutable `stable/0.3.5`. Los instaladores de versiones anteriores conservan las funciones
+que tenían al publicarse. El punto de referencia anterior a esta retirada quedó
+publicado como `0.3.4-alpha.8` en el commit [`cbfecaa`](https://github.com/CctrGy/LANCTL/commit/cbfecaa11d8b5bb230929d174e47b700e363e841).
+
+Interfaces de los seis launchers: [CLI y TUI](docs/LAUNCHER-INTERFACES.md).
+
+Descubrimiento opcional de agentes: [LanEcho: escaneo, filtros y configuración](docs/LANECHO.md).
+El respondedor LanEcho es un programa independiente; LANCTL incluye el cliente
+del protocolo para consultar sus agentes.
+
 La [LANCTL Reference](reference/index.html) ofrece un índice web con búsqueda,
 sintaxis, opciones y ejemplos de todos los launchers y comandos, además de
-proyectos VLF, plugins LCP y el catálogo de documentación.
+proyectos VLF, plugins LCP y el catálogo de documentación. Es documentación
+consultable en el navegador; no es una interfaz de administración del programa.
 
-> Entrega estable publicada: **v0.3.3**. Consulta las
-> [notas y limitaciones](docs/RELEASE-0.3.3.md).
-> Conserva copias de seguridad; no utilices el programa como única fuente de inventario.
+### Cambios de esta revisión
 
-### Cambios de 0.3.3
+- Retirada de las GUI y adaptación de entradas, configuración y empaquetado a CLI/TUI.
+- Cliente LanEcho para descubrimiento opcional de agentes y filtros de inventario.
+- Descubrimiento profundo con informes JSON de hosts y switches declarados.
+- Conservación de proyectos VLF, credenciales, plugins, monitorización y coordinación
+  mediante los servicios compartidos del backend.
 
-- GUI de escritorio de LANIP incluida en Windows, con inventario, escaneo y proyectos.
+### Antecedentes: 0.3.3
+
 - Sesiones y coordinación entre aplicaciones, consolas y seguimiento de registros.
 - Correcciones de seguridad de plugins, acceso remoto, SSH y autorización.
 - Correcciones de integridad de proyectos, escrituras concurrentes y monitorización.
@@ -62,6 +76,9 @@ Los binarios publicados son autocontenidos y no requieren Python.
 Las normas de ramas, compatibilidad, errores, distribución del código y
 publicación de instaladores están centralizadas en
 [`docs/DEVELOPMENT-RULES.md`](docs/DEVELOPMENT-RULES.md).
+La [lista de verificaciones de desarrollo](docs/DEVELOPMENT-CHECKLIST.md) detalla
+qué implementar y comprobar al crear o modificar código, incluidos idiomas,
+errores, datos, interfaces y pruebas.
 Las herramientas externas de análisis y arquitectura se explican en
 [`docs/DEVELOPMENT-TOOLS.md`](docs/DEVELOPMENT-TOOLS.md).
 
@@ -93,9 +110,6 @@ Los comandos de un dominio no se mezclan con los demás. `list`, `scan`,
 
 ## Estado actual
 
-CLI y TUI siguen siendo independientes. La GUI de LANIP se ejecuta
-con `lanip --gui` en Windows; desde código requiere el extra `gui`.
-Consulta los requisitos y límites en [LANIP-GUI.md](docs/LANIP-GUI.md).
 
 LANCTL incluye:
 
@@ -109,6 +123,11 @@ LANCTL incluye:
 - Exportación a tabla, JSON, CSV, HTML, XML y YAML.
 
 ## Instalación
+
+Los comandos de esta sección descargan Releases publicadas; no instalan los cambios
+locales de esta revisión sin GUI. `0.3.3` es una referencia histórica y sí incluía
+GUI. Para ejecutar el código actual, sigue [Desarrollo y validación](#desarrollo-y-validación)
+o compílalo según [Compilación](#compilación).
 
 ### Windows
 
@@ -212,8 +231,9 @@ lanip --tui SETTINGS
 lanip --cli
 ```
 
-`lanctl --tui` y `lanctl --cli` son los puntos de entrada generales. Dentro
-del repositorio también pueden usarse `run.cmd --tui` y `run.cmd --cli`.
+`lanctl --tui` abre el panel de aplicaciones y `lanctl --cli` la consola raíz.
+Para acceder directamente al inventario usa `lanip --tui` o `lanip --cli`.
+Dentro del repositorio también pueden usarse `run.cmd --tui` y `run.cmd --cli`.
 
 El TUI adapta tablas, overlays y pestañas al ancho disponible. El escaneo se
 ejecuta en segundo plano, mantiene activo el teclado y puede cancelarse con
@@ -244,6 +264,18 @@ lanip scan NAS --identify --banners
 lanip ping NAS --arp
 lanip search NAS
 ```
+
+Para consultar agentes LanEcho o generar un informe de descubrimiento profundo:
+
+```text
+lanip scan -echo --network 192.168.1.0/24
+lanctl --deep-scan --network 192.168.1.0/24 --output topology.json
+```
+
+LanEcho requiere agentes respondedores en los equipos consultados. Sin switches
+declarados, el descubrimiento profundo solo recopila hosts y devuelve cobertura
+parcial; no reconstruye el cableado físico. Consulta [LANECHO.md](docs/LANECHO.md)
+y [DEEP-SCAN.md](docs/DEEP-SCAN.md) para alcance, credenciales y límites.
 
 El escaneo normal actualiza el inventario activo. Para descubrir equipos sin
 abrir ni modificar un proyecto:
@@ -338,11 +370,150 @@ lanip access status
 ```
 
 No existen credenciales predeterminadas. Las sesiones remotas están limitadas
-al entorno LANCTL y aplican roles y permisos. Un servicio Windows en Session 0
-no puede mostrar ventanas; `forced-view` devuelve ese estado y requiere un
-agente interactivo. Consulta [ACCESS.md](docs/ACCESS.md).
+al entorno LANCTL y aplican roles y permisos. El acceso remoto y sus servicios
+son independientes de las interfaces gráficas retiradas. Consulta
+[ACCESS.md](docs/ACCESS.md) para los comandos y las políticas de acceso.
 
 ### Plugins LCP
+
+Gestión online desde el comando principal (también admite `lanctl plugin` y
+`lanctl plugins`):
+
+```text
+lanctl -plugins
+lanctl -plugins official
+lanctl -plugin install https://github.com/CctrGy/LANCTL.plugin-network.wol
+lanctl -plugin install https://github.com/autor/LANCTL.plugin-categoria.nombre --ref v1.0.0
+lanctl -plugins search
+lanctl -plugins search discovery --page 1 --limit 20
+lanctl -plugins import CctrGy/LANCTL.plugin-network.wol
+lanctl -plugins import https://github.com/autor/LANCTL.plugin-categoria.nombre --tag v1.0.0
+lanctl -plugins list
+lanctl -plugins updates
+lanctl -plugins updates lanctl.network.wol
+lanctl -plugins source lanctl.network.wol https://github.com/CctrGy/LANCTL.plugin-network.wol
+```
+
+`official` ofrece los enlaces de los seis repositorios oficiales, incluso sin
+conexión. `search` consulta la API pública de GitHub y filtra nombres con la
+estructura `LANCTL.plugin-<categoría>.<nombre>`; excluye forks y repositorios
+archivados. Los resultados incluyen autor, enlace y distinción oficial/comunidad.
+La paginación corresponde a los candidatos de GitHub antes del filtro de nombres;
+una página puede tener menos resultados o estar vacía. La búsqueda depende de la
+indexación de GitHub y está sujeta a sus límites de consultas.
+
+`import` descarga el archivo `.lcp` de la última release estable publicada, o de
+la versión indicada por `--tag`. Si hay varios `.lcp`, se requiere
+`--asset nombre.lcp`. El repositorio debe publicar ese paquete como asset de una
+release: no se ejecutan scripts de construcción ni se instala código desde ramas.
+Se comprueban tamaño, SHA-256 de GitHub cuando está disponible, integridad del LCP,
+firma cuando existe e identidad del manifiesto: `LANCTL.plugin-network.wol`
+corresponde a `lanctl.network.wol`.
+
+`lanctl -plugin install URL` instala directamente desde el código fuente de un
+repositorio público de GitHub, sin necesitar una release ni Git instalado. Resuelve
+la rama principal (o `--ref RAMA_TAG_COMMIT`) a un commit concreto, descarga ese
+ZIP y convierte el contenido instalable a `.lcp`. Después verifica el paquete y
+lo instala desactivado. No ejecuta scripts del repositorio ni instala dependencias.
+`install ARCHIVO.lcp` conserva la instalación local habitual. `-plugin`, `-plugins`
+y `plugin` acceden al mismo gestor.
+
+La [plantilla de repositorio](templates/plugin-repository/README.md) lista para
+copiar separa el contenido instalable de las herramientas de desarrollo:
+
+```text
+LANCTL.plugin-categoria.nombre/
+├── plugin/
+│   ├── plugin.info
+│   ├── main.exec
+│   ├── api/
+│   ├── assets/           # Opcional
+│   ├── config/           # Opcional
+│   └── lib/              # Opcional: módulos del plugin
+├── tests/
+├── tools/build.py
+├── dist/                 # Generado; ignorado por Git
+└── README.md
+```
+
+También se admiten los repositorios actuales con `plugin.info` en la raíz. Solo
+se empaquetan `plugin.info`, `main.exec`, `README.md`, `LICENSE`, `LICENSE.txt` y
+las carpetas `api`, `assets`, `config` y `lib` del contenido instalable. Si hay
+manifiestos tanto en la raíz como en `plugin/`, se rechaza la ambigüedad. Se
+rechazan enlaces simbólicos, rutas inseguras y archivos que superen los límites
+del formato LCP. No se incluyen archivos ocultos, claves `.pem`/`.key`, cachés ni
+las herramientas de la raíz. El punto de entrada debe estar en el contenido
+instalable; para módulos adicionales utiliza `lib/`.
+
+La conversión local genera un paquete **sin firma**. Un plugin `trusted` necesita
+un `.lcp` firmado por su autor para activarse: utiliza `import URL` para obtener
+ese paquete de una release. La etiqueta oficial no sustituye la firma.
+
+La etiqueta oficial exige coincidencia con uno de los seis repositorios concretos
+de CctrGy incluidos en LANCTL; no significa que la firma del paquete sea de un
+editor de confianza. Todos los paquetes importados se instalan desactivados y
+usan los mismos controles de permisos y confianza que la instalación local.
+
+Las instalaciones guardan sus metadatos en `plugins.json`, junto a
+`plugins.registry` en el directorio de datos de LANCTL. Las importaciones de
+GitHub incluyen su origen; las instalaciones locales tienen `url: null`.
+Ejemplo abreviado de una entrada:
+
+```json
+{
+  "schemaVersion": 1,
+  "plugins": {
+    "lanctl.network.wol": {
+      "url": "https://github.com/CctrGy/LANCTL.plugin-network.wol",
+      "name": "Wake-on-LAN",
+      "installedVersion": "1.0.0",
+      "author": "LANCTL",
+      "repositoryOwner": "CctrGy",
+      "official": true,
+      "runtime": "trusted",
+      "lanctl": {"minimumVersion": "0.3.0", "maximumVersion": "*"},
+      "installedAt": null,
+      "lastInstalledAt": null
+    }
+  }
+}
+```
+
+`lanctl -plugins metadata` sincroniza y muestra el inventario completo, e incorpora
+los plugins antiguos sin perder sus URL. `info ID` actualiza y muestra la entrada
+del plugin. Nombre, versión instalada, autor, descripción, runtime, capacidades,
+permisos solicitados y dependencias se obtienen del manifiesto instalado. También
+se guardan compatibilidad con LANCTL, ruta local, checksum y firma observados por
+el gestor. `author` identifica al autor declarado en el manifiesto;
+`repositoryOwner` identifica al propietario del repositorio. `official` depende
+de la lista de repositorios oficiales, no del nombre declarado por el plugin.
+
+`installedAt` conserva la primera instalación registrada y `lastInstalledAt` la
+última instalación o sustitución. Son fechas ISO 8601 en UTC; quedan en `null`
+para instalaciones antiguas cuya fecha se desconoce. `updates` añade
+`lastCheckedAt`, `latestVersion`, `updateStatus` y `lastCheckError`. Esta caché se
+invalida cuando cambia el origen, la versión instalada o se reinstala el paquete.
+
+Las instalaciones desde fuentes añaden `sourceCommit` (SHA descargado) y
+`sourceRef` (rama, tag o commit solicitado; `HEAD` para la rama principal).
+En estos casos, `updates` comprueba esa referencia y muestra `source_changed`
+si apunta a otro commit, aunque el autor no haya cambiado la versión del
+manifiesto; guarda el SHA observado en `latestCommit`. Esto no instala cambios
+ni afirma que exista una nueva versión semántica. Para paquetes importados de
+releases, la comparación de versiones mantiene el comportamiento habitual.
+
+Estos datos son informativos: editar `installedVersion` no cambia la versión
+instalada y una sincronización la restaura desde el manifiesto. Los permisos
+concedidos, el estado activo y la confianza siguen exclusivamente en
+`plugins.registry`; no se conceden permisos desde `plugins.json`.
+
+`source` permite asociar el origen de un plugin ya instalado. `info` muestra ese
+origen. `updates` consulta la última release estable de cada origen y compara su
+tag semántico (`v1.2.3` o `1.2.3`) con la versión instalada. Informa de versiones
+nuevas, plugins sin origen, releases sin `.lcp`, versiones no comparables y errores
+de conexión por separado; no descarga ni instala actualizaciones. Una actualización
+anunciada se verifica al importarla. La instalación local elimina el origen
+anterior y la desinstalación borra su entrada.
 
 ```text
 lanip plugin verify complemento.lcp
@@ -383,6 +554,10 @@ python -m venv .venv
 python -m pip install -e ".[dev]"
 ```
 
+En Linux utiliza `python3 -m venv .venv` y `source .venv/bin/activate` para
+crear y activar el entorno. Esta revisión no requiere PyWebView, Qt ni WebView2
+para ejecutar CLI/TUI.
+
 ```text
 python lanctl.py /?
 python lanip.py /?
@@ -396,7 +571,6 @@ Validación:
 
 ```text
 python -m pytest -q
-python -m pytest -q -m legacy_gui
 python -m ruff format --check .
 python -m ruff check .
 python -m bandit -q -r src -ll
@@ -406,9 +580,8 @@ python tools/generate_cli_reference.py --check
 python -m compileall -q src tests
 ```
 
-La última revisión local completó 616 pruebas principales, 18 de la GUI
-congelada y 594 subpruebas. El catálogo contiene 874 puntos de error. CI no
-ignora vulnerabilidades conocidas.
+La integración de desarrollo con ProjectDock está documentada en
+[Gestión del repositorio con ProjectDock](repositoryTerminal/projectdock/README.md).
 
 ## Compilación
 
@@ -419,11 +592,11 @@ plan sin ejecutar). Consulta [repositoryTerminal](repositoryTerminal/README.md)
 para requisitos y ejemplos. No cambia la versión ni realiza Git/push.
 
 ```powershell
-.\scripts\build-windows.ps1 -Version 0.3.3
+.\scripts\build-windows.ps1 -Version 0.3.5
 ```
 
 ```sh
-./scripts/build-linux.sh 0.3.3
+./scripts/build-linux.sh 0.3.5
 ```
 
 Los builds generan metadatos, `SHA256SUMS.txt` y verifican el conjunto final.
@@ -446,7 +619,6 @@ src/lanctl/
 tests/                  Pruebas automatizadas
 docs/                   Manuales y contratos
 packaging/              Windows, Debian, systemd y portable
-plugins-src/            Fuentes de plugins separados
 bundled/                Complementos incluidos
 ```
 
@@ -454,6 +626,9 @@ bundled/                Complementos incluidos
 
 - [Referencia completa del CLI](docs/CLI-REFERENCE.md)
 - [Manual del TUI](docs/TUI.md)
+- [Interfaces de los seis launchers](docs/LAUNCHER-INTERFACES.md)
+- [Descubrimiento LanEcho](docs/LANECHO.md)
+- [Descubrimiento profundo](docs/DEEP-SCAN.md)
 - [Instalación](docs/INSTALL.md)
 - [Persistencia y recuperación](docs/STORAGE.md)
 - [Acceso remoto](docs/ACCESS.md)
@@ -479,3 +654,54 @@ archivos de documentación.
 
 Si LANCTL te resulta útil, puedes seguir y apoyar su desarrollo en
 [CctrGy Donations](https://cctrgy.github.io/donations.html).
+
+Configuración CLI completa, agrupada por programa y proyecto: [guía de ajustes](docs/CLI-SETTINGS.md).
+
+
+### Cierre de emergencia en Linux
+
+Desde este checkout, `./finish.sh` cierra las instancias LANCTL del usuario
+actual y sus procesos secundarios. Necesita
+Python 3.10 o posterior y Linux con soporte pidfd (kernel 5.3 o posterior).
+Envía SIGTERM, espera dos segundos y fuerza SIGKILL en los procesos restantes.
+Puede perder cambios sin guardar. No requiere las dependencias de LANCTL.
+
+```sh
+./finish.sh --dry-run  # Ver qué procesos se cerrarían
+./finish.sh            # Cerrar todas las instancias del usuario
+```
+
+Para disponer también de `finish` y `finish.sh` desde cualquier directorio,
+ejecuta desde la raíz del checkout:
+
+```sh
+mkdir -p "$HOME/.local/bin"
+printf '#!/bin/sh\nexec "%s/finish.sh" "$@"\n' "$PWD" > "$HOME/.local/bin/finish"
+chmod +x "$HOME/.local/bin/finish"
+ln -s "$HOME/.local/bin/finish" "$HOME/.local/bin/finish.sh"
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+El comando afecta también a otras copias de LANCTL del mismo usuario.
+Los procesos ejecutados por otros usuarios o como servicios de root quedan
+fuera de su alcance. Si mueves el checkout, vuelve a crear el lanzador personal.
+
+### Completado de `run` en Bash
+
+El archivo `packaging/clink/lanctl.lua` corresponde a Clink en Windows.
+En Bash/Linux se puede cargar el completado nativo desde la raíz del checkout:
+
+```bash
+source "$PWD/packaging/bash/run.bash"
+```
+
+Este checkout no incluye `run.sh`: el completado no crea ese lanzador. Para ejecutar
+la suite desde el código fuente utiliza `python3 lanctl.py` con sus argumentos,
+o los comandos instalados en el entorno virtual.
+
+Para cargar el completado en futuras terminales, añade esa misma instrucción a `~/.bashrc`
+con la ruta absoluta del checkout. Permite completar `run`, `run.sh` y
+`./run.sh` con Tab, incluidos launchers, subcomandos, opciones y valores
+con alternativas declaradas. Por ejemplo: `run lanip scan --p<Tab>` completa
+`--ports`. Si no hay candidatos, se conserva el completado habitual de archivos.
+El árbol se consulta en los parsers de la versión actual sin ejecutar comandos.

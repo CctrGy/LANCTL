@@ -9,6 +9,7 @@ from lanctl.apps.rack.cli import build_parser as build_rack_parser
 from lanctl.apps.wire.cli.main import build_parser as build_wire_parser
 from lanctl.bootstrap.lanctl import build_parser as build_suite_parser
 from lanctl.bootstrap.lanmon import build_parser as build_monitor_parser
+from lanctl.core.deep_scan import build_parser as build_deep_scan_parser
 
 
 class ClinkCompletionTests(unittest.TestCase):
@@ -75,6 +76,7 @@ class ClinkCompletionTests(unittest.TestCase):
             build_rack_parser(),
             build_access_parser(),
             build_monitor_parser(),
+            build_deep_scan_parser(),
         )
         for root in roots:
             pending = [root]

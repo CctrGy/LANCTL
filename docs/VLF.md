@@ -23,10 +23,27 @@ estructura fija. No debe confundirse la compresión ZIP con cifrado.
 project create ARCHIVO.vlf [metadatos]
 project update ARCHIVO.vlf
 project save
+project import-physical ARCHIVO.db
 project info ARCHIVO.vlf [--json]
 project verify ARCHIVO.vlf [--json]
 project list ARCHIVO.vlf
 ```
+
+## Inventario físico por proyecto
+
+El contenedor admite la entrada opcional `devices/physical.json` con
+`{"schemaVersion":1,"inventory":{...}}`. `inventory` conserva el documento IDF
+versionado completo, incluidos CPD, prefijos, registros y relaciones. Se valida
+antes de materializar y guardar, y queda cubierto por los hashes del VLF.
+Los proyectos antiguos sin esa entrada abren una base física vacía. El
+workspace coloca su copia en `physical/idf.db`; guardar/reabrir restaura esa
+copia independientemente de la instalación original.
+
+
+Los lectores VLF 1.0 anteriores pueden abrir el inventario lógico, pero sus
+escritores anteriores a esta extensión no garantizan conservar la nueva
+entrada física al volver a guardar. La compatibilidad de lectura no implica
+esa conservación por ejecutables antiguos.
 
 ## SaveMode
 
@@ -37,7 +54,6 @@ project list ARCHIVO.vlf
 - `manual.inCloseConsult` (también acepta `manual.consultToClose`): si el
   workspace tiene cambios, el TUI abre una ventana para guardar, descartar o
   cancelar el cierre.
-- `automatic.toClose`: al cerrar la invocación principal, CLI, TUI o GUI.
 - `automatic.toScan`: después de cada escaneo de red.
 - `automatic.timeToSave`: guardado periódico; el intervalo se configura con
   `settings --save-interval MINUTOS` y vale 5 minutos por defecto.
@@ -47,6 +63,26 @@ La variante histórica `automatic..allChanges` se acepta y se normaliza a un
 solo punto. Todos los modos comprueban el hash del workspace antes de escribir.
 Un plugin puede aportar opciones mediante `project-save-mode`, declarando los
 disparadores `change`, `scan`, `close` o `timer`.
+
+Las consolas físicas LANWIRE/LANRACK conectan `change`, `close` y `timer` a
+la misma política. Cada consola persistente tiene un temporizador, que se
+detiene al salir y reintenta tras errores de guardado. La consulta de cierre
+ofrece `S` (guardar), `n` (salir conservando el workspace) y `c` (cancelar).
+Un fallo al guardar mantiene abierta la consola para reintentar sin repetir
+la edición. EOF o interrupción de la entrada principal cierra sin preguntar;
+EOF/interrupción durante la confirmación cancela ese intento de cierre.
+
+Un comando aislado aplica `close`, no crea temporizador ni solicita entrada.
+Con `manual.inCloseConsult` conserva los cambios pendientes sin guardar el
+VLF; se pueden guardar después con `project save`. Un fallo de guardado al
+cerrar devuelve un código de error.
+
+Sin `--database`, los servicios físicos siguen la selección compartida entre
+operaciones. La TUI invalida el formulario/comando pendiente al cambiar de
+proyecto. Una operación en curso y sus guardados mantienen el workspace de
+origen. `--database` fija el destino incluso si coincide inicialmente con
+el proyecto activo; una base externa nunca se exporta a ese VLF. La
+mantiene su ciclo de vida independiente.
 
 ## Carpeta predeterminada
 
@@ -134,3 +170,28 @@ VLF 1.0 admite de forma aditiva `logs/events/YYYY-MM-DD.jsonl`, con un objeto
 `meta/checksum`; `project update` preserva el directorio completo. Las líneas
 corruptas o truncadas se omiten en lectura normal y producen error en modo
 estricto. `logs/dd-mm-yyyy.log` permanece disponible para auditoría legacy.
+
+### Preferencias explícitas del proyecto
+
+El editor `lanctl settings --scope project` conserva las preferencias de red
+editadas en `lan/settings.override.json`, un documento opcional con
+`schemaVersion: 1` y un objeto `network`. Sus campos corresponden a
+`lan/network.config`; `network`, `netmask` y `prefixLength` se derivan de `cidr`.
+El guardado conserva este documento y aplica sus valores sobre los valores
+generados. Forma parte del cálculo de hashes del VLF. La activación carga las
+preferencias explícitas sin reemplazar el inventario del espacio de trabajo.
+
+### Pertenencia a grupos sin MAC
+
+La corrección P127 permite identificar miembros manuales por `deviceId`, antes
+de conocer su MAC. Los documentos de grupos conservan `members` (MAC) y añaden,
+solo cuando hay miembros por identidad, `membershipSchemaVersion: 1` y
+`memberIds`. Los grupos anteriores se leen sin migración ni renumeración.
+
+El SQLite VLF mantiene `group_members` y añade la tabla opcional versionada
+`group_member_ids_v1`, que distingue las relaciones por identidad de las
+relaciones heredadas por MAC al reconstruir el workspace. Los identificadores
+de dispositivo existentes no cambian al asignar el grupo. Los lectores actuales
+aceptan archivos anteriores sin esa tabla. Versiones antiguas no garantizan
+conservar esta nueva información si vuelven a guardar el proyecto; usar una
+versión que incluya P127 para editar proyectos con miembros sin MAC.

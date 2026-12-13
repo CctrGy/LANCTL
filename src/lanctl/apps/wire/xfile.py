@@ -108,7 +108,11 @@ def lock_path(path: str | Path) -> Path:
 
 @contextmanager
 def locked_file(path: str | Path, *, timeout: float = 15.0) -> Iterator[None]:
-    with FileLock(lock_path(path), timeout=timeout):
+    # Preserve this adapter while sharing reentrant transaction ownership with
+    # core. Inventory edits check a revision and write under the same outer lock.
+    from lanctl.core.file_transaction import locked_file as shared_lock
+
+    with shared_lock(path, timeout=timeout):
         yield
 
 
@@ -142,6 +146,9 @@ def write_json(path: str | Path, value: Any, *, indent: int = 2) -> Path:
 
 def read(path: str | Path, default: T | None = None) -> Any | T:
     """Lee JSON para .json/.config/.lang/.db y texto para .txt/.log."""
+    from lanctl.core.storage_import import recover_for_paths
+
+    recover_for_paths((Path(path),))
     target = Path(path)
     if not target.exists():
         return default

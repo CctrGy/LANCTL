@@ -98,8 +98,8 @@ class PluginTests(unittest.TestCase):
                     "entryPoint": "main.exec",
                     "runtime": runtime,
                     "lanctl": {"minimumVersion": "0.3.0", "maximumVersion": "0.x"},
-                    "permissions": permissions or ["theme.register"],
-                    "capabilities": ["theme", "network"],
+                    "permissions": permissions or ["analysis.register"],
+                    "capabilities": ["analysis", "network"],
                 }
             ),
             encoding="utf-8",
@@ -109,8 +109,8 @@ class PluginTests(unittest.TestCase):
                 {
                     "extensions": [
                         {
-                            "id": "demo.theme.dark",
-                            "type": "theme",
+                            "id": "demo.analysis.summary",
+                            "type": "analysis",
                             "specification": {"palette": "dark"},
                         }
                     ]
@@ -151,13 +151,15 @@ class PluginTests(unittest.TestCase):
             self.assertEqual(plugin.state, PluginState.DISABLED)
             with self.assertRaises(PermissionError):
                 manager.enable(plugin.manifest.plugin_id)
-            manager.enable(plugin.manifest.plugin_id, grant={"theme.register"})
+            manager.enable(plugin.manifest.plugin_id, grant={"analysis.register"})
             active = manager.get(plugin.manifest.plugin_id)
             self.assertEqual(active.state, PluginState.ENABLED)
             self.assertIsNotNone(active.isolated_runtime)
             self.assertNotEqual(active.isolated_runtime.pid, os.getpid())
             self.assertTrue(active.isolated_runtime.process.is_alive())
-            self.assertEqual(manager.extensions.list("theme")[0].extension_id, "demo.theme.dark")
+            self.assertEqual(
+                manager.extensions.list("analysis")[0].extension_id, "demo.analysis.summary"
+            )
             manager.disable(plugin.manifest.plugin_id)
             self.assertEqual(manager.extensions.list(), [])
 
@@ -178,8 +180,8 @@ class PluginTests(unittest.TestCase):
 
             manager = PluginManager(root / "installed", root / "registry.json")
             manager.install(package)
-            manager.enable("demo.network-tools", grant={"theme.register"})
-            plugin = manager.revoke("demo.network-tools", {"theme.register"})
+            manager.enable("demo.network-tools", grant={"analysis.register"})
+            plugin = manager.revoke("demo.network-tools", {"analysis.register"})
             self.assertEqual(plugin.state, PluginState.DISABLED)
             self.assertEqual(plugin.granted, set())
             with self.assertRaises(PermissionError):
@@ -201,11 +203,11 @@ class PluginTests(unittest.TestCase):
             manager = PluginManager(root / "installed", root / "registry.json")
             manager.install(package)
             with self.assertRaises(PermissionError):
-                manager.enable("demo.network-tools", grant={"theme.register"})
+                manager.enable("demo.network-tools", grant={"analysis.register"})
             with self.assertRaisesRegex(PermissionError, "editor confiable"):
-                manager.enable("demo.network-tools", grant={"theme.register"}, trusted=True)
+                manager.enable("demo.network-tools", grant={"analysis.register"}, trusted=True)
             manager.publishers.trust_package(package)
-            plugin = manager.enable("demo.network-tools", grant={"theme.register"}, trusted=True)
+            plugin = manager.enable("demo.network-tools", grant={"analysis.register"}, trusted=True)
             self.assertIsNotNone(plugin.module)
             fingerprint = plugin.signature.split(":", 1)[1]
             self.assertTrue(manager.publishers.revoke(fingerprint))
@@ -257,7 +259,7 @@ class PluginTests(unittest.TestCase):
             manager = PluginManager(root / "installed", root / "registry.json")
             manager.install(package)
             with self.assertRaisesRegex(RuntimeError, "límite de llamadas"):
-                manager.enable("demo.network-tools", grant={"theme.register"})
+                manager.enable("demo.network-tools", grant={"analysis.register"})
             self.assertEqual(manager.get("demo.network-tools").state, PluginState.BLOCKED)
 
     def test_isolated_runtime_timeout_excludes_process_bootstrap(self):
@@ -276,7 +278,7 @@ class PluginTests(unittest.TestCase):
             manager = PluginManager(root / "installed", root / "registry.json")
             manager.install(package)
             with self.assertRaisesRegex(TimeoutError, "timeout activando"):
-                manager.enable("demo.network-tools", grant={"theme.register"})
+                manager.enable("demo.network-tools", grant={"analysis.register"})
             self.assertEqual(manager.get("demo.network-tools").state, PluginState.BLOCKED)
 
     def test_modified_installed_plugin_is_moved_to_quarantine_on_startup(self):
@@ -311,14 +313,14 @@ class PluginTests(unittest.TestCase):
             audit = []
             manager.audit = lambda *parts: audit.append(parts)
             with self.assertRaisesRegex(PermissionError, "incumplimiento de política"):
-                manager.enable("demo.network-tools", grant={"theme.register"})
+                manager.enable("demo.network-tools", grant={"analysis.register"})
             self.assertTrue(any(parts[1] == "POLICY VIOLATION" for parts in audit))
 
     def test_trusted_declared_hook_is_connected_to_event_bus(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = self._source(
-                root, runtime="trusted", permissions=["theme.register", "events.listen"]
+                root, runtime="trusted", permissions=["analysis.register", "events.listen"]
             )
             hooks = source / "api/hooks"
             hooks.mkdir()
@@ -346,7 +348,7 @@ class PluginTests(unittest.TestCase):
             manager.install(package)
             manager.publishers.trust_package(package)
             plugin = manager.enable(
-                "demo.network-tools", grant={"theme.register", "events.listen"}, trusted=True
+                "demo.network-tools", grant={"analysis.register", "events.listen"}, trusted=True
             )
             manager.events.emit(
                 "LANCTL.Core.Lifecycle.Startup", {"version": "test", "mode": "unit"}
@@ -388,7 +390,7 @@ class PluginTests(unittest.TestCase):
     def test_declarative_event_schema_builds_a_typed_contract(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            source = self._source(root, permissions=["theme.register", "events.register"])
+            source = self._source(root, permissions=["analysis.register", "events.register"])
             (source / "api/events.schema").write_text(
                 json.dumps(
                     {
@@ -405,7 +407,7 @@ class PluginTests(unittest.TestCase):
             build_package(source, package)
             manager = PluginManager(root / "installed", root / "registry.json")
             manager.install(package)
-            manager.enable("demo.network-tools", grant={"theme.register", "events.register"})
+            manager.enable("demo.network-tools", grant={"analysis.register", "events.register"})
             event = manager.events.emit(
                 "Demo.Network.Scan.Begin", {"scan_id": "abc"}, source="demo.network-tools"
             )

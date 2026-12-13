@@ -99,6 +99,9 @@ class GroupDatabase:
         self.devices = devices
 
     def load(self) -> list[Group]:
+        from lanctl.core.storage_import import recover_for_paths
+
+        recover_for_paths((self.path, self.devices.path))
         recover_device_group_transaction(self.devices.path)
         if not self.path.exists():
             return [Group("BASIC", "Elementos basicos de la LAN", editable=False)]
@@ -106,9 +109,21 @@ class GroupDatabase:
             value = json.loads(self.path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as error:
             raise ValueError(f"base de grupos JSON no válida: {self.path}") from error
+        return self.validate_document(value)
+
+    @staticmethod
+    def validate_document(value) -> list[Group]:
+        """Validate a decoded snapshot without recovery or filesystem access."""
+        from lanctl.shared.i18n import t
+
         if not isinstance(value, list):
-            raise ValueError("la base de grupos debe contener una lista")
-        return [Group.from_dict(item) for item in value]
+            raise ValueError(t("LANCTL.STORAGE.ERROR.GROUP_LIST"))
+        groups: list[Group] = []
+        for item in value:
+            if not isinstance(item, dict) or "name" not in item:
+                raise ValueError(t("LANCTL.STORAGE.ERROR.GROUP_RECORD"))
+            groups.append(Group.from_dict(item))
+        return groups
 
     def _write(self, groups: list[Group]) -> None:
         atomic_write_json(self.path, [group.to_dict() for group in groups])
@@ -174,10 +189,7 @@ class GroupDatabase:
                 group = self._find(groups, value)
                 self._require_editable(group)
                 _, target = self.devices._find(stable_selector, devices=devices)
-                if not target.mac:
-                    raise ValueError("el elemento debe tener MAC para pertenecer a un grupo")
-                if target.mac not in group.members:
-                    group.members.append(target.mac)
+                self._add_member(group, target)
                 if group.name not in target.groups:
                     target.groups.append(group.name)
             elif field == "protocol":
@@ -203,6 +215,16 @@ class GroupDatabase:
             write_groups=any(field == "group" for field, _value in edits),
         )
         return target.copy()
+
+    @staticmethod
+    def _add_member(group, device):
+        if device.device_id in group.member_ids:
+            return
+        if device.mac:
+            if device.mac not in group.members:
+                group.members.append(device.mac)
+        elif device.device_id not in group.member_ids:
+            group.member_ids.append(device.device_id)
 
     @staticmethod
     def _find(groups: list[Group], name: str) -> Group:
@@ -242,14 +264,16 @@ class GroupDatabase:
         return groups
 
     @_transaction
-    def create(self, name: str) -> Group:
+    def create(self, name: str, description: str = "-") -> Group:
+        if not isinstance(description, str) or len(description) > 42:
+            raise ValueError("la descripción del grupo no puede superar 42 caracteres")
         normalized = name.upper()
         if not normalized:
             raise ValueError("el nombre del grupo no puede estar vacío")
         groups = self.load()
         if any(group.name == normalized for group in groups):
             raise ValueError(f"el grupo {normalized} ya existe")
-        group = Group(normalized)
+        group = Group(normalized, description or "-")
         groups.append(group)
         self._write(groups)
         return group
@@ -305,11 +329,8 @@ class GroupDatabase:
         devices = self.devices.load()
         previous_devices = [device.copy() for device in devices]
         _, device = self.devices._find(selector, devices=devices)
-        if not device.mac:
-            raise ValueError("el elemento debe tener MAC para pertenecer a un grupo")
-        target = next(item for item in devices if item.mac == device.mac)
-        if target.mac not in group.members:
-            group.members.append(target.mac)
+        target = device
+        self._add_member(group, target)
         if group.name not in target.groups:
             target.groups.append(group.name)
         self._commit_pair(devices, groups, previous_devices=previous_devices)
@@ -323,10 +344,11 @@ class GroupDatabase:
         devices = self.devices.load()
         previous_devices = [device.copy() for device in devices]
         _, device = self.devices._find(selector, devices=devices)
-        if not device.mac:
-            raise ValueError("el elemento debe tener MAC para pertenecer a un grupo")
-        target = next(item for item in devices if item.mac == device.mac)
+        target = device
         group.members = [mac for mac in group.members if mac != target.mac]
+        group.member_ids = [
+            identifier for identifier in group.member_ids if identifier != target.device_id
+        ]
         target.groups = [name for name in target.groups if name != group.name]
         self._commit_pair(devices, groups, previous_devices=previous_devices)
         return group, target
@@ -346,6 +368,9 @@ class GroupDatabase:
         groups = self.load()
         for group in groups:
             group.members = [mac for mac in group.members if mac != target.mac]
+            group.member_ids = [
+                identifier for identifier in group.member_ids if identifier != target.device_id
+            ]
 
         self._commit_pair(remaining, groups, previous_devices=devices)
         return target

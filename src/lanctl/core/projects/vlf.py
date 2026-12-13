@@ -112,6 +112,22 @@ def create_project(
         if template:
             _copy_template_entries(_existing_vlf(template), root)
 
+        from lanctl.core.projects import physical
+
+        workspace = active.get("projectWorkspace")
+        if (
+            isinstance(workspace, Mapping)
+            and workspace.get("physicalDatabase")
+            and workspace.get("database") == active.get("database")
+        ):
+            # Only a project's owned working copy is saved automatically.
+            # Historical global databases require an explicit import.
+            physical_document = physical.load_inventory(Path(str(workspace["physicalDatabase"])))
+            _write_json(
+                root / physical.ARCHIVE_ENTRY,
+                {"schemaVersion": 1, "inventory": physical_document},
+            )
+
         database = DeviceDatabase(str(active["database"]))
         devices = database.load()
         groups = GroupDatabase(str(active["groups"]), database).load()
@@ -140,6 +156,14 @@ def create_project(
             shutil.copy2(root / "devices/elements.db", root / "devices/backup.db")
 
         network = _network_document(active, devices)
+        overrides_path = root / "lan/settings.override.json"
+        if overrides_path.exists():
+            overrides = json.loads(overrides_path.read_text(encoding="utf-8"))
+            if overrides.get("schemaVersion") != 1 or not isinstance(
+                overrides.get("network"), dict
+            ):
+                raise ValueError("Configuración de proyecto incompatible")
+            network.update(overrides["network"])
         _write_json(root / "lan/network.config", network)
         if not (root / "lan/vlan.config").exists():
             _write_json(
@@ -169,7 +193,7 @@ def create_project(
                 "location": location or old_lan.get("location", ""),
                 "company": company or old_lan.get("company", ""),
                 "responsible": responsible or old_lan.get("responsible", ""),
-                "description": description or old_lan.get("description", ""),
+                "description": old_lan.get("description", description) if template else description,
             },
         )
 
@@ -425,6 +449,10 @@ def verify_project(path: str | Path) -> dict:
         database_bytes = archive.read("devices/elements.db")
         _verify_sqlite(database_bytes)
         _verify_sqlite(archive.read("devices/backup.db"))
+        from lanctl.core.projects import physical
+
+        if physical.ARCHIVE_ENTRY in names:
+            physical.decode_archive(archive.read(physical.ARCHIVE_ENTRY))
         return {
             "valid": True,
             "formatVersion": VLF_FORMAT_VERSION,
@@ -459,6 +487,9 @@ def _write_elements_database(path: Path, devices, groups) -> None:
                 FOREIGN KEY(device_id) REFERENCES devices(device_id)
             );
         """)
+        connection.execute(
+            "CREATE TABLE group_member_ids_v1 (group_name TEXT NOT NULL, device_id TEXT NOT NULL, PRIMARY KEY(group_name, device_id))"
+        )
         for device in devices:
             raw = device.to_dict()
             connection.execute(
@@ -481,11 +512,20 @@ def _write_elements_database(path: Path, devices, groups) -> None:
                 ),
             )
         by_mac = {device.mac: device.device_id for device in devices if device.mac}
+        device_ids = {device.device_id for device in devices}
         for group in groups:
             connection.execute(
                 "INSERT INTO groups VALUES (?,?,?)",
                 (group.name, group.description, int(group.editable)),
             )
+            for identifier in group.member_ids:
+                if identifier in device_ids:
+                    connection.execute(
+                        "INSERT OR IGNORE INTO group_members VALUES (?,?)", (group.name, identifier)
+                    )
+                    connection.execute(
+                        "INSERT INTO group_member_ids_v1 VALUES (?,?)", (group.name, identifier)
+                    )
             for mac in group.members:
                 if mac in by_mac:
                     connection.execute(
@@ -563,7 +603,9 @@ def _copy_logs(destination: Path, config: Mapping) -> None:
 
 def _copy_template_entries(source: Path, destination: Path) -> None:
     preserved = {
+        "devices/physical.json",
         "lan/lanIdentifier.info",
+        "lan/settings.override.json",
         "lan/vlan.config",
         "lan/topology.map",
         "auth/keys/logon/access.info",

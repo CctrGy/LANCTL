@@ -1,0 +1,6 @@
+def activate(api):
+    api.log("ACTIVATE", "Hello LANCTL")
+
+
+def deactivate():
+    return None

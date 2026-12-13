@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "lanctl.example.hello",
+  "name": "Hello LANCTL",
+  "version": "1.0.0",
+  "description": "Ejemplo mínimo de repositorio instalable desde GitHub.",
+  "author": "Tu nombre o equipo",
+  "entryPoint": "main.exec",
+  "runtime": "isolated",
+  "lanctl": {"minimumVersion": "0.3.5", "maximumVersion": "*"},
+  "permissions": ["command.register"],
+  "capabilities": ["plugin", "commands"]
+}

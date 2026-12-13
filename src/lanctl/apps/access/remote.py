@@ -4,7 +4,9 @@ import json
 import os
 import shlex
 import subprocess
-from typing import ClassVar
+from concurrent.futures import CancelledError
+
+from .remote_process import bounded_run
 
 READ_COMMANDS = {
     "search": "inventory.read",
@@ -83,6 +85,10 @@ def required_permission(arguments: list[str]) -> str:
         )
     if command == "project":
         action = arguments[1].casefold() if len(arguments) > 1 else "status"
+        if action == "import-physical":
+            raise PermissionError(
+                "la importación de una base física local no está disponible en remoto"
+            )
         return (
             "inventory.read"
             if action in {"status", "list", "show", "current"}
@@ -131,7 +137,7 @@ class LanctlCommandAdapter:
     def __init__(self, authorization, timeout=60, runner=None):
         self.authorization = authorization
         self.timeout = timeout
-        self.runner = runner or subprocess.run
+        self.runner = runner or bounded_run
 
     @staticmethod
     def command(arguments: list[str]) -> list[str]:
@@ -139,15 +145,38 @@ class LanctlCommandAdapter:
 
         return ip_command(*arguments)
 
-    def execute(self, user, command: str) -> tuple[int, str]:
+    def execute(self, user, command: str, *, cancel_event=None) -> tuple[int, str]:
+        from lanctl.shared.i18n import t
+
         arguments = parse_remote_command(command)
         permission = required_permission(arguments)
         self.authorization.require(user, permission)
+        project_settings = False
+        if arguments[0].casefold() == "settings":
+            for index, argument in enumerate(arguments[1:], 1):
+                option, separator, value = argument.partition("=")
+                if option.startswith("--") and len(option) > 2 and "--scope".startswith(option):
+                    value = (
+                        value
+                        if separator
+                        else (arguments[index + 1] if index + 1 < len(arguments) else "")
+                    )
+                    project_settings = project_settings or value == "project"
+            if project_settings:
+                self.authorization.require(user, "project.manage")
         if arguments[0].casefold() == "root":
             return self._root(arguments[1:])
         environment = dict(os.environ)
-        environment.update(PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
+        environment.update(PYTHONUTF8="1", PYTHONIOENCODING="utf-8", LANCTL_REMOTE_SETTINGS="1")
+        environment["LANCTL_REMOTE_PROJECT_SETTINGS"] = "1" if project_settings else "0"
         try:
+            if cancel_event is not None and cancel_event.is_set():
+                raise CancelledError()
+            options = (
+                {"max_output": MAX_OUTPUT, "cancel_event": cancel_event}
+                if self.runner is bounded_run
+                else {}
+            )
             completed = self.runner(
                 self.command(arguments),
                 shell=False,
@@ -158,7 +187,10 @@ class LanctlCommandAdapter:
                 timeout=self.timeout,
                 env=environment,
                 stdin=subprocess.DEVNULL,
+                **options,
             )
+        except CancelledError:
+            return 130, t("LANCTL.ACCESS.REMOTE.CANCELLED")
         except subprocess.TimeoutExpired as error:
             from lanctl.core.errors import errors
 
@@ -170,12 +202,16 @@ class LanctlCommandAdapter:
                 details={"timeout": self.timeout},
                 print_output=False,
             )
-            return 124, f"Tiempo de ejecucion agotado. [{event.error_id}]"
+            return 124, t("LANCTL.ACCESS.REMOTE.TIMEOUT", error_id=event.error_id)
         output = (completed.stdout or "") + (completed.stderr or "")
-        if len(output.encode("utf-8")) > MAX_OUTPUT:
-            output = output.encode("utf-8")[:MAX_OUTPUT].decode("utf-8", "ignore")
-            output += "\n[Salida truncada]"
-        return int(completed.returncode), output.rstrip() or f"Resultado: {completed.returncode}"
+        if getattr(completed, "truncated", False) or len(output.encode("utf-8")) > MAX_OUTPUT:
+            marker = ("\n" + t("LANCTL.ACCESS.REMOTE.TRUNCATED")).encode("utf-8")[:MAX_OUTPUT]
+            available = max(0, MAX_OUTPUT - len(marker))
+            output = output.encode("utf-8")[:available].decode("utf-8", "ignore")
+            output += marker.decode("utf-8", "ignore")
+        return int(completed.returncode), output.rstrip() or t(
+            "LANCTL.ACCESS.REMOTE.RESULT", code=completed.returncode
+        )
 
     @staticmethod
     def _root(arguments: list[str]) -> tuple[int, str]:
@@ -202,83 +238,6 @@ class LanctlCommandAdapter:
             payload = forced_view(view)
         else:
             raise ValueError(
-                "usa root status | root refresh | root forced-view "
-                "gui|tui|plugins|projects|settings"
+                "usa root status | root refresh | root forced-view tui|plugins|projects|settings"
             )
         return 0, json.dumps(payload, indent=2, ensure_ascii=False)
-
-
-class RemoteGuiApi:
-    """Puente RPC con lista blanca y permisos para la interfaz HTTPS."""
-
-    METHODS: ClassVar[dict[str, tuple[str, str]]] = {
-        "bootstrap": ("inventory.read", "bootstrap"),
-        "list_devices": ("inventory.read", "list_devices"),
-        "get_device": ("inventory.read", "get_device"),
-        "get_history": ("history.read", "get_history"),
-        "monitor_data": ("monitor.read", "monitor_data"),
-        "list_projects": ("inventory.read", "list_projects"),
-        "scan_network": ("scan.run", "scan_network"),
-        "diagnose_device": ("scan.run", "diagnose_device"),
-        "get_device_details": ("scan.run", "get_device_details"),
-        "wake_device": ("wol.send", "wake_device"),
-        "update_device": ("system.configure", "update_device"),
-        "undo_edit": ("system.configure", "undo_edit"),
-        "redo_edit": ("system.configure", "redo_edit"),
-        "delete_device": ("system.destructive", "delete_device"),
-        "use_project": ("project.manage", "use_project"),
-        "save_project": ("project.manage", "save_project"),
-        "create_project": ("project.manage", "create_project"),
-    }
-
-    def __init__(self, authorization, api=None):
-        if api is None:
-            from lanctl.apps.ip.interfaces.gui.main import GuiApi
-
-            api = GuiApi()
-        self.authorization = authorization
-        self.api = api
-
-    def call(self, user, method: str, arguments):
-        if method == "plugin_panel_data":
-            self.authorization.require(user, "smb.read")
-            if (
-                not isinstance(arguments, list)
-                or not arguments
-                or arguments[0] != "windows-smb.resources"
-            ):
-                raise PermissionError("panel de plugin remoto no permitido")
-            return self.api.plugin_panel_data(*arguments)
-        if method == "plugin_action":
-            self.authorization.require(user, "scan.run")
-            if (
-                not isinstance(arguments, list)
-                or not arguments
-                or arguments[0] != "windows-smb.scan"
-            ):
-                raise PermissionError("accion de plugin remota no permitida")
-            return self.api.plugin_action(*arguments)
-        specification = self.METHODS.get(str(method))
-        if specification is None:
-            raise PermissionError("metodo remoto no permitido")
-        permission, attribute = specification
-        self.authorization.require(user, permission)
-        if not isinstance(arguments, list) or len(arguments) > 8:
-            raise ValueError("argumentos RPC no validos")
-        response = getattr(self.api, attribute)(*arguments)
-        if method == "bootstrap" and response.get("ok"):
-            # La interfaz remota no ejecuta acciones arbitrarias de plugins.
-            response["pluginPanels"] = [
-                {
-                    **item,
-                    "actions": [
-                        action
-                        for action in item.get("actions", [])
-                        if action.get("id") == "windows-smb.scan"
-                    ],
-                }
-                for item in response.get("pluginPanels", [])
-                if item.get("owner") == "LANCTL" or item.get("id") == "windows-smb.resources"
-            ]
-            response["remote"] = True
-        return response

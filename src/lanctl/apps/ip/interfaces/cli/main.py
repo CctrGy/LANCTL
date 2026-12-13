@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import io
-import os
 import sys
 import time
 from contextlib import redirect_stdout, suppress
@@ -14,9 +13,10 @@ from lanctl.core.errors import LanctlError
 from lanctl.core.log_cleanup import run_automatic_log_cleanup
 from lanctl.core.logger import write_log
 from lanctl.core.session import coordinated_launcher
+from lanctl.shared.i18n import t
 
 # El registro usa nombres importables para que `lanctl --version` no cargue
-# drivers de red, GUI, SSH y plugins antes de saber qué modo se ha solicitado.
+# drivers de red y SSH y plugins antes de saber qué modo se ha solicitado.
 _COMMAND_REGISTRARS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("lanctl.apps.ip.interfaces.cli.commands.ephemeral", ("register_ephemeral_command",)),
     ("lanctl.apps.ip.interfaces.cli.commands.list", ("register_list_command",)),
@@ -55,13 +55,6 @@ _COMMAND_REGISTRARS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("lanctl.apps.ip.interfaces.cli.commands.lab", ("register_lab_command",)),
 )
 _MAIN_DEPTH: ContextVar[int] = ContextVar("lanctl_main_depth", default=0)
-_LEGACY_GUI_ENV = "LANCTL_ENABLE_LEGACY_GUI"
-
-
-def legacy_gui_enabled() -> bool:
-    """Permite ejecutar la GUI congelada solo desde una instalación de desarrollo."""
-
-    return os.environ.get(_LEGACY_GUI_ENV, "").strip().casefold() in {"1", "true", "yes", "on"}
 
 
 def configure_utf8_stdio() -> None:
@@ -108,7 +101,6 @@ def build_parser(
     include_plugin_commands: bool = False, *, program_name: str = "LANCTL"
 ) -> argparse.ArgumentParser:
     from lanctl.core.parser import LANCTLArgumentParser
-    from lanctl.shared.i18n import t
 
     parser = LANCTLArgumentParser(
         prog=program_name,
@@ -118,21 +110,20 @@ def build_parser(
         "--version",
         action="version",
         version=f"%(prog)s {__version__}",
-        help="Muestra la versión y termina.",
+        help=t("LANCTL.UI.TEXT.SHOW_THE_VERSION_AND_EXIT"),
     )
     detail = parser.add_mutually_exclusive_group()
     detail.add_argument(
-        "--quiet", action="store_true", help="Omite la salida correcta; conserva errores."
+        "--quiet",
+        action="store_true",
+        help=t("LANCTL.UI.TEXT.SUPPRESS_SUCCESSFUL_OUTPUT_PRESERVE_ERRORS"),
     )
     detail.add_argument(
-        "--verbose", action="store_true", help="Añade diagnóstico de ejecución a stderr."
+        "--verbose",
+        action="store_true",
+        help=t("LANCTL.UI.TEXT.ADD_EXECUTION_DIAGNOSTICS_TO_STDERR"),
     )
 
-    parser.add_argument(
-        "--gui",
-        action="store_true",
-        help="Abre la interfaz gráfica de LANIP.",
-    )
     parser.add_argument(
         "--cli",
         "-cli",
@@ -149,8 +140,10 @@ def build_parser(
         choices=("inventory", "plugins", "projects", "settings"),
         metavar="VENTANA",
         help=(
-            f"{t('LANCTL.CORE.APP.TUI_HELP')} "
-            "Puede abrir directamente PLUGINS, PROJECTS o SETTINGS."
+            t(
+                "LANCTL.UI.MESSAGE.VALUE_CAN_OPEN_PLUGINS_PROJECTS_OR_SETTINGS_DIRECTLY",
+                value0=f"{t('LANCTL.CORE.APP.TUI_HELP')}",
+            )
         ),
     )
     parser.add_argument(
@@ -158,7 +151,7 @@ def build_parser(
         "--project",
         dest="startup_project",
         metavar="ARCHIVO.vlf",
-        help=("Selecciona un proyecto VLF antes de abrir el TUI o ejecutar un comando."),
+        help=(t("LANCTL.UI.TEXT.SELECT_A_VLF_PROJECT_BEFORE_OPENING_THE_TUI_OR_RUNNING_A_COMMAND")),
     )
     commands = parser.add_subparsers(dest="command", metavar="COMANDO")
     register_commands(commands, include_plugin_commands)
@@ -183,8 +176,10 @@ def _should_close_active_project(interactive_launch: bool, settings: dict) -> bo
 def main(argv: list[str] | None = None, *, program_name: str = "LANCTL") -> int:
     configure_utf8_stdio()
     arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0] == "-scan":
+        arguments[0] = "list"
     interactive_launch = not arguments or any(
-        argument in ("--cli", "-cli", "--gui", "--tui", "-tui") for argument in arguments
+        argument in ("--cli", "-cli", "--tui", "-tui") for argument in arguments
     )
     if arguments and arguments[0] == "-e":
         arguments[0] = "ephemeral"
@@ -224,7 +219,7 @@ def main(argv: list[str] | None = None, *, program_name: str = "LANCTL") -> int:
         parser = build_parser(include_plugin_commands=True, program_name=program_name)
         args = parser.parse_args(arguments)
         project_independent = bool(getattr(args, "project_independent", False))
-        if plugins_active and (args.tui or (not args.command and not args.cli and not args.gui)):
+        if plugins_active and (args.tui or (not args.command and not args.cli)):
             from lanctl.core.terminal_integration import route_tui
 
             if route_tui(manager, arguments):
@@ -237,8 +232,6 @@ def main(argv: list[str] | None = None, *, program_name: str = "LANCTL") -> int:
                 if args.tui
                 else "cli"
                 if args.cli
-                else "gui"
-                if args.gui
                 else "tui"
                 if not args.command
                 else "command"
@@ -265,21 +258,20 @@ def main(argv: list[str] | None = None, *, program_name: str = "LANCTL") -> int:
             from lanctl.core.projects.save_policy import start_autosave_scheduler
 
             autosave_scheduler = start_autosave_scheduler()
-        if args.gui:
-            from lanctl.apps.ip.interfaces.gui.desktop import run_gui
-
-            return run_gui()
         if args.tui or (not args.command and not args.cli):
             from lanctl.apps.ip.interfaces.tui.main import run_tui
 
             return run_tui(None if args.tui in (None, "inventory") else args.tui)
         if args.cli:
             return run_global_cli()
-        result = _run_handler(args)
-        if not project_independent:
-            from lanctl.core.projects.save_policy import SaveTrigger, save_active_project
+        from lanctl.core.project_context import project_operation
 
-            save_active_project(SaveTrigger.CHANGE)
+        with project_operation():
+            result = _run_handler(args)
+            if not project_independent:
+                from lanctl.core.projects.save_policy import SaveTrigger, save_active_project
+
+                save_active_project(SaveTrigger.CHANGE)
         return result
     except KeyboardInterrupt:
         print_error(t("LANCTL.CORE.APP.CANCELLED"))

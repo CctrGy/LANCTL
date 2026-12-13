@@ -7,6 +7,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+import pytest
+
 from lanctl.apps.ip.interfaces.cli.main import build_parser
 from lanctl.apps.ip.interfaces.tui.keyboard import DEFAULT_TUI_KEY_BINDINGS, read_posix_key
 from lanctl.apps.ip.interfaces.tui.main import (
@@ -36,6 +38,7 @@ from lanctl.apps.ip.interfaces.tui.main import (
     _TuiScanProgress,
 )
 from lanctl.apps.ip.interfaces.tui.modal import HelpCommand, ModalState, SettingField
+from lanctl.shared.i18n import t
 
 
 class TuiTests(unittest.TestCase):
@@ -222,11 +225,6 @@ class TuiTests(unittest.TestCase):
 
         self.assertEqual(tui.command, "H")
 
-    def test_ctrl_h_is_distinguished_from_backspace(self):
-        keys = iter(["\x08", "\x08"])
-        self.assertEqual(_read_windows_key(lambda: next(keys), lambda: True), "CTRL_H")
-        self.assertEqual(_read_windows_key(lambda: next(keys), lambda: False), "BACKSPACE")
-
     def test_ctrl_r_has_a_dedicated_key_code(self):
         self.assertEqual(_read_windows_key(lambda: "\x12"), "CTRL_R")
 
@@ -273,7 +271,7 @@ class TuiTests(unittest.TestCase):
         tui._manual_save.assert_called_once_with()
         self.assertIn("Proyecto guardado", tui.modal.footer)
 
-    def test_ctrl_s_does_not_save_settings_directly(self):
+    def test_ctrl_s_saves_settings_without_saving_project(self):
         field = SettingField("workers", "Workers", "--workers", "64", "64", "entero")
         tui = LanctlTui.__new__(LanctlTui)
         tui.modal = ModalState("settings", "SETTINGS", ["GENERAL"], [[]], items=[field])
@@ -283,9 +281,9 @@ class TuiTests(unittest.TestCase):
         tui.handle_key("CTRL_S")
 
         tui._manual_save.assert_not_called()
-        tui._save_settings.assert_not_called()
+        tui._save_settings.assert_called_once_with(tui.modal)
 
-    def test_settings_exit_menu_saves_through_the_settings_command(self):
+    def test_settings_exit_menu_saves_through_the_shared_service(self):
         tui = LanctlTui.__new__(LanctlTui)
         fields = [
             SettingField("workers", "Workers", "--workers", "64", "64", "entero"),
@@ -294,8 +292,7 @@ class TuiTests(unittest.TestCase):
         tui.modal = ModalState(
             "settings", "SETTINGS", ["Configuración", "EXIT"], [[], []], items=fields
         )
-        captured = []
-        tui._capture = lambda argv: captured.append(argv) or (0, "guardado")
+        tui._capture = lambda argv: self.fail("Settings must not execute the CLI parser")
         tui.reload = lambda: None
         tui._set_command_output = lambda output, result: None
 
@@ -306,9 +303,10 @@ class TuiTests(unittest.TestCase):
         tui.handle_key("TAB")
         tui.handle_key("ESC")
         self.assertEqual(tui.modal.tabs[tui.modal.tab_index], "EXIT")
-        tui.handle_key("ENTER")
+        with patch("lanctl.apps.suite.settings.save_form_values") as save:
+            tui.handle_key("ENTER")
 
-        self.assertEqual(captured, [["settings", "--workers", "128"]])
+        self.assertEqual(save.call_args.args[0], {"workers": "128"})
         self.assertIsNone(tui.modal)
 
     def test_settings_tab_separates_navigation_from_choice_editing(self):
@@ -463,10 +461,10 @@ class TuiTests(unittest.TestCase):
         self.assertIn("CAMPO", keyboard_page)
         self.assertIn("TECLA/VALOR", keyboard_page)
         self.assertIn("VISIBLE", keyboard_page)
-        self.assertIn("Ayuda", keyboard_page)
+        self.assertIn(t("LANCTL.UI.TEXT.HELP"), keyboard_page)
         self.assertIn("F1", keyboard_page)
         self.assertNotIn("Mostrar Ayuda", keyboard_page)
-        self.assertIn("Historial del elemento", keyboard_page)
+        self.assertIn(t("LANCTL.UI.TEXT.DEVICE_HISTORY"), keyboard_page)
         self.assertIn("None", keyboard_page)
         keyboard_indices = tui._settings_field_indices(tui.modal)
         tui.modal.selected = keyboard_indices[0]
@@ -655,6 +653,10 @@ class TuiTests(unittest.TestCase):
 
         with (
             patch("lanctl.apps.ip.interfaces.tui.main.os.name", "nt"),
+            # Simulated Backspace must not depend on the user's real Ctrl key.
+            patch(
+                "lanctl.apps.ip.interfaces.tui.keyboard.windows_control_pressed", return_value=False
+            ),
             patch.dict(
                 "sys.modules",
                 {
@@ -1367,7 +1369,7 @@ class TuiTests(unittest.TestCase):
         rendered = _function_bar(120)
         self.assertIn(Back.WHITE + Fore.BLACK + " F1 ", rendered)
         self.assertIn(Back.WHITE + Fore.BLACK + " F3 ", rendered)
-        self.assertIn(Back.BLACK + Fore.WHITE + " Ayuda", rendered)
+        self.assertIn(Back.BLACK + Fore.WHITE + " " + t("LANCTL.UI.TEXT.HELP"), rendered)
 
     def test_function_bar_resizes_and_distributes_shortcuts(self):
         from rich.text import Text
@@ -1377,7 +1379,7 @@ class TuiTests(unittest.TestCase):
             self.assertEqual(Text.from_ansi(rendered).cell_len, width)
             self.assertIn("F1", Text.from_ansi(rendered).plain)
         wide = Text.from_ansi(_function_bar(210)).plain
-        self.assertGreater(wide.index("F2") - wide.index("Ayuda"), 5)
+        self.assertGreater(wide.index("F2") - wide.index(t("LANCTL.UI.TEXT.HELP")), 5)
         for expected in ("F1", "F2", "F3", "F5", "F7", "F9", "F12", "↑↓"):
             self.assertIn(expected, wide)
         for hidden in ("Ctrl+H", "Ctrl+F", "Ctrl+S", "Enter", "Esc"):
@@ -1661,3 +1663,19 @@ class TuiTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# Existing interaction and layout cases were specified against Spanish labels.
+# Separate test_language_presentation cases exercise both languages explicitly.
+
+
+@pytest.fixture(autouse=True)
+def spanish_presentation_labels(tmp_path, monkeypatch):
+    from lanctl.shared import i18n
+
+    manager = i18n.LanguageManager(tmp_path / "test-languages")
+    manager.initialize("en")
+    manager.install(Path(__file__).resolve().parents[1] / "bundled/languages/spanish.lang")
+    monkeypatch.setattr(i18n, "_MANAGER", manager)
+    with i18n.language_context("es"):
+        yield

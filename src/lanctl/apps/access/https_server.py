@@ -1,26 +1,23 @@
 from __future__ import annotations
 
 import json
-import mimetypes
+import re
 import ssl
 import threading
 import time
 from collections import defaultdict, deque
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from urllib.parse import urlsplit
-
-from lanctl.core.resources import bundled_path
 
 from .auth import AuthorizationService
 from .network import source_allowed
-from .remote import LanctlCommandAdapter, RemoteGuiApi
+from .remote import LanctlCommandAdapter
 
 SECURITY_HEADERS = {
     "Content-Security-Policy": (
         "default-src 'self'; img-src 'self' data:; connect-src 'self'; "
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
+        "frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
     ),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
@@ -29,6 +26,13 @@ SECURITY_HEADERS = {
 }
 COOKIE_ATTRIBUTES = "Secure; HttpOnly; SameSite=Strict; Path=/"
 MAX_BODY = 64 * 1024
+
+
+def _session_cookie(identifier):
+    """Keep opaque session identifiers inside one cookie/header value."""
+    if not isinstance(identifier, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", identifier):
+        raise ValueError("identificador de sesión HTTP no válido")
+    return f"lanctl_session={identifier}; {COOKIE_ATTRIBUTES}"
 
 
 class HttpsCapability:
@@ -117,16 +121,12 @@ class HttpsAccessServer:
         authorization=None,
         status_provider=dict,
         allowed_origin=None,
-        static_directory=None,
-        gui_api=None,
         command_adapter=None,
     ):
         self.bind, self.port, self.cidr, self.auth = bind, port, cidr, auth
         self.authorization = authorization or AuthorizationService(auth.store)
         self.status_provider = status_provider
         self.allowed_origin = allowed_origin or f"https://{bind}:{port}"
-        self.static_directory = Path(static_directory or bundled_path("gui"))
-        self.gui_api = RemoteGuiApi(self.authorization, gui_api)
         self.command_adapter = command_adapter or LanctlCommandAdapter(self.authorization)
         self.login_limiter = _LoginLimiter()
         parent = self
@@ -153,17 +153,6 @@ class HttpsAccessServer:
                 body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
                 self.send_response(status)
                 self._headers("application/json; charset=utf-8", len(body), cookie)
-                self.end_headers()
-                self.wfile.write(body)
-
-            def _send_file(self, path):
-                try:
-                    body = path.read_bytes()
-                except OSError:
-                    return self._send(404, {"error": "not found"})
-                content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-                self.send_response(200)
-                self._headers(content_type, len(body))
                 self.end_headers()
                 self.wfile.write(body)
 
@@ -211,9 +200,6 @@ class HttpsAccessServer:
                 if not self._source():
                     return self._send(403, {"error": "source outside managed LAN"})
                 path = urlsplit(self.path).path
-                if path in {"/", "/index.html", "/app.js", "/styles.css"}:
-                    filename = "index.html" if path in {"/", "/index.html"} else path[1:]
-                    return self._send_file(parent.static_directory / filename)
                 try:
                     if path == "/api/status":
                         self._authorized("monitor.read")
@@ -236,6 +222,8 @@ class HttpsAccessServer:
                 if not self._source():
                     return self._send(403, {"error": "source outside managed LAN"})
                 path = urlsplit(self.path).path
+                if path.startswith("/lanctl/api/"):
+                    path = path.removeprefix("/lanctl")
                 try:
                     self._origin()
                     if path == "/api/login":
@@ -256,8 +244,12 @@ class HttpsAccessServer:
                         return self._send(
                             200,
                             {"csrfToken": csrf, "username": user.username, "roles": user.roles},
-                            f"lanctl_session={session.sessionId}; {COOKIE_ATTRIBUTES}",
+                            _session_cookie(session.sessionId),
                         )
+                    try:
+                        self._session()
+                    except PermissionError:
+                        return self._send(401, {"error": "authentication required"})
                     user = self._session(csrf=True)
                     body = self._body()
                     if path == "/api/logout":
@@ -270,11 +262,6 @@ class HttpsAccessServer:
                             {"ok": True},
                             f"lanctl_session=; Max-Age=0; {COOKIE_ATTRIBUTES}",
                         )
-                    if path == "/api/rpc":
-                        payload = parent.gui_api.call(
-                            user, str(body.get("method", "")), body.get("args", [])
-                        )
-                        return self._send(200, payload)
                     if path == "/api/command":
                         code, output = parent.command_adapter.execute(
                             user, str(body.get("command", ""))
@@ -314,10 +301,21 @@ class HttpsAccessServer:
             cidr=cidr,
         )
         self.server = server
+        self._lifecycle_lock = threading.Lock()
+        self._started = False
+        self._stopped = False
 
     def serve_forever(self):
+        with self._lifecycle_lock:
+            if self._stopped:
+                return
+            self._started = True
         self.server.serve_forever(poll_interval=0.5)
 
     def stop(self):
-        self.server.shutdown()
+        with self._lifecycle_lock:
+            self._stopped = True
+            started = self._started
+        if started:
+            self.server.shutdown()
         self.server.server_close()

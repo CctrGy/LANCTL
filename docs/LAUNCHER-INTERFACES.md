@@ -4,12 +4,22 @@ Todos los launchers admiten `--cli` (también `-cli`) y `--tui` (también `-tui`
 Los comandos directos y `/?` siguen disponibles. No cambia el formato de los
 proyectos, credenciales ni contratos de plugins.
 
-LANIP incorpora además `--gui`: véase [interfaz de escritorio](LANIP-GUI.md).
 
 Las instancias comparten [coordinación local](COORDINATION.md): sesiones,
-proyectos independientes, tareas, eventos y órdenes de refresco dirigidas.
+una selección de proyecto común, tareas, eventos y órdenes de refresco dirigidas.
+Las operaciones y servicios ya iniciados conservan su contexto hasta terminar;
+las siguientes operaciones de las interfaces usan el proyecto seleccionado.
 `lanctl backend sessions` lista instancias y `lanmon backend events --follow`
 muestra los eventos en vivo, además del seguimiento de logs descrito abajo.
+
+Las consolas LANWIRE/LANRACK aplican la [política de guardado del VLF](VLF.md)
+al editar, al cerrar y mediante un temporizador por consola persistente.
+`manual.inCloseConsult` permite guardar, salir conservando el workspace o
+cancelar. Un error de guardado mantiene la consola abierta para reintentar.
+Los comandos aislados y la salida por EOF no preguntan; no crean temporizador.
+`--database` fija la base durante toda la invocación. Sin esa opción siguen
+el proyecto compartido entre operaciones; la TUI LANWIRE descarta el formulario
+pendiente al cambiar de proyecto para no aplicarlo a otro inventario.
 
 ## Log operativo unificado en vivo
 
@@ -49,7 +59,8 @@ lanmon --tui
 En la consola raíz se escribe `lanip --tui`, `lanwire --cli`, `settings`,
 `plugin list` o `language list`. `help settings` muestra las opciones compartidas.
 Los números 1–5 abren las aplicaciones en TUI. `exit` vuelve al llamador.
-LANCTL sin argumentos abre su CLI propio: ya no abre el inventario de LANIP.
+Con la preferencia predeterminada `cli`, LANCTL sin argumentos abre su consola
+propia; las preferencias `tui` y `` abren la interfaz correspondiente.
 La entrada raíz no escanea ni inicia servicios al abrirse.
 
 Comandos básicos dentro de la consola raíz:
@@ -79,6 +90,50 @@ ni convertir pantallas interactivas en logs. Enter devuelve al panel.
 El tamaño se recalcula al dibujar; no hay repintado autónomo durante `input()`.
 Los TUI especializados de LANIP/LANWIRE conservan sus controles actuales.
 
-LANRACK continúa siendo visor; LANBACK no se añade como aplicación ficticia.
+LANRACK conserva sus consultas CLI/TUI y añade gestión de agrupaciones CPD
+sobre el inventario compartido. LANBACK no se añade como aplicación ficticia.
 Las configuraciones compartidas todavía usan el adaptador compatible de LANIP.
 ProjectDock es una herramienta de desarrollo, no una dependencia de ejecución.
+
+## Preferencias por interfaz y launcher — P69, 22/10/2026
+
+
+El adaptador fija el contexto de la interfaz y del launcher.
+Rutas de bases, locks, secretos, esquemas, identificadores y estado automático
+no aparecen como preferencias. Ocultar un campo no borra su valor persistente.
+El proyecto conserva su editor compartido, sus IDs y sus verificaciones VLF.
+
+
+### Creación de accesos Linux desde CLI (P118, entrega parcial)
+
+`lanctl shortcut --mode tui --name "LANCTL TUI"` muestra un plan JSON sin
+escribir. Repetir con `--create` crea el `.desktop`, sin reemplazar archivos
+existentes. `--launcher lanip` permite elegir otra aplicación. `--destination`
+selecciona dónde guardar el acceso; `--working-directory` es independiente y no
+selecciona un proyecto. `--icon` admite un archivo de icono opcional.
+
+En distribuciones compiladas, la carpeta predeterminada es la del ejecutable
+real (`sys.executable`), nunca el directorio de extracción. Desde fuentes debe
+indicarse `--distribution /ruta/a/los/ejecutables`; no se crean accesos al Python
+del entorno virtual. Por defecto el archivo se guarda junto a esos ejecutables;
+si la carpeta está protegida, elegir un destino del usuario: no hay elevación ni
+redirección silenciosa. CLI/TUI solicitan terminal; no solicita consola.
+La disponibilidad de se comprueba por su módulo de escritorio; la futura
+separación de componentes P117 necesitará integrar su inventario definitivo.
+
+No hay preguntas que bloqueen SSH o scripts: la vista previa es el paso de
+revisión; omitir `--create` cancela sin cambios. Se devuelve 0 al completar la
+vista previa o creación y 2 ante un fallo. No se aceptan argumentos libres,
+credenciales, reemplazo ni reparación. Las rutas ejecutables con `%` se rechazan
+por incompatibilidad comprobada con Gio; `=` no es válido según Desktop Entry.
+Según el escritorio puede ser necesario permitir el lanzamiento manualmente.
+La certificación nativa y de instalables permanece pendiente; esta entrega
+no modifica instaladores ni certifica su comportamiento.
+
+
+La creación requiere Windows PowerShell del sistema y WScript.Shell disponibles;
+si una política corporativa los bloquea, devuelve el diagnóstico sin intentar
+eludirla. Los datos se pasan como JSON por stdin, separados del código fijo.
+Se crea primero un archivo privado, se verifican sus propiedades y se publica
+sin sustituir archivos existentes. Esta implementación todavía requiere pruebas
+nativas de Windows y validación en distribuciones instaladas y portables.

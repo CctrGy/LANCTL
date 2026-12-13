@@ -18,9 +18,10 @@ def _rows(text, source, name, limit):
     rows = []
     for line in deque(text.splitlines(), maxlen=limit):
         level = None
-        if "ERROR_EVENT " in line:
+        marker = re.search(r"(?:^|\s)(ERROR_EVENT) ", line)
+        if marker:
             try:
-                event = json.loads(line.split("ERROR_EVENT ", 1)[1])
+                event = json.loads(line[marker.end() :])
                 level = int(event["level"])
             except (ValueError, KeyError, TypeError):
                 level = None

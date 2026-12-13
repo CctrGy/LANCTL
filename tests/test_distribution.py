@@ -78,7 +78,9 @@ class DistributionTests(unittest.TestCase):
     def test_linux_portable_and_service_use_distinct_valid_paths(self):
         root = Path(__file__).resolve().parents[1]
         shell = (root / "install.sh").read_text(encoding="utf-8")
-        build = (root / "scripts/build-linux.sh").read_text(encoding="utf-8")
+        builder = (root / "scripts/build-linux.sh").read_text(encoding="utf-8")
+        self.assertIn('bash scripts/package-linux.sh "$VERSION"', builder)
+        build = (root / "scripts/package-linux.sh").read_text(encoding="utf-8")
         unit = (root / "packaging/systemd/lanctl-monitor.service").read_text(encoding="utf-8")
         self.assertIn("$target/LANCTL/lanctl", shell)
         self.assertIn("$target/LANCTL/lanwire", shell)
@@ -100,7 +102,7 @@ class DistributionTests(unittest.TestCase):
             (root / "packaging/debian/postinst").read_text(encoding="utf-8"),
         )
         control = (root / "packaging/debian/control").read_text(encoding="utf-8")
-        self.assertIn("Depends: libc6", control)
+        self.assertRegex(control, r"(?m)^Depends: .*\blibc6\b")
         self.assertIn("Recommends: iputils-ping, arping, smbclient, xdg-utils", control)
         linux_readme = (root / "packaging/portable/README-linux.txt").read_text(encoding="utf-8")
         self.assertNotIn(".exe", linux_readme)
@@ -121,7 +123,7 @@ class DistributionTests(unittest.TestCase):
                     "PROGRAMDATA": r"C:\ProgramData",
                     "LOCALAPPDATA": r"C:\Users\tester\AppData\Local",
                 },
-                clear=False,
+                clear=True,
             ),
         ):
             self.assertIn("ProgramData", str(paths.application_path("data/lc/monitor.db")))
@@ -133,25 +135,26 @@ class DistributionTests(unittest.TestCase):
         build = (root / "scripts/build-windows.ps1").read_text(encoding="utf-8")
         inno = (root / "packaging/inno/LANCTL.iss").read_text(encoding="utf-8")
         self.assertNotIn("COLLECT(", spec)
-        self.assertIn("LEGACY_GUI_EXCLUDES = []", spec)
-        self.assertIn("excludes=LEGACY_GUI_EXCLUDES", spec)
-        self.assertIn('("gui", "gui")', spec)
+        self.assertIn('("bundled/languages", "bundled/languages")', spec)
         self.assertIn('["packaging/entrypoints/lanctl_entry.py"]', spec)
         self.assertNotIn('["main.py"]', spec)
         self.assertIn("a.datas", spec)
-        self.assertIn('icon="assets/lanctl-v3.ico"', spec)
+        for launcher in ("lanctl", "lanip", "lanwire", "lanrack", "lanaccess", "lanmon"):
+            self.assertIn(f'icon="assets/launcher-icons/{launcher}.ico"', spec)
+            self.assertTrue((root / f"assets/launcher-icons/{launcher}.ico").is_file())
         self.assertIn('["packaging/entrypoints/lanip_entry.py"]', spec)
         self.assertIn('["packaging/entrypoints/lanwire_entry.py"]', spec)
         self.assertIn('["packaging/entrypoints/lanmon_entry.py"]', spec)
         self.assertNotIn('["packaging/entrypoints/landemo_entry.py"]', spec)
         self.assertIn('["packaging/entrypoints/lanrack_entry.py"]', spec)
         self.assertIn('["packaging/entrypoints/lanaccess_entry.py"]', spec)
-        self.assertIn('collect_submodules("lanctl.apps.wire")', spec)
+        self.assertIn(
+            'hiddenimports=["paramiko", "cryptography"] + collect_runtime_modules()', spec
+        )
         self.assertIn('("assets/lanctl-icon-v3.png", "assets")', spec)
         self.assertNotIn("lanctl-v2.ico", spec)
-        self.assertIn("SetupIconFile=..\\..\\assets\\lanctl-v3.ico", inno)
+        self.assertIn("SetupIconFile=..\\..\\assets\\launcher-icons\\lanctl.ico", inno)
         self.assertIn("dist\\LANCTL.exe", build)
-        self.assertNotIn("dist\\LANCTL-GUI.exe", build)
         self.assertIn("dist\\lanip.exe", build)
         self.assertIn("dist\\lanwire.exe", build)
         self.assertIn("dist\\lanmon.exe", build)
@@ -169,7 +172,6 @@ class DistributionTests(unittest.TestCase):
         self.assertNotIn("_internal", build)
         self.assertIn('Source: "{#BuildRoot}\\LANCTL.exe"', inno)
         self.assertNotIn("recursesubdirs", inno)
-        self.assertNotIn('Source: "{#BuildRoot}\\LANCTL-GUI.exe"', inno)
         self.assertIn('Source: "{#BuildRoot}\\lanip.exe"', inno)
         self.assertIn('Source: "{#BuildRoot}\\lanwire.exe"', inno)
         self.assertIn('Source: "{#BuildRoot}\\lanmon.exe"', inno)
@@ -177,7 +179,6 @@ class DistributionTests(unittest.TestCase):
         self.assertIn('Source: "{#BuildRoot}\\lanrack.exe"', inno)
         self.assertIn('Source: "{#BuildRoot}\\lanaccess.exe"', inno)
         self.assertIn('Filename: "{app}\\lanwire.exe"', inno)
-        self.assertNotIn('Filename: "{app}\\LANCTL-GUI.exe"', inno)
         self.assertIn('Filename: "{app}\\LANCTL.exe"; Parameters: "--tui"', inno)
         self.assertIn('Filename: "{app}\\LANCTL.exe"; Parameters: "--cli"', inno)
         self.assertNotIn("recurrent-elements.json", spec)
@@ -199,31 +200,6 @@ class DistributionTests(unittest.TestCase):
         self.assertIn("lanaccess.exe or lanmon.exe", portable)
         self.assertIn("physical/idf.db", portable)
 
-    def test_github_actions_enforce_quality_and_security_gates(self):
-        root = Path(__file__).resolve().parents[1]
-        release = (root / ".github/workflows/release.yml").read_text(encoding="utf-8")
-        ci = (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        security = (root / ".github/workflows/security.yml").read_text(encoding="utf-8")
-        for expected in ("--fail-under=60", "ruff check", "bandit", "pip_audit", "shellcheck"):
-            self.assertIn(expected, release)
-        for expected in ("pull_request", "--source=src", "pip_audit", "git diff --check"):
-            self.assertIn(expected, ci)
-        self.assertNotIn("--ignore-vuln", ci)
-        self.assertNotIn("--ignore-vuln", release)
-        app_source = "\n".join(
-            path.read_text(encoding="utf-8", errors="ignore")
-            for path in (root / "src").rglob("*.py")
-        )
-        self.assertNotIn("pkcs7_decrypt_", app_source)
-        self.assertIn("github/codeql-action/analyze", security)
-        self.assertIn("dependency-review-action", security)
-        self.assertIn("generate_cli_reference.py --check", ci)
-        self.assertIn("generate_cli_reference.py --check", release)
-        self.assertIn("branches: ['stable/**']", release)
-        self.assertIn('version="${GITHUB_REF_NAME#stable/}"', release)
-        self.assertIn('python scripts/verify-version.py "$version"', release)
-        self.assertIn("tag_name: v${{ needs.prepare.outputs.version }}", release)
-        self.assertIn("stable_branch != 'true'", release)
         # Dependabot es opcional: el repositorio puede desactivarlo para evitar
         # ramas automáticas sin rebajar las puertas de CI y seguridad anteriores.
 

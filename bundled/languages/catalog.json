@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "languages": [
+    {
+      "code": "en",
+      "nativeName": "English",
+      "file": "english.lang",
+      "sha256": "7ec52fbab19a676abf27a7f31bdcff9cf70715b2a0dacedb72fe53c1b46e7a95"
+    },
+    {
+      "code": "es",
+      "nativeName": "Español",
+      "file": "spanish.lang",
+      "sha256": "4114b422ae9a8f906a07db67187278ccb3db931e322e9c3fb8061cae7fa7c8c1"
+    }
+  ]
+}

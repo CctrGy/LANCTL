@@ -30,7 +30,7 @@ if [[ -n "$VERSION" && ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\
 if ((UNINSTALL)); then
   ((ASSUME_YES)) || { read -r -p 'Uninstall LANCTL while preserving /var/lib/lanctl and /etc/lanctl? [y/N] ' answer; [[ "$answer" =~ ^[YySs]$ ]] || exit 1; }
   command -v apt-get >/dev/null || { echo 'DEB uninstall is unavailable on this platform' >&2; exit 1; }
-  sudo apt-get remove lanctl
+  if ((ASSUME_YES)); then sudo apt-get remove -y lanctl; else sudo apt-get remove lanctl; fi
   exit 0
 fi
 for tool in curl sha256sum python3; do command -v "$tool" >/dev/null || { echo "Missing dependency: $tool" >&2; exit 1; }; done
@@ -67,7 +67,11 @@ with tarfile.open(sys.argv[1],'r:gz') as archive:
 PY
   staging="$(mktemp -d -p "$tmp" staging.XXXXXXXX)"; tar -xzf "$tmp/$artifact" -C "$staging"
   target="/opt/lanctl-$resolved"; [[ ! -e "$target" ]] || { echo "$target already exists" >&2; exit 1; }
-  sudo install -d -m 0755 "$target"; sudo cp -a "$staging"/. "$target"/
+  sudo install -d -m 0755 "$target"
+  sudo cp -a --no-preserve=ownership "$staging"/. "$target"/
+  sudo chmod 0755 "$target"
+  # System-wide code uses per-user XDG state; direct extraction stays portable.
+  sudo rm -f -- "$target/LANCTL/LANCTL.portable"
   sudo ln -sfn "$target/LANCTL/lanctl" /usr/local/bin/lanctl
   sudo ln -sfn "$target/LANCTL/lanip" /usr/local/bin/lanip
   sudo ln -sfn "$target/LANCTL/lanwire" /usr/local/bin/lanwire

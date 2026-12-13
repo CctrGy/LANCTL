@@ -11,7 +11,6 @@ EXAMPLE_PLUGIN_ID = "lanctl.example.network-summary"
 BUILTIN_PLUGIN_IDS = frozenset(
     {
         EXAMPLE_PLUGIN_ID,
-        "lanctl.theme.default",
     }
 )
 
@@ -90,12 +89,22 @@ meta/public-key.pem          # requerido si existe signature
 ## plugin.info
 
 Campos: `schemaVersion`, `id`, `name`, `version`, `description`, `author`,
-`entryPoint`, `runtime`, `lanctl.minimumVersion`, `lanctl.maximumVersion`,
+`entryPoint`, `runtime`, `runtimeApiVersion`, `lanctl.minimumVersion`, `lanctl.maximumVersion`,
 `permissions`, `capabilities` y `depends`.
 
 Runtimes:
 - `isolated`: ejecuta Python en un proceso separado con timeout, memoria y presupuesto de llamadas.
 - `trusted`: ejecuta `activate(api)` dentro del proceso y necesita `--trust`.
+
+`runtimeApiVersion: 2` opta por RPC versionado dentro de `isolated`: concesión
+por generación, permisos por llamada y terminación confirmada al revocar.
+Admite `log`, `settings`, `require`, funciones con `FunctionResult`, suscripción
+y emisión de eventos del Core, extensiones y lectura JSON del inventario.
+No ejecuta callbacks de plugins heredados desde el RPC. Red, credenciales,
+almacenamiento, monitorización y contratos personalizados necesitan adaptadores
+antes de migrar sus paquetes. Sin este campo se conserva la API aislada v1.
+No se migran ni se conceden permisos automáticamente. `trusted` sigue en proceso
+y requiere reinicio para detener sus hilos nativos tras revocar.
 
 Capacidades reconocidas:
 `plugin`, `theme`, `language`, `settings`, `automation`, `network`, `analysis`,
@@ -124,7 +133,7 @@ Idioma:
 ## Permisos
 
 `events.listen`, `events.emit`, `events.register`, `functions.call`,
-`functions.register`, `command.register`, `theme.register`, `language.register`,
+`functions.register`, `command.register`, `language.register`,
 `settings.register`, `automation.register`, `network.register`,
 `analysis.register`, `ui-panel.register`, `ui-action.register`,
 `security.register`, `config.register`, `protocol.register`, `scanner.register`,
@@ -193,18 +202,24 @@ Es aislado, declarativo, no accede a red y solo lee el inventario local.
 
 
 def bootstrap_builtin_plugins(root: Path) -> None:
+    from lanctl.core.plugins.selection import selected_plugins
+
+    selected = selected_plugins(root)
     root.mkdir(parents=True, exist_ok=True)
     readme = root / "readme.md"
     if not readme.exists() or readme.read_text(encoding="utf-8") != PLUGIN_README:
         with locked_file(readme):
             atomic_write_text(readme, PLUGIN_README)
-    plugin = root / EXAMPLE_PLUGIN_ID
-    info = plugin / "plugin.info"
-    api_map = plugin / "api/api.map"
-    api_map.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write_json(info, EXAMPLE_MANIFEST)
-    atomic_write_json(api_map, EXAMPLE_API_MAP)
-    _install_builtin_theme(root)
+    if EXAMPLE_PLUGIN_ID in selected:
+        plugin = root / EXAMPLE_PLUGIN_ID
+        info = plugin / "plugin.info"
+        api_map = plugin / "api/api.map"
+        for path, value in ((info, EXAMPLE_MANIFEST), (api_map, EXAMPLE_API_MAP)):
+            # Installed protected resources need no rewrite on every normal-user start.
+            if path.exists() and json.loads(path.read_text(encoding="utf-8")) == value:
+                continue
+            with locked_file(path):
+                atomic_write_json(path, value)
     for package in (
         "lanctl.analysis.mac-vendor.lcp",
         "lanctl.discovery.mdns-ssdp.lcp",
@@ -212,33 +227,8 @@ def bootstrap_builtin_plugins(root: Path) -> None:
         "lanctl.network.wol.lcp",
         "lanctl.lab.network-emulator.lcp",
     ):
-        _install_builtin_package(root, f"bundled/{package}")
-
-
-def _install_builtin_theme(root: Path) -> None:
-    package = bundled_path("bundled/lanctl.theme.default.lcp")
-    if not package.is_file():
-        return
-    incoming = inspect_package(package)
-    installed_info = root / incoming.plugin_id / "plugin.info"
-    if installed_info.is_file():
-        try:
-            installed = json.loads(installed_info.read_text(encoding="utf-8"))
-            if installed.get("version") == incoming.version:
-                return
-        except (OSError, json.JSONDecodeError) as error:
-            from lanctl.core.errors import errors
-
-            errors.from_exception(
-                error,
-                origin="LANCTL.Plugins.Builtin.Theme",
-                code="PLUGINS.BUILTIN.MANIFEST.REPAIR",
-                level=16,
-                details={"pluginInfo": str(installed_info)},
-                print_output=False,
-                once_key="plugins.builtin.theme-manifest-repair",
-            )
-    install_package(package, root)
+        if package.removesuffix(".lcp") in selected:
+            _install_builtin_package(root, f"bundled/{package}")
 
 
 def _install_builtin_package(root: Path, relative: str) -> None:

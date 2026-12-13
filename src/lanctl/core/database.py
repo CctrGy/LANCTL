@@ -4,7 +4,8 @@ import hashlib
 import ipaddress
 import json
 from collections.abc import Iterable, Mapping
-from datetime import datetime
+from datetime import datetime, timedelta
+from uuid import uuid4
 
 from lanctl.apps.ip.domain.models import Device, normalize_cnf, normalize_mac
 from lanctl.apps.ip.domain.models.device import is_private_mac, reserved_device_role
@@ -27,7 +28,9 @@ class DeviceDatabase:
         # journal junto a esta base. Se recupera antes de exponer cualquiera
         # de las dos mitades, incluso si el consumidor abre primero devices.
         from lanctl.core.group_database import recover_device_group_transaction
+        from lanctl.core.storage_import import recover_for_paths
 
+        recover_for_paths((self.path,))
         recover_device_group_transaction(self.path)
         if not self.path.exists():
             self._revision = "missing"
@@ -44,18 +47,38 @@ class DeviceDatabase:
             raise ValueError(
                 f"la base de datos no está codificada como UTF-8: {self.path}"
             ) from error
-        if not isinstance(value, list):
-            # Es contenido externo inválido, no un uso incorrecto de la API.
-            raise ValueError(f"la base de datos debe contener una lista: {self.path}")
+        devices = self.validate_document(value, path=self.path)
+        self._revision = hashlib.sha256(raw).hexdigest()
+        return devices
 
+    @staticmethod
+    def validate_document(value, *, path="") -> list[Device]:
+        """Validate a decoded snapshot without reading or writing any store."""
+        from lanctl.shared.i18n import t
+
+        if not isinstance(value, list):
+            raise ValueError(t("LANCTL.STORAGE.ERROR.DEVICE_LIST", path=path))
         devices: list[Device] = []
+        identities = set()
         for item in value:
             if not isinstance(item, dict) or "IP" not in item or "MAC" not in item:
-                raise ValueError(
-                    f"cada registro de la base de datos debe tener al menos IP y MAC: {self.path}"
+                raise ValueError(t("LANCTL.STORAGE.ERROR.DEVICE_RECORD", path=path))
+            device = Device.from_dict(item)
+            identity = device.device_id.casefold()
+            if identity in identities:
+                from lanctl.core.errors import errors
+
+                event = errors.emit(
+                    origin="LANCTL.Storage.Inventory",
+                    code="STORAGE.INVENTORY.DUPLICATE_ID",
+                    level=48,
+                    message=t("LANCTL.STORAGE.ERROR.DUPLICATE_ID"),
+                    details={"recordIndex": len(devices)},
+                    print_output=False,
                 )
-            devices.append(Device.from_dict(item))
-        self._revision = hashlib.sha256(raw).hexdigest()
+                raise ValueError(f"{event.message} [{event.error_id}]")
+            identities.add(identity)
+            devices.append(device)
         return devices
 
     @transactional_method
@@ -81,7 +104,13 @@ class DeviceDatabase:
         mac_indexes = {
             device.mac.upper(): index for index, device in enumerate(devices) if device.mac
         }
-        ip_indexes = {device.ip: index for index, device in enumerate(devices)}
+        ip_counts = {}
+        for device in devices:
+            ip_counts[device.ip] = ip_counts.get(device.ip, 0) + 1
+        # An address reused by several manual entries is not sufficient identity.
+        ip_indexes = {
+            device.ip: index for index, device in enumerate(devices) if ip_counts[device.ip] == 1
+        }
         reserved_indexes = {
             role: index
             for index, device in enumerate(devices)
@@ -247,9 +276,11 @@ class DeviceDatabase:
 
     @transactional_method
     def _write(self, devices: list[Device], *, before: list[Device] | None = None) -> None:
+        document = [device.to_dict() for device in devices]
+        self.validate_document(document, path=self.path)
         if before is None:
             before = self.load() if self.path.exists() else []
-        atomic_write_json(self.path, [device.to_dict() for device in devices])
+        atomic_write_json(self.path, document)
         self._revision = hashlib.sha256(self.path.read_bytes()).hexdigest()
         self._audit_changes(before, devices)
 
@@ -560,8 +591,6 @@ class DeviceDatabase:
             device[deleted_field] = False
             device.cnf = "O"
         elif field == "description":
-            if len(value) > 42:
-                raise ValueError("la descripción no puede superar 42 caracteres")
             device.description = value or "-"
         elif field == "ip":
             try:
@@ -637,7 +666,19 @@ class DeviceDatabase:
         ip: str = "-",
         idf: str = "",
     ) -> Device:
-        normalized_mac = normalize_mac(mac)
+        return self._add_device(mac, name, alias, description, ip, idf, manual=False)
+
+    @transactional_method
+    def add_manual_device(self, mac="", name="", alias="", description="-", ip="-", idf=""):
+        """Create a provisional identity without requiring a discovered MAC.
+
+        A reused address is allowed only when no recently seen device owns it.
+        The legacy add_device contract keeps its stricter uniqueness policy.
+        """
+        return self._add_device(mac, name, alias, description, ip, idf, manual=True)
+
+    def _add_device(self, mac, name, alias, description, ip, idf, *, manual):
+        normalized_mac = normalize_mac(mac) if mac.strip() or not manual else ""
         if ip == "-":
             normalized_ip = "-"
         else:
@@ -645,8 +686,6 @@ class DeviceDatabase:
                 normalized_ip = str(ipaddress.IPv4Address(ip.strip()))
             except ipaddress.AddressValueError as error:
                 raise ValueError(f"dirección IPv4 no válida: {ip}") from error
-        if len(description) > 42:
-            raise ValueError("la descripción no puede superar 42 caracteres")
         if alias.upper() in ("GATEWAY", "BRODCAST"):
             raise ValueError(f"el alias {alias.upper()} está reservado")
         if idf:
@@ -655,10 +694,23 @@ class DeviceDatabase:
             idf = str(IDF.parse(idf))
 
         devices = self.load()
-        if any(device.mac == normalized_mac for device in devices):
+        if normalized_mac and any(device.mac == normalized_mac for device in devices):
             raise ValueError(f"ya existe un elemento con la MAC {normalized_mac}")
-        if normalized_ip != "-" and any(device.ip == normalized_ip for device in devices):
-            raise ValueError(f"la IP {normalized_ip} ya está en uso")
+        if normalized_ip != "-":
+            for existing in devices:
+                if existing.ip != normalized_ip:
+                    continue
+                active = False
+                if existing.last_seen:
+                    try:
+                        seen = datetime.fromisoformat(existing.last_seen).astimezone()
+                    except ValueError:
+                        # Unknown activity must not authorize an address collision.
+                        active = True
+                    else:
+                        active = seen >= datetime.now().astimezone() - timedelta(minutes=10)
+                if not manual or active:
+                    raise ValueError(f"la IP {normalized_ip} ya está en uso")
         if alias and any(device.alias.casefold() == alias.casefold() for device in devices):
             raise ValueError(f"el alias {alias} ya está en uso")
         if idf and any(device.idf.casefold() == idf.casefold() for device in devices):
@@ -672,6 +724,7 @@ class DeviceDatabase:
             alias=alias,
             description=description or "-",
             idf=idf,
+            device_id=f"dev_{uuid4().hex}" if manual else "",
         )
         devices.append(device)
         self._write(devices)

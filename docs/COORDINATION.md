@@ -25,6 +25,7 @@ sigue disponible para consumidores anteriores, pero las interfaces coordinadas
 se registran individualmente. Si hay varias ventanas, las órdenes requieren
 un ID de sesión; nunca se escoge arbitrariamente la última ventana abierta.
 
+
 ## Uso
 
 ```text
@@ -50,12 +51,13 @@ root forced-view settings --session ID
 
 ## Proyectos, escrituras y refresco
 
-- Cada sesión fija sus rutas de proyecto e inventario al arrancar. Seleccionar
-  otro proyecto cambia esa sesión y el último proyecto para aperturas futuras;
-  no cambia el proyecto de las sesiones ya abiertas.
+- La configuración compartida es la autoridad sobre el proyecto seleccionado.
+  Las sesiones interactivas la reconcilian al leer y durante el heartbeat, aun
+  si se perdió un evento o el escritor no tenía sesión. Las ventanas abiertas
+  actualizan contexto, datos y nombre de proyecto; no conservan una selección
+  independiente indefinidamente.
 - Las opciones generales continúan compartidas. Guardar opciones desde una
   sesión antigua no restaura su proyecto sobre el último proyecto seleccionado.
-- Los temporizadores de guardado conservan el contexto de su interfaz propietaria.
 - Dos sesiones sobre el mismo proyecto ven el mismo workspace. Los locks del SO,
   escrituras atómicas y journal devices/groups siguen protegiendo los datos;
   el registro de eventos no los sustituye.
@@ -64,9 +66,6 @@ root forced-view settings --session ID
 - Una recarga destructiva no descarta cambios pendientes cuando otra sesión
   mantiene abierto ese proyecto. Tampoco se materializa un archivo que cambió
   durante su lectura.
-- LANIP GUI/TUI y LANWIRE TUI reciben notificaciones. LANIP difiere la recarga
-  durante escaneos, formularios y ediciones; LANWIRE mientras edita un detalle.
-  No se inicia un escaneo al recibir una notificación.
 - Las consolas de comandos leen datos al ejecutar sus consultas; no se imprime
   salida asíncrona sobre el texto que el usuario está escribiendo.
 
@@ -95,8 +94,6 @@ LANCTL.Core.Storage.Changed
 LANCTL.Core.Config.Changed
 ```
 
-Orígenes de tareas: `LANCTL.Core.Command.Execute`,
-`LANCTL.Core.Storage.Transaction`, `LANCTL.GUI.Desktop.Operation`.
 
 ## Seguridad y recuperación
 
