@@ -172,6 +172,14 @@ exigiendo que el hilo real reintente en cuatro segundos y termine con la sesión
 No se amplía el timeout ni se cambia el comportamiento del producto. La rama
 estable permanece sin crear mientras se valida esta corrección de la prueba.
 
+La validación de la PR #36 detecta además que el registro global de locks de
+`test_import_acquires_all_targets_before_snapshot` incluía actividad de plugins
+ajena al destino importado. Se acota la instrumentación a ese directorio,
+normalizando rutas, y se añade un lock ajeno explícito para probar el aislamiento.
+La aserción conserva los tres locks esperados y su orden exacto. La inyección
+de escrituras de la prueba de prevalidación se acota al mismo destino, dejando
+pasar las escrituras reales de otros hilos. No se modifica la importación.
+
 ## Criterios exigidos para 0.3.5 estable
 
 Los resultados del commit final se consultan en los checks de la
