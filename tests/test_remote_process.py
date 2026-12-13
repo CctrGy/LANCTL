@@ -15,6 +15,16 @@ import pytest
 from lanctl.apps.access.remote_process import bounded_run
 
 
+def test_working_directory_is_scoped_to_child(tmp_path):
+    original = Path.cwd()
+    result = bounded_run(
+        [sys.executable, "-c", "import os; print(os.getcwd())"], timeout=10, cwd=tmp_path
+    )
+    assert result.returncode == 0
+    assert Path(result.stdout.strip()) == tmp_path
+    assert Path.cwd() == original
+
+
 def test_shell_is_rejected_before_starting_a_process(monkeypatch):
     spawn = Mock()
     monkeypatch.setattr(subprocess, "Popen", spawn)

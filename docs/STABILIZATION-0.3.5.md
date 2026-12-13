@@ -124,3 +124,9 @@ esta beta una certificación Linux ni de instaladores que no se haya ejecutado.
 Se guarda el estado local de la retirada de GUI, la separación de plugins y
 las correcciones CLI/TUI en `codex/0.3.5-beta.3`. Es una beta de desarrollo;
 no sustituye la referencia estable `0.3.5`.
+
+## Identificación 0.3.5-beta.5
+
+Se corrige la numeración del checkpoint local a `0.3.5-beta.5`, dado que
+las betas 3 y 4 ya existían en el historial remoto. Este cambio de identificación
+no integra por sí mismo las correcciones posteriores de la versión estable 0.3.5.

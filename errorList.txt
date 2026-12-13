@@ -64,7 +64,7 @@
 0e090779F7 | 43 | src/lanctl/core/group_database.py | 73 | src.lanctl.core.group_database.recover_device_group_transaction | raise
 0e09285B2D | 33 | src/lanctl/core/plugins/events.py | 45 | src.lanctl.core.plugins.events.EventRegistry.register | raise
 0e093DD8F0 | 32 | src/lanctl/apps/access/store.py | 127 | src.lanctl.apps.access.store.AccessStore.delete_user.operation | raise
-0e09CE0B2C | 36 | src/lanctl/apps/access/remote_process.py | 91 | src.lanctl.apps.access.remote_process.bounded_run | raise
+0e09CE0B2C | 36 | src/lanctl/apps/access/remote_process.py | 93 | src.lanctl.apps.access.remote_process.bounded_run | raise
 0e0A6C3A16 | 36 | src/lanctl/apps/wire/service.py | 268 | src.lanctl.apps.wire.service.WireService._endpoints | raise
 0e0A85D749 | 48 | src/lanctl/core/plugins/sources.py | 30 | src.lanctl.core.plugins.sources.PluginSources._validate | raise
 0e0AB38C47 | 48 | src/lanctl/core/plugins/package.py | 172 | src.lanctl.core.plugins.package._verify_signature | raise
@@ -310,7 +310,7 @@
 0e2FBE844C | 48 | src/lanctl/core/plugins/package.py | 185 | src.lanctl.core.plugins.package._verify_signature_bytes | raise
 0e2FEC029F | 31 | src/lanctl/apps/wire/service.py | 292 | src.lanctl.apps.wire.service.WireService._endpoints | raise
 0e30319C23 | 42 | src/lanctl/apps/ip/infrastructure/protocols/ssh.py | 335 | src.lanctl.apps.ip.infrastructure.protocols.ssh.open_colored_interactive | raise
-0e3074F52B | 36 | src/lanctl/apps/access/remote_process.py | 95 | src.lanctl.apps.access.remote_process.bounded_run | raise
+0e3074F52B | 36 | src/lanctl/apps/access/remote_process.py | 97 | src.lanctl.apps.access.remote_process.bounded_run | raise
 0e30A31C00 | 47 | src/lanctl/core/plugins/runtime_protocol.py | 225 | src.lanctl.core.plugins.runtime_protocol.RpcPeer.pump | raise
 0e30BCDA6F | 45 | src/lanctl/core/plugins/authorization.py | 86 | src.lanctl.core.plugins.authorization.RuntimeAuthorizations.guarded.invoke | raise
 0e30D0CCF5 | 31 | src/lanctl/apps/ip/interfaces/cli/commands/settings.py | 329 | src.lanctl.apps.ip.interfaces.cli.commands.settings._run_settings | raise
@@ -437,7 +437,7 @@
 0e4301B27D | 43 | src/lanctl/core/projects/provisional.py | 410 | src.lanctl.core.projects.provisional.provisional_operation | raise
 0e431F3002 | 33 | src/lanctl/apps/monitor/configuration.py | 231 | src.lanctl.apps.monitor.configuration.ProfileManager.delete.remove | raise
 0e432D0064 | 43 | src/lanctl/core/database.py | 698 | src.lanctl.core.database.DeviceDatabase._add_device | raise
-0e4343F3B3 | 36 | src/lanctl/apps/access/remote_process.py | 70 | src.lanctl.apps.access.remote_process.bounded_run | raise
+0e4343F3B3 | 36 | src/lanctl/apps/access/remote_process.py | 71 | src.lanctl.apps.access.remote_process.bounded_run | raise
 0e436CA306 | 43 | src/lanctl/core/config.py | 690 | src.lanctl.core.config._load_config | raise
 0e437EB181 | 42 | src/lanctl/apps/monitor/configuration.py | 147 | src.lanctl.apps.monitor.configuration.validate_profile | raise
 0e438D7B53 | 33 | src/lanctl/apps/ip/infrastructure/services/element_scanner.py | 161 | src.lanctl.apps.ip.infrastructure.services.element_scanner.parse_ports | raise

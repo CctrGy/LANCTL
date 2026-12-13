@@ -1,4 +1,4 @@
-LANCTL portable - CLI/TUI - 0.3.5-beta.3
+LANCTL portable - CLI/TUI - 0.3.5-beta.5
 =================================================
 
 Run LANCTL.exe, lanip.exe, lanwire.exe, lanrack.exe, lanaccess.exe or lanmon.exe

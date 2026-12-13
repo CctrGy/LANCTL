@@ -46,6 +46,9 @@ Al subir por primera vez una rama `stable/VERSION`, el workflow de Release:
 1. exige que `VERSION` coincida con `lanctl.__version__`;
 2. ejecuta pruebas, cobertura, formato, seguridad, referencias y catálogo de
    errores;
+   además exige el recorrido completo de aceptación CLI en Windows y Linux
+   con Python 3.10/3.11; tras compilar lo repite contra Windows x64 y Linux
+   amd64/arm64. Ningún fallo puede ignorarse para llegar a la publicación;
 3. valida que `packaging/clink/lanctl.lua` cubra todos los launchers, comandos,
    alias y opciones publicados por los parsers de esa versión mediante
    `tests/test_clink.py`; el archivo queda congelado con la rama estable y se

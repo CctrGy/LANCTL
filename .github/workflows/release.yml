@@ -11,7 +11,7 @@ on:
       version:
         description: Version without v prefix
         required: true
-        default: 0.3.5-beta.3
+        default: 0.3.5-beta.5
 
 permissions:
   contents: read
@@ -57,6 +57,10 @@ jobs:
           python scripts/verify-version.py "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "stable_branch=$stable_branch" >> "$GITHUB_OUTPUT"
+
+  cli-acceptance:
+    needs: prepare
+    uses: ./.github/workflows/cli-acceptance.yml
 
   validate:
     needs: prepare
@@ -128,7 +132,7 @@ jobs:
         with: {name: coverage-report, path: coverage.xml, if-no-files-found: error}
 
   windows:
-    needs: [prepare, validate]
+    needs: [prepare, validate, cli-acceptance]
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
@@ -164,6 +168,20 @@ jobs:
             $buildArguments.RequireSignature = $true
           }
           ./scripts/build-windows.ps1 @buildArguments
+      - name: Compiled Windows CLI acceptance gate
+        timeout-minutes: 20
+        shell: pwsh
+        run: |
+          python tools/test_cli_workflow.py --executable "$PWD/dist/LANCTL.exe" --results-dir .tool-reports/cli-acceptance-windows --timeout 60
+          if ($LASTEXITCODE -ne 0) { throw 'Compiled Windows CLI acceptance failed' }
+      - name: Preserve compiled Windows CLI diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-cli-acceptance-windows-x64-${{ github.sha }}
+          path: .tool-reports/cli-acceptance-windows/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Clean Windows install, update, demo and uninstall
         shell: pwsh
         run: |
@@ -232,7 +250,7 @@ jobs:
           if-no-files-found: error
 
   linux:
-    needs: [prepare, validate]
+    needs: [prepare, validate, cli-acceptance]
     strategy:
       fail-fast: false
       matrix:
@@ -251,6 +269,17 @@ jobs:
       - name: Build native package
         run: |
           ./scripts/build-linux.sh "${{ needs.prepare.outputs.version }}"
+      - name: Compiled Linux CLI acceptance gate
+        timeout-minutes: 20
+        run: python tools/test_cli_workflow.py --executable "$PWD/dist/LANCTL" --results-dir .tool-reports/cli-acceptance-linux --timeout 60
+      - name: Preserve compiled Linux CLI diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-cli-acceptance-linux-${{ matrix.arch }}-${{ github.sha }}
+          path: .tool-reports/cli-acceptance-linux/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Native install, update, launchers and uninstall
         shell: bash
         run: |
@@ -289,11 +318,17 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [prepare, windows, linux]
+    needs: [prepare, validate, cli-acceptance, windows, linux]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-    if: github.event_name == 'push'
+    if: >-
+      github.event_name == 'push' &&
+      needs.prepare.result == 'success' &&
+      needs.validate.result == 'success' &&
+      needs.cli-acceptance.result == 'success' &&
+      needs.windows.result == 'success' &&
+      needs.linux.result == 'success'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
