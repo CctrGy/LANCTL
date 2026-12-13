@@ -10,7 +10,7 @@ VLF y plugins LCP.
 [Documentación](#documentación) · [Desarrollo](#desarrollo-y-validación) ·
 [Releases](https://github.com/CctrGy/LANCTL/releases)
 
-> **Estado del checkout: `0.3.5-beta.5`, en desarrollo.** La suite actual utiliza
+> **Estado del checkout: `0.3.5-beta.6`, en desarrollo.** La suite actual utiliza
 > CLI, consola y TUI. Para instalar una versión publicada, consulta Releases;
 > para probar este código, sigue [Desarrollo y validación](#desarrollo-y-validación).
 > El seguimiento está en [Estabilización 0.3.5](docs/STABILIZATION-0.3.5.md).
@@ -177,6 +177,17 @@ lanip --cli
 `lanctl --tui` abre el panel de aplicaciones y `lanctl --cli` la consola raíz.
 Para acceder directamente al inventario usa `lanip --tui` o `lanip --cli`.
 Dentro del repositorio también pueden usarse `run.cmd --tui` y `run.cmd --cli`.
+
+`lanctl --git` muestra el repositorio, versión, rama, commit y estado de cambios
+de la copia ejecutada. En una distribución compilada utiliza la procedencia
+capturada durante la compilación, sin necesitar Git instalado; si esos datos
+no están disponibles, lo indica expresamente.
+
+Las opciones `--git`, `--github`, `--web` y `--reference` son complementarias
+de gestión e información. Pueden combinarse entre sí o con un modo de ejecución,
+por ejemplo `lanctl --git --tui` o `lanctl --web --github`. Si se utilizan solas,
+terminan después de mostrar la información o abrir los enlaces. Las opciones
+de la suite se escriben antes del launcher: `lanctl --git lanip --version`.
 
 El TUI adapta tablas, overlays y pestañas al ancho disponible. El escaneo se
 ejecuta en segundo plano, mantiene activo el teclado y puede cancelarse con
@@ -597,11 +608,11 @@ plan sin ejecutar). Consulta [repositoryTerminal](repositoryTerminal/README.md)
 para requisitos y ejemplos. No cambia la versión ni realiza Git/push.
 
 ```powershell
-.\scripts\build-windows.ps1 -Version 0.3.5-beta.5
+.\scripts\build-windows.ps1 -Version 0.3.5-beta.6
 ```
 
 ```sh
-./scripts/build-linux.sh 0.3.5-beta.5
+./scripts/build-linux.sh 0.3.5-beta.6
 ```
 
 Los builds generan metadatos, `SHA256SUMS.txt` y verifican el conjunto final.
@@ -687,15 +698,15 @@ El árbol se consulta en los parsers de la versión actual sin ejecutar comandos
 
 </details>
 
-## Versión en desarrollo: 0.3.5-beta.5
+## Versión en desarrollo: 0.3.5-beta.6
 
 Esta revisión está centrada en la línea de comandos (CLI) y las interfaces de
 terminal (TUI). Las interfaces gráficas de escritorio y de administración web han sido
 retiradas. Se conservan los servicios del backend y los flujos de datos
 compartidos entre aplicaciones.
 
-La estabilización continúa en `0.3.5-beta.5`; las siguientes revisiones usarán
-`0.3.5-beta.6`, `0.3.5-beta.7`, etc., hasta satisfacer las comprobaciones de
+La estabilización continúa en `0.3.5-beta.6`; las siguientes revisiones usarán
+`0.3.5-beta.7`, `0.3.5-beta.8`, etc., hasta satisfacer las comprobaciones de
 la versión `0.3.5`. Este README describe el checkout actual, no una nueva
 Release estable. El seguimiento está en [Estabilización 0.3.5](docs/STABILIZATION-0.3.5.md). Los instaladores de versiones anteriores conservan las funciones
 que tenían al publicarse. El punto de referencia anterior a esta retirada quedó

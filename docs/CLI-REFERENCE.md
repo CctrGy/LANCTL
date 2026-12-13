@@ -6,7 +6,7 @@ No lo edites manualmente; ejecuta `python tools/generate_cli_reference.py`.
 ## `LANCTL`
 
 ```text
-Usage: LANCTL [-h] [--version] [--deep-scan | --cli | -tui] [-web | -github | -reference]
+Usage: LANCTL [-h] [--version] [--deep-scan | --cli | -tui] [--git] [-web] [-github] [-reference]
               [--admin]
               LAUNCHER ...
 
@@ -30,13 +30,18 @@ Arguments:
 Options:
   -h, --help               Show this help and exit.
   --version                Show the common suite version and exit.
+  --admin                  Explicitly request UAC for an installed launcher on Windows.
+
+Execution modes:
   --deep-scan              L2/L3 discovery and physical topology by evidence; --deep-scan --help
   --cli, -cli              Open the main console.
   -tui, --tui              Open the main TUI.
+
+Management and information:
+  --git                    Show repository, branch, commit and local/build changes.
   -web, --web              Show and open the official website.
   -github, --github        Show and open the official GitHub.
   -reference, --reference  Show and open the official reference.
-  --admin                  Explicitly request UAC for an installed launcher on Windows.
 ```
 
 ## `LANCTL --deep-scan`

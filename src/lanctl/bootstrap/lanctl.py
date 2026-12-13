@@ -43,7 +43,8 @@ def build_parser() -> LANCTLArgumentParser:
         version=f"%(prog)s {__version__}",
         help=t("LANCTL.UI.TEXT.SHOW_THE_COMMON_SUITE_VERSION_AND_EXIT"),
     )
-    mode = parser.add_mutually_exclusive_group()
+    execution = parser.add_argument_group(t("LANCTL.SUITE.HELP.EXECUTION"))
+    mode = execution.add_mutually_exclusive_group()
     mode.add_argument(
         "--deep-scan",
         action="store_true",
@@ -55,13 +56,14 @@ def build_parser() -> LANCTLArgumentParser:
     mode.add_argument(
         "-tui", "--tui", action="store_true", help=t("LANCTL.UI.TEXT.OPEN_THE_MAIN_TUI")
     )
-    links = parser.add_mutually_exclusive_group()
+    management = parser.add_argument_group(t("LANCTL.SUITE.HELP.MANAGEMENT"))
+    management.add_argument("--git", action="store_true", help=t("LANCTL.SUITE.GIT.HELP"))
     for key, label in (
         ("web", t("LANCTL.SUITE.LINK.WEBSITE")),
         ("github", "GitHub"),
         ("reference", t("LANCTL.SUITE.LINK.REFERENCE")),
     ):
-        links.add_argument(
+        management.add_argument(
             f"-{key}",
             f"--{key}",
             action="store_true",
@@ -135,11 +137,54 @@ def _run_launcher(name: str, arguments: list[str]) -> int:
     return application(arguments)
 
 
+def _run_management(arguments: list[str]) -> tuple[list[str], int | None]:
+    flags = {"--git": "git"}
+    for key in ("web", "github", "reference"):
+        flags.update({f"-{key}": key, f"--{key}": key})
+    # Only consume root options: child commands own their argument values.
+    boundary = next(
+        (i for i, word in enumerate(arguments) if not word.startswith("-")), len(arguments)
+    )
+    requested = list(dict.fromkeys(flags[word] for word in arguments[:boundary] if word in flags))
+    if not requested or has_help_argument(arguments):
+        return arguments, None
+    remaining = [word for i, word in enumerate(arguments) if i >= boundary or word not in flags]
+    if remaining and remaining[0] not in {"--deep-scan", "--admin"}:
+        parser = build_parser()
+        parsed, unknown = parser.parse_known_args(remaining)
+        if unknown and not parsed.launcher:
+            parser.error("unrecognized arguments: " + " ".join(unknown))
+    import webbrowser
+
+    from lanctl.core.official_links import get_official_links, open_official_link
+
+    for key in requested:
+        if key == "git":
+            from lanctl.core.git_info import print_git_info
+
+            print_git_info()
+            continue
+        print(get_official_links()[key])
+        try:
+            open_official_link(key)
+        except (OSError, webbrowser.Error) as exc:
+            from lanctl.core.errors import errors
+
+            errors.from_exception(
+                exc, origin="LANCTL.Suite.Links.Open", code="SUITE.LINK.OPEN.FAILED", level=24
+            )
+            return remaining, 2
+    return remaining, None if remaining else 0
+
+
 @coordinated_launcher("lanctl")
 def main(argv: list[str] | None = None) -> int:
     initialize_language()
     configure_utf8_stdio()
     arguments = normalize_help_arguments(list(sys.argv[1:] if argv is None else argv))
+    arguments, management_result = _run_management(arguments)
+    if management_result is not None:
+        return management_result
     if arguments and arguments[0] in {"-plugin", "--plugin", "-plugins", "--plugins", "plugins"}:
         arguments[0] = "plugin"
     if arguments == ["plugin"]:
@@ -208,32 +253,6 @@ def main(argv: list[str] | None = None) -> int:
         return build_parser().parse_args(arguments)
     if arguments and arguments[0].casefold() in launcher_names:
         return _run_launcher(arguments[0].casefold(), arguments[1:])
-    if any(
-        word in {"-web", "--web", "-github", "--github", "-reference", "--reference"}
-        for word in arguments
-    ):
-        import webbrowser
-
-        from lanctl.core.official_links import get_official_links, open_official_link
-
-        parser = build_parser()
-        args = parser.parse_args(arguments)
-        if args.launcher or args.cli or args.tui or args.admin:
-            parser.error("usa el enlace oficial sin otros modos ni comandos")
-        key = next(key for key in get_official_links() if getattr(args, key))
-        # Plain complete URLs are clickable in capable terminals and remain useful
-        # when redirected; no escape sequences or shell interpolation are needed.
-        print(get_official_links()[key])
-        try:
-            open_official_link(key)
-        except (OSError, webbrowser.Error) as exc:
-            from lanctl.core.errors import errors
-
-            errors.from_exception(
-                exc, origin="LANCTL.Suite.Links.Open", code="SUITE.LINK.OPEN.FAILED", level=24
-            )
-            return 2
-        return 0
     if not arguments or arguments[0] in {"--cli", "-cli", "--tui", "-tui"}:
         from lanctl.apps.suite.interfaces import run_console
 

@@ -19,7 +19,16 @@ def collect_runtime_modules():
     return collect_submodules("lanctl")
 
 
+# Embed build provenance; installed apps never query a neighboring checkout.
+import json
+from lanctl.core.git_info import checkout_info
+
+BUILD_GIT = PROJECT_ROOT / "build" / "build-git.json"
+BUILD_GIT.parent.mkdir(parents=True, exist_ok=True)
+BUILD_GIT.write_text(json.dumps(checkout_info(PROJECT_ROOT)), encoding="utf-8")
+
 datas = collect_data_files("manuf") + [
+    (str(BUILD_GIT), "."),
     ("bundled/lanctl.analysis.mac-vendor.lcp", "bundled"),
     ("bundled/lanctl.discovery.mdns-ssdp.lcp", "bundled"),
     ("bundled/lanctl.discovery.windows-smb.lcp", "bundled"),

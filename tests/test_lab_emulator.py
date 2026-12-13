@@ -4,9 +4,24 @@ from pathlib import Path
 
 from lanctl.apps.ip.domain.discovery import DiscoveryProvider, require_real_target
 from lanctl.apps.ip.lab import LabDiscoveryProvider, LabRepository, generate_scenario
+from lanctl.core.plugins.isolated_runtime import IsolatedPluginRuntime
+from lanctl.core.plugins.package import install_package
+from lanctl.core.resources import bundled_path
 
 
 class LabEmulatorTests(unittest.TestCase):
+    def test_bundled_plugin_activates_in_the_real_isolated_runtime(self):
+        with tempfile.TemporaryDirectory() as directory:
+            manifest, source, _ = install_package(
+                bundled_path("bundled/lanctl.lab.network-emulator.lcp"), Path(directory)
+            )
+            runtime = IsolatedPluginRuntime(manifest.plugin_id, source / manifest.entry_point)
+            try:
+                runtime.start()
+                self.assertTrue(runtime.process.is_alive())
+            finally:
+                runtime.stop()
+
     def test_same_seed_is_reproducible(self):
         first = generate_scenario(name="office", profile="office", devices=30, seed=84521)
         second = generate_scenario(name="office", profile="office", devices=30, seed=84521)

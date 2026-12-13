@@ -1,5 +1,5 @@
 -- Autocompletado de LANCTL para Clink 1.3.23 o posterior.
--- Compatible con LANCTL 0.3.5-beta.5.
+-- Compatible con LANCTL 0.3.5-beta.6.
 -- Desarrollo: clink installscripts <ruta>\packaging\clink
 -- Instalación: <directorio-de-instalación>\clink\lanctl.lua
 
@@ -689,6 +689,6 @@ clink.argmatcher("lanctl", "lanctl.exe", "LANCTL.exe")
     :addarg(suite_commands)
     :addflags({ "--deep-scan" .. deep_scan,
         "-h", "--help", "/?", "--version", "--foreground", "--cli", "-cli", "-tui", "--tui", "--admin",
-        "-web", "--web", "-github", "--github", "-reference", "--reference"
+        "--git", "-web", "--web", "-github", "--github", "-reference", "--reference"
     })
     :nofiles()

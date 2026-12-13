@@ -555,6 +555,12 @@ UI_MESSAGES = {
         "Unsafe import path: {path}",
         "Ruta no segura en la importación: {path}",
     ),
+    "LANCTL.SUITE.HELP.EXECUTION": ("Execution modes", "Modos de ejecución"),
+    "LANCTL.SUITE.HELP.MANAGEMENT": ("Management and information", "Gestión e información"),
+    "LANCTL.SUITE.GIT.HELP": (
+        "Show repository, branch, commit and local/build changes.",
+        "Muestra repositorio, rama, commit y cambios locales o de compilación.",
+    ),
     "LANCTL.SUITE.LINK.HELP": (
         "Show and open the official {label}.",
         "Muestra y abre {label} oficial.",

@@ -347,6 +347,21 @@ def coordinated_launcher(launcher):
                 word in {"--help", "-h", "/?", "--version", "ephemeral", "-e"} for word in arguments
             ):
                 return function(argv, *args, **kwargs)
+            management_flags = {
+                "--git",
+                "-web",
+                "--web",
+                "-github",
+                "--github",
+                "-reference",
+                "--reference",
+            }
+            if (
+                launcher == "lanctl"
+                and arguments
+                and all(word in management_flags for word in arguments)
+            ):
+                return function(argv, *args, **kwargs)
             parent = current_session()
             # Interactive commands re-enter the same main; preserve their session.
             if parent and parent.launcher == launcher:

@@ -30,8 +30,36 @@ def test_arbitrary_destination_refused(key):
         open_official_link(key)
 
 
-@pytest.mark.parametrize("args", [["-web", "-github"], ["--tui", "-web"], ["-web", "lanip"]])
-def test_incompatible_options_do_not_open_browser(args):
+def test_management_links_can_be_combined(capsys):
+    with patch("lanctl.core.official_links.webbrowser.open", return_value=True) as browser:
+        assert main.__wrapped__(["--web", "--github", "--web"]) == 0
+    assert browser.call_count == 2
+    assert capsys.readouterr().out.splitlines() == [
+        get_official_links()["web"],
+        get_official_links()["github"],
+    ]
+
+
+def test_management_complements_execution():
+    with (
+        patch("lanctl.core.official_links.webbrowser.open", return_value=True),
+        patch("lanctl.apps.suite.interfaces.run_console", return_value=7) as console,
+        patch("lanctl.apps.access.settings_lifecycle._recover_on_startup"),
+    ):
+        assert main.__wrapped__(["--tui", "--web"]) == 7
+    console.assert_called_once_with(tui=True)
+
+
+def test_management_complements_child_command():
+    with (
+        patch("lanctl.core.official_links.webbrowser.open", return_value=True),
+        patch("lanctl.bootstrap.lanctl._run_launcher", return_value=8) as launcher,
+    ):
+        assert main.__wrapped__(["--github", "lanip", "--version"]) == 8
+    launcher.assert_called_once_with("lanip", ["--version"])
+
+
+def test_invalid_mode_combination_does_not_open_browser():
     with patch("lanctl.core.official_links.webbrowser.open") as browser, pytest.raises(SystemExit):
-        main.__wrapped__(args)
+        main.__wrapped__(["--tui", "--cli", "--web"])
     browser.assert_not_called()
