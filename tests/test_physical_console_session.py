@@ -225,10 +225,15 @@ def test_timer_retries_and_shuts_down_with_session(workspace, tmp_path):
                 original_thread = session._thread
                 nested.start()
                 assert session._thread is original_thread
-                session._deadlines = dict.fromkeys(session._deadlines, 0)
-                session._tick()
-                assert session.messages()
-                session._deadlines = dict.fromkeys(session._deadlines, 0)
+                # The worker owns these deadlines under the same lock. Without
+                # it, a tick can overwrite the injected retry with its stale
+                # five-minute deadline after this test sets the value to zero.
+                with session._lock:
+                    session._deadlines = dict.fromkeys(session._deadlines, 0)
+                    session._tick()
+                    assert session.messages()
+                    assert calls == 1
+                    session._deadlines = dict.fromkeys(session._deadlines, 0)
                 assert saved.wait(4)
         assert not session._thread.is_alive()
     assert "PC-01" in saved_inventory(first)["records"]

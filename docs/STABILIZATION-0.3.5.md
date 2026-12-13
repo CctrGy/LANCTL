@@ -161,6 +161,17 @@ metadatos ni los instalables de esta beta.
   el comportamiento certificado de beta 4. Las fuentes finales deben volver
   a superar CI antes de integrarse en `main` y crear `stable/0.3.5`.
 
+### Validación de main: sincronización de la prueba del temporizador
+
+La primera validación de `main` (`49046721192`) detecta una carrera en el test
+del guardado físico temporizado: modifica `_deadlines` sin el bloqueo del worker.
+Un tick concurrente puede sobrescribir el plazo inyectado con su instantánea
+anterior y posponer el reintento cinco minutos. El test sincroniza ahora esas
+modificaciones con `session._lock`, fuerza y comprueba el primer fallo, y sigue
+exigiendo que el hilo real reintente en cuatro segundos y termine con la sesión.
+No se amplía el timeout ni se cambia el comportamiento del producto. La rama
+estable permanece sin crear mientras se valida esta corrección de la prueba.
+
 ## Criterios exigidos para 0.3.5 estable
 
 Los resultados del commit final se consultan en los checks de la
