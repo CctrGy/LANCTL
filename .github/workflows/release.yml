@@ -11,7 +11,7 @@ on:
       version:
         description: Version without v prefix
         required: true
-        default: 0.3.5-beta.3
+        default: 0.3.5-beta.4
 
 permissions:
   contents: read

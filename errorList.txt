@@ -29,6 +29,7 @@
 0e02DD6BB3 | 31 | src/lanctl/apps/ip/interfaces/cli/commands/open.py | 139 | src.lanctl.apps.ip.interfaces.cli.commands.open.run_open | raise
 0e02E2B2C3 | 32 | src/lanctl/apps/rack/organization.py | 84 | src.lanctl.apps.rack.organization.mutate.change | raise
 0e02EB2721 | 42 | src/lanctl/apps/monitor/commands.py | 340 | src.lanctl.apps.ip.interfaces.cli.commands.monitor._assignment_action | raise
+0e0379A0FF | 49 | src/lanctl/core/file_transaction.py | 245 | src.lanctl.core.file_transaction._replace_file | raise
 0e03DDC47C | 47 | src/lanctl/core/plugins/manager.py | 965 | src.lanctl.core.plugins.manager.PluginManager._check_dependencies | raise
 0e03F1C29C | 49 | src/lanctl/core/group_database.py | 172 | src.lanctl.core.group_database.GroupDatabase._commit_pair | raise
 0e042B383D | 48 | src/lanctl/core/projects/workspace.py | 32 | LANCTL.Project.Workspace | diagnostic
@@ -428,7 +429,7 @@
 0e4074FFCC | 32 | src/lanctl/core/plugins/process_runtime.py | 110 | src.lanctl.core.plugins.process_runtime.ProcessPluginRuntime.start | raise
 0e40C129C5 | 31 | src/lanctl/apps/ip/interfaces/cli/commands/wol.py | 482 | src.lanctl.apps.ip.interfaces.cli.commands.wol._sequence_locked | raise
 0e40CBB849 | 42 | src/lanctl/core/persistence.py | 318 | src.lanctl.core.persistence.import_storage | raise
-0e4115E23A | 46 | src/lanctl/core/file_transaction.py | 50 | src.lanctl.core.file_transaction.InterProcessLock.acquire | raise
+0e4115E23A | 46 | src/lanctl/core/file_transaction.py | 52 | src.lanctl.core.file_transaction.InterProcessLock.acquire | raise
 0e4121699C | 18 | src/lanctl/core/projects/save_policy.py | 133 | LANCTL.Project.Autosave.Timer | diagnostic
 0e4148E0AF | 42 | src/lanctl/core/installation_inventory.py | 39 | src.lanctl.core.installation_inventory._plain_path | raise
 0e41B62588 | 42 | src/lanctl/apps/access/manager_cli.py | 422 | LANCTL.Access.CLI.Command | diagnostic
@@ -860,7 +861,7 @@
 0e83EA9CD1 | 36 | src/lanctl/apps/wire/tui/editor.py | 362 | src.lanctl.apps.wire.tui.editor.set_field | raise
 0e84620347 | 31 | src/lanctl/apps/wire/cli/commands.py | 201 | src.lanctl.apps.wire.cli.commands.CommandProcessor._idf_command | raise
 0e84668650 | 44 | src/lanctl/apps/access/auth.py | 194 | src.lanctl.apps.access.auth.AuthenticationService.authenticate_ssh_key | raise
-0e846B314A | 46 | src/lanctl/core/file_transaction.py | 70 | src.lanctl.core.file_transaction.InterProcessLock.acquire | raise
+0e846B314A | 46 | src/lanctl/core/file_transaction.py | 72 | src.lanctl.core.file_transaction.InterProcessLock.acquire | raise
 0e848459CA | 46 | src/lanctl/apps/ip/infrastructure/protocols/ssh.py | 258 | src.lanctl.apps.ip.infrastructure.protocols.ssh.run_remote_command | raise
 0e8497875C | 36 | src/lanctl/shared/language_contract.py | 29 | src.lanctl.shared.language_contract.read_document | raise
 0e84DE4F42 | 48 | src/lanctl/core/plugins/ui_contracts.py | 58 | src.lanctl.core.plugins.ui_contracts.validate_form_schema | raise
@@ -1115,12 +1116,12 @@
 0eA7C44A23 | 32 | src/lanctl/apps/ip/interfaces/cli/commands/group.py | 61 | src.lanctl.apps.ip.interfaces.cli.commands.group.run_group | raise
 0eA7C64F77 | 42 | src/lanctl/core/recurrent_elements.py | 33 | src.lanctl.core.recurrent_elements.RecurrentElementDatabase.load | raise
 0eA7D385C6 | 42 | src/lanctl/core/physical_placement.py | 252 | src.lanctl.core.physical_placement.validate_location | raise
-0eA7E5F466 | 49 | src/lanctl/core/file_transaction.py | 77 | src.lanctl.core.file_transaction.InterProcessLock.acquire | raise
+0eA7E5F466 | 49 | src/lanctl/core/file_transaction.py | 79 | src.lanctl.core.file_transaction.InterProcessLock.acquire | raise
 0eA80577A4 | 36 | src/lanctl/apps/wire/idf/sample_topology.py | 193 | src.lanctl.apps.wire.idf.sample_topology.validate_topology | raise
 0eA8572C86 | 33 | src/lanctl/core/paths.py | 104 | src.lanctl.core.paths.data_root | raise
 0eA85B3602 | 43 | src/lanctl/core/deep_scan_errors.py | 30 | LANCTL.DeepScan.Interfaces | diagnostic
 0eA88740B4 | 34 | src/lanctl/apps/ip/interfaces/cli/commands/modes.py | 156 | src.lanctl.apps.ip.interfaces.cli.commands.modes._run_global_command | print-error
-0eA8C2E8CD | 41 | src/lanctl/core/file_transaction.py | 82 | src.lanctl.core.file_transaction.InterProcessLock.release | raise
+0eA8C2E8CD | 41 | src/lanctl/core/file_transaction.py | 84 | src.lanctl.core.file_transaction.InterProcessLock.release | raise
 0eA8D5F3C3 | 42 | src/lanctl/core/persistence.py | 156 | src.lanctl.core.persistence.export_storage | raise
 0eA8D8BEE3 | 33 | src/lanctl/core/query.py | 53 | src.lanctl.core.query.matches_query | raise
 0eA9041487 | 33 | src/lanctl/apps/monitor/operations.py | 21 | src.lanctl.apps.monitor.operations.BoundedRunner.run | raise

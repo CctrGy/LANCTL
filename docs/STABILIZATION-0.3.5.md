@@ -120,6 +120,28 @@ metadatos ni los instalables de esta beta.
 - Metadatos sincronizados a `0.3.5-beta.3`. Certificación final pendiente sobre
   este commit; no se ha publicado una versión estable.
 
+## Beta 4 — 13/12/2026
+
+- La beta 3 supera la construcción y certificación nativa completa de Setup/ZIP
+  Windows y DEB/tarballs Linux amd64/arm64 (run `49043829088`). Los tarballs
+  funcionan extraídos como portátiles y mediante el bootstrap del sistema,
+  con permisos de usuario normal y datos XDG fuera del código.
+- Suite Linux beta 3: 1826 pruebas correctas y 29 omisiones; cobertura con
+  ramas 72,03 %. Windows requiere corregir el aislamiento de ProgramFiles en
+  la prueba del desinstalador y el fallo remoto intermitente de Python 3.10.
+- La repetición local reproduce el fallo remoto en la quinta pasada del módulo.
+  El diagnóstico del hijo identifica `WinError 5` al reemplazar su JSON de estado,
+  incluso con los lectores cooperativos sincronizados.
+- Las escrituras atómicas reintentan durante un máximo de un segundo solo
+  los errores de acceso/compartición Windows 5, 32 y 33. Se conserva el archivo
+  anterior hasta el reemplazo y se propaga cualquier fallo persistente; POSIX
+  y los demás errores conservan su comportamiento. Una prueba Windows mantiene
+  abierto un lector real, exige que el escritor espere y verifica el contenido
+  completo tras cerrarlo. Otra prueba comprueba agotamiento acotado y limpieza.
+- Pruebas iniciales de transacciones y recuperación: 53 correctas en
+  Windows/Python 3.10. Metadatos sincronizados a `0.3.5-beta.4`; la matriz y
+  los artefactos de esta revisión deben certificarse antes de promoverla.
+
 ## Condiciones para 0.3.5 estable
 
 - [ ] Suite completa sobre las fuentes finales en Windows y Linux, con las
