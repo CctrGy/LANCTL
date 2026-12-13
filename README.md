@@ -8,7 +8,7 @@ continúa la estabilización de 0.3.5. Cambiar `.web/` no publica automáticamen
 Suite CLI/TUI para descubrir, inventariar, diagnosticar y administrar
 infraestructuras LAN desde Windows, Linux y Raspberry Pi OS.
 
-## Versión en desarrollo: 0.3.5-beta.2
+## Versión en desarrollo: 0.3.5-beta.3
 
 Esta revisión está centrada en la línea de comandos (CLI) y las interfaces de
 terminal (TUI). Se están retirando las interfaces gráficas de escritorio y de
@@ -16,7 +16,7 @@ administración web, junto con sus recursos y dependencias exclusivos. El objeti
 es conservar los servicios del backend, sus correcciones y los flujos de datos
 compartidos entre aplicaciones.
 
-La estabilización continúa en `0.3.5-beta.2`; las siguientes revisiones usarán
+La estabilización continúa en `0.3.5-beta.3`; las siguientes revisiones usarán
 `0.3.5-beta.3`, `0.3.5-beta.4`, etc., hasta satisfacer las comprobaciones de
 la versión `0.3.5`. Este README describe el checkout actual, no una nueva
 Release estable. El seguimiento está en [Estabilización 0.3.5](docs/STABILIZATION-0.3.5.md). Los instaladores de versiones anteriores conservan las funciones
@@ -593,11 +593,11 @@ plan sin ejecutar). Consulta [repositoryTerminal](repositoryTerminal/README.md)
 para requisitos y ejemplos. No cambia la versión ni realiza Git/push.
 
 ```powershell
-.\scripts\build-windows.ps1 -Version 0.3.5-beta.2
+.\scripts\build-windows.ps1 -Version 0.3.5-beta.3
 ```
 
 ```sh
-./scripts/build-linux.sh 0.3.5-beta.2
+./scripts/build-linux.sh 0.3.5-beta.3
 ```
 
 Los builds generan metadatos, `SHA256SUMS.txt` y verifican el conjunto final.

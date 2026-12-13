@@ -81,7 +81,7 @@
 0e0C65A9AD | 12 | src/lanctl/apps/ip/infrastructure/services/lan_scanner.py | 497 | src.lanctl.apps.ip.infrastructure.services.lan_scanner.LanScanner.scan | diagnostic
 0e0C763EF8 | 31 | src/lanctl/apps/ip/interfaces/cli/commands/group.py | 82 | src.lanctl.apps.ip.interfaces.cli.commands.group.run_group | raise
 0e0C86209C | 36 | src/lanctl/apps/ip/lab/scenario.py | 70 | src.lanctl.apps.ip.lab.scenario.generate_scenario | raise
-0e0C8C6619 | 36 | src/lanctl/apps/access/service.py | 111 | src.lanctl.apps.access.service.AccessService.configure | raise
+0e0C8C6619 | 36 | src/lanctl/apps/access/service.py | 114 | src.lanctl.apps.access.service.AccessService.configure | raise
 0e0C955571 | 42 | src/lanctl/core/vault_crypto.py | 38 | src.lanctl.core.vault_crypto.decrypt | raise
 0e0CC4A288 | 32 | src/lanctl/apps/ip/interfaces/cli/commands/plugin.py | 386 | src.lanctl.apps.ip.interfaces.cli.commands.plugin._publisher_revoke | raise
 0e0CC9AF98 | 36 | src/lanctl/apps/access/settings.py | 60 | src.lanctl.apps.access.settings.validate_remote_settings | raise
@@ -728,7 +728,7 @@
 0e7020F157 | 36 | src/lanctl/apps/access/remote_setup.py | 80 | src.lanctl.apps.access.remote_setup._installed_store_path | raise
 0e7041C5BD | 41 | src/lanctl/apps/access/runtime_state.py | 126 | src.lanctl.apps.access.runtime_state._stop_owner | raise
 0e706A3E23 | 34 | src/lanctl/apps/access/auth.py | 106 | src.lanctl.apps.access.auth.AuthenticationService.add_user | raise
-0e709D1702 | 18 | src/lanctl/apps/access/service.py | 208 | LANCTL.Access.Audit | diagnostic
+0e709D1702 | 18 | src/lanctl/apps/access/service.py | 211 | LANCTL.Access.Audit | diagnostic
 0e70A054EF | 45 | src/lanctl/core/plugins/runtime_protocol.py | 144 | src.lanctl.core.plugins.runtime_protocol.RpcPeer._send | raise
 0e70A9D681 | 43 | src/lanctl/core/plugins/process_runtime.py | 209 | src.lanctl.core.plugins.process_runtime.ProcessPluginRuntime._record_failure | diagnostic
 0e70AC5E3F | 36 | src/lanctl/apps/rack/organization.py | 27 | src.lanctl.apps.rack.organization.organization | raise
@@ -1030,7 +1030,7 @@
 0e9BBD25C6 | 36 | src/lanctl/apps/access/auth.py | 109 | src.lanctl.apps.access.auth.AuthenticationService.add_user | raise
 0e9BBD7732 | 31 | src/lanctl/apps/wire/idf/database.py | 313 | src.lanctl.apps.wire.idf.database.IDFDatabaseManager.edit_port.edit | raise
 0e9BC7123A | 42 | src/lanctl/core/recurrent_elements.py | 49 | src.lanctl.core.recurrent_elements.RecurrentElementDatabase.load | raise
-0e9C325967 | 42 | src/lanctl/apps/access/service.py | 143 | src.lanctl.apps.access.service.AccessService.enable.operation | raise
+0e9C325967 | 42 | src/lanctl/apps/access/service.py | 146 | src.lanctl.apps.access.service.AccessService.enable.operation | raise
 0e9C66B7C8 | 43 | src/lanctl/core/database.py | 713 | src.lanctl.core.database.DeviceDatabase._add_device | raise
 0e9CBD3A2F | 36 | src/lanctl/apps/access/settings_lifecycle.py | 311 | src.lanctl.apps.access.settings_lifecycle._validate_journal | raise
 0e9D8D9590 | 31 | src/lanctl/apps/wire/cli/commands.py | 191 | src.lanctl.apps.wire.cli.commands.CommandProcessor._idf_command | raise
@@ -1176,7 +1176,7 @@
 0eAFB35BAA | 43 | src/lanctl/core/database.py | 589 | src.lanctl.core.database.DeviceDatabase._edit_device_in_memory | raise
 0eAFEA3096 | 42 | src/lanctl/core/physical_placement.py | 80 | src.lanctl.core.physical_placement.span | raise
 0eB008F0FC | 47 | src/lanctl/core/plugins/runtime_protocol.py | 83 | src.lanctl.core.plugins.runtime_protocol._decode | raise
-0eB0732069 | 34 | src/lanctl/apps/access/service.py | 121 | src.lanctl.apps.access.service.AccessService.configure.operation | raise
+0eB0732069 | 34 | src/lanctl/apps/access/service.py | 124 | src.lanctl.apps.access.service.AccessService.configure.operation | raise
 0eB0D7D1EF | 33 | src/lanctl/core/plugins/api.py | 366 | src.lanctl.core.plugins.api._PluginMonitor.write_metric | raise
 0eB1346C6E | 47 | src/lanctl/core/plugins/smb_runtime.py | 389 | src.lanctl.core.plugins.smb_runtime.SMBService.inspect | raise
 0eB137D0C8 | 43 | src/lanctl/core/config.py | 696 | src.lanctl.core.config._load_config | raise
@@ -1202,7 +1202,7 @@
 0eB36C9EDE | 36 | src/lanctl/apps/wire/cli/commands.py | 329 | src.lanctl.apps.wire.cli.commands.CommandProcessor._idf_options | raise
 0eB38BB4EA | 34 | src/lanctl/core/plugins/manager.py | 326 | src.lanctl.core.plugins.manager.PluginManager._install_snapshot | raise
 0eB3D0B77D | 46 | src/lanctl/core/plugins/runtime_protocol.py | 190 | src.lanctl.core.plugins.runtime_protocol.RpcPeer.request | raise
-0eB3EAAFE8 | 36 | src/lanctl/apps/access/service.py | 158 | src.lanctl.apps.access.service.AccessService.disable | raise
+0eB3EAAFE8 | 36 | src/lanctl/apps/access/service.py | 161 | src.lanctl.apps.access.service.AccessService.disable | raise
 0eB4126FEC | 31 | src/lanctl/apps/ip/interfaces/cli/commands/wol.py | 722 | src.lanctl.apps.ip.interfaces.cli.commands.wol.run_wol | raise
 0eB42773A7 | 47 | src/lanctl/core/plugins/isolated_runtime.py | 193 | src.lanctl.core.plugins.isolated_runtime._windows_memory_job | raise
 0eB43246A4 | 46 | src/lanctl/apps/wire/xfile.py | 54 | src.lanctl.apps.wire.xfile.FileLock.acquire | raise
@@ -1430,7 +1430,7 @@
 0eD203FFDB | 43 | src/lanctl/core/database.py | 79 | src.lanctl.core.database.DeviceDatabase.validate_document | raise
 0eD21E76E7 | 36 | src/lanctl/apps/access/settings_lifecycle.py | 329 | src.lanctl.apps.access.settings_lifecycle._validate_journal | raise
 0eD25CE4DA | 38 | src/lanctl/apps/ip/interfaces/tui/main.py | 2696 | src.lanctl.apps.ip.interfaces.tui.main.LanctlTui._manual_save | diagnostic
-0eD286D301 | 42 | src/lanctl/apps/access/service.py | 149 | src.lanctl.apps.access.service.AccessService.enable.operation | raise
+0eD286D301 | 42 | src/lanctl/apps/access/service.py | 152 | src.lanctl.apps.access.service.AccessService.enable.operation | raise
 0eD28BC593 | 42 | src/lanctl/core/physical_placement.py | 194 | src.lanctl.core.physical_placement.apply_placement | raise
 0eD2F6B42A | 45 | src/lanctl/core/plugins/manager.py | 393 | src.lanctl.core.plugins.manager.PluginManager.uninstall | raise
 0eD2FFD638 | 47 | src/lanctl/core/plugins/manager.py | 358 | src.lanctl.core.plugins.manager.PluginManager._install_snapshot | raise
@@ -1525,7 +1525,7 @@
 0eDF817B46 | 36 | src/lanctl/apps/access/https_server.py | 192 | src.lanctl.apps.access.https_server.HttpsAccessServer.__init__.Handler._origin | raise
 0eDF870D17 | 43 | src/lanctl/core/credentials.py | 173 | src.lanctl.core.credentials.CredentialStore._load | raise
 0eDFE299FB | 42 | src/lanctl/core/persistence.py | 293 | src.lanctl.core.persistence.import_storage | raise
-0eE010DF62 | 18 | src/lanctl/apps/access/service.py | 208 | src.lanctl.apps.access.service.AccessService._audit | diagnostic
+0eE010DF62 | 18 | src/lanctl/apps/access/service.py | 211 | src.lanctl.apps.access.service.AccessService._audit | diagnostic
 0eE03B5CE3 | 42 | src/lanctl/core/updates.py | 88 | src.lanctl.core.updates.UpdateService._read | raise
 0eE081A7C2 | 47 | src/lanctl/core/plugins/registry.py | 34 | src.lanctl.core.plugins.registry.validate_registry | raise
 0eE0AA7A1D | 48 | src/lanctl/core/credentials.py | 223 | src.lanctl.core.credentials.CredentialStore.set | diagnostic
@@ -1548,7 +1548,7 @@
 0eE326FB60 | 06 | src/lanctl/apps/ip/infrastructure/services/lan_scanner.py | 329 | LANCTL.Scanner.ICMP.Retry | diagnostic
 0eE34F03E6 | 42 | src/lanctl/core/physical_placement.py | 58 | src.lanctl.core.physical_placement.require_pi_port | raise
 0eE3C4ACEF | 35 | src/lanctl/apps/ip/interfaces/cli/commands/wol.py | 238 | LANCTL.WOL.Resolve.MAC | diagnostic
-0eE3E0FDE3 | 36 | src/lanctl/apps/access/service.py | 132 | src.lanctl.apps.access.service.AccessService.enable | raise
+0eE3E0FDE3 | 36 | src/lanctl/apps/access/service.py | 135 | src.lanctl.apps.access.service.AccessService.enable | raise
 0eE3E17B02 | 46 | src/lanctl/core/deep_scan_errors.py | 52 | LANCTL.DeepScan.Network | diagnostic
 0eE406BEEC | 32 | src/lanctl/apps/access/remote_setup.py | 108 | src.lanctl.apps.access.remote_setup.InitialRemoteAccount.create | raise
 0eE4338449 | 18 | src/lanctl/core/plugins/manager.py | 264 | LANCTL.Plugin.Activation.Startup | diagnostic
@@ -1636,7 +1636,7 @@
 0eED2CC6F3 | 43 | src/lanctl/core/group_database.py | 269 | src.lanctl.core.group_database.GroupDatabase.create | raise
 0eED3256EB | 42 | src/lanctl/core/deep_scan_errors.py | 74 | src.lanctl.core.deep_scan_errors.dependency | diagnostic
 0eED4E5E56 | 42 | src/lanctl/apps/ip/interfaces/cli/commands/wol.py | 438 | src.lanctl.apps.ip.interfaces.cli.commands.wol._sequence_locked | raise
-0eED68A44D | 42 | src/lanctl/apps/access/service.py | 147 | src.lanctl.apps.access.service.AccessService.enable.operation | raise
+0eED68A44D | 42 | src/lanctl/apps/access/service.py | 150 | src.lanctl.apps.access.service.AccessService.enable.operation | raise
 0eEDE3BA95 | 41 | src/lanctl/apps/access/settings_lifecycle.py | 449 | src.lanctl.apps.access.settings_lifecycle.remote_settings_transaction | raise
 0eEE0B3D26 | 31 | src/lanctl/apps/ip/interfaces/cli/commands/history.py | 79 | src.lanctl.apps.ip.interfaces.cli.commands.history.run_history | raise
 0eEE158EE3 | 34 | src/lanctl/apps/ip/interfaces/cli/commands/modes.py | 197 | src.lanctl.apps.ip.interfaces.cli.commands.modes.run_global_cli | print-error

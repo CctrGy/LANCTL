@@ -99,6 +99,27 @@ metadatos ni los instalables de esta beta.
   en curso. Los binarios locales previos son evidencia de prueba; las nuevas
   fuentes requieren sus propios artefactos de CI.
 
+## Beta 3 — 13/12/2026
+
+- La beta 2 supera la certificación de paquetes Windows, Linux amd64 y arm64:
+  instalación, actualización, launchers y desinstalación. Run de paquetes:
+  `49042336951`. Linux y Windows/Python 3.11 superan la suite completa;
+  Windows/Python 3.10 registra un fallo de recuperación remota entre 1796 pruebas.
+- Las lecturas de configuración de Access comparten ahora el bloqueo de los
+  escritores. Una regresión concurrente exige esperar al final de la transacción
+  y no observar su estado intermedio. Pruebas de Access, recuperación, políticas
+  e instaladores: 112 correctas y 2 omisiones en Windows/Python 3.10.
+  El fallo previo de recuperación no se reprodujo en 20 repeticiones locales;
+  la nueva matriz completa sigue siendo necesaria.
+- El bootstrap Linux instala el tarball como código del sistema, con propietario
+  root y directorio accesible, y usa datos XDG por usuario. La extracción manual
+  conserva el marcador y sus datos portátiles. La certificación nativa ejecuta
+  ambos modos en amd64 y arm64 usando el archivo recién construido.
+- La desinstalación online propaga el código de salida nativo en Windows y
+  respeta `--yes` en Linux; pruebas sin privilegios ni acceso a red.
+- Metadatos sincronizados a `0.3.5-beta.3`. Certificación final pendiente sobre
+  este commit; no se ha publicado una versión estable.
+
 ## Condiciones para 0.3.5 estable
 
 - [ ] Suite completa sobre las fuentes finales en Windows y Linux, con las
