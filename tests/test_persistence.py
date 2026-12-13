@@ -188,10 +188,22 @@ def test_import_prevalidates_all_payloads_before_replacement(tmp_path: Path, mon
     first.write_text("[]", encoding="utf-8")
     last.write_text("{broken", encoding="utf-8")
     archive = export_storage([first, last], tmp_path / "export.zip")
+    destination = (tmp_path / "destination").resolve()
     writes = []
-    monkeypatch.setattr(file_transaction, "atomic_write_bytes", lambda *args: writes.append(args))
+    original = file_transaction.atomic_write_bytes
+
+    def track_write(path, payload):
+        if Path(path).resolve().parent == destination:
+            writes.append((path, payload))
+            return Path(path)
+        return original(path, payload)
+
+    monkeypatch.setattr(file_transaction, "atomic_write_bytes", track_write)
+    unrelated = tmp_path / "unrelated.json"
+    file_transaction.atomic_write_bytes(unrelated, b"[]")
+    assert unrelated.read_bytes() == b"[]"
     with pytest.raises(json.JSONDecodeError):
-        import_storage(archive, tmp_path / "destination")
+        import_storage(archive, destination)
     assert writes == []
 
 
@@ -204,16 +216,21 @@ def test_import_acquires_all_targets_before_snapshot(tmp_path: Path, monkeypatch
     for path in files:
         path.write_text("[]", encoding="utf-8")
     archive = export_storage(files, tmp_path / "export.zip")
-    destination = tmp_path / "destination"
+    destination = (tmp_path / "destination").resolve()
     acquired = []
     original = file_transaction.InterProcessLock.acquire
 
     def track(lock):
         result = original(lock)
-        acquired.append(lock.path)
+        if lock.path.resolve().parent == destination:
+            acquired.append(lock.path.resolve())
         return result
 
     monkeypatch.setattr(file_transaction.InterProcessLock, "acquire", track)
+    # Other application threads may use the global lock class concurrently.
+    # Their locks must not contaminate the import's ordered acquisition trace.
+    with file_transaction.InterProcessLock(tmp_path / "unrelated.lock"):
+        pass
     import_storage(archive, destination)
     assert acquired[:3] == [
         destination / ".lanctl-import.transaction.lock",
@@ -325,9 +342,20 @@ def test_import_validates_known_contracts_before_any_write(tmp_path, monkeypatch
     devices.write_bytes(b"[]")
     groups.write_bytes(b"{}")
     archive = export_storage([devices, groups], tmp_path / "export.zip")
-    destination = tmp_path / "destination"
+    destination = (tmp_path / "destination").resolve()
     writes = []
-    monkeypatch.setattr(file_transaction, "atomic_write_bytes", lambda *args: writes.append(args))
+    original = file_transaction.atomic_write_bytes
+
+    def track_write(path, payload):
+        if Path(path).resolve().parent == destination:
+            writes.append((path, payload))
+            return Path(path)
+        return original(path, payload)
+
+    monkeypatch.setattr(file_transaction, "atomic_write_bytes", track_write)
+    unrelated = tmp_path / "unrelated.json"
+    file_transaction.atomic_write_bytes(unrelated, b"[]")
+    assert unrelated.read_bytes() == b"[]"
     with pytest.raises(ValueError):
         import_storage(
             archive,
