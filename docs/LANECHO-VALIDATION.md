@@ -37,9 +37,6 @@ no ejecutada en Linux; los permisos POSIX requieren verificación en esa platafo
 
 ## Cambio
 
-Cliente compartido `lanecho/1`, `scan -echo`, filtro histórico de inventario en
-CLI/TUI/GUI, fase final opcional del escaneo L3 y opciones equivalentes para
-`lanctl --deep-scan`. Referencia funcional: [LANECHO.md](LANECHO.md).
 
 ## Comprobaciones realizadas
 
@@ -59,8 +56,6 @@ CLI/TUI/GUI, fase final opcional del escaneo L3 y opciones equivalentes para
   inválidos y controles de terminal, origen fuera de alcance, límites, broadcast
   asociado a interfaz, equipo descubierto únicamente mediante Echo, conservación
   de identidad e historial, bloqueo de laboratorio y veto de plugins.
-- Configuración: visibilidad CLI/TUI/GUI, persistencia, estados ACTIVE/DISABLED,
-  validación por servicio y rechazo de lotes inválidos sin modificar el archivo.
 - Fallos: diagnóstico Echo propio sin perder resultados L3 y propagación de
   cancelación. El informe profundo conserva las incidencias de la fase.
 - Ruff sobre todos los módulos modificados: correcto. Formato global: correcto.
@@ -75,13 +70,8 @@ CLI/TUI/GUI, fase final opcional del escaneo L3 y opciones equivalentes para
 Comando de batería relacionada:
 
 ```text
-python -m pytest -q tests/test_echo.py tests/test_scan.py tests/test_deep_scan.py tests/test_deep_scan_errors.py tests/test_cli.py tests/test_tui.py tests/test_settings.py tests/test_settings_catalog.py tests/test_settings_policy.py tests/test_network_interfaces.py tests/test_clink.py tests/test_config_isolation.py tests/test_gui_support.py tests/test_language_presentation.py tests/test_language_contract_v2.py tests/test_i18n.py tests/test_installer_languages.py
 ```
 
-Se utilizó `PYTHONUTF8=1` en esa batería. Para el navegador:
-`LANCTL_GUI_BROWSER_TESTS=1 python -m pytest -q tests/test_echo_browser.py`.
-Las dependencias auxiliares de navegador y Bandit se instalaron en directorios
-temporales ignorados bajo `tmp/`; no se modificaron las dependencias de ejecución.
 
 ## Verificaciones generales pendientes o con fallos
 
@@ -89,10 +79,6 @@ temporales ignorados bajo `tmp/`; no se modificaron las dependencias de ejecuci�
   avanzar alrededor del 86 %, con un proceso hijo de multiprocessing sin
   progreso durante varios minutos. Se interrumpió y se verificó que sus procesos
   propios terminaron. No se declara aprobada la suite completa.
-- Se reprodujo su primer fallo por separado: `tests/test_access.py` lee
-  `gui/index.html` sin especificar UTF-8 y falla con la codificación Windows
-  predeterminada. No se han modificado esas pruebas ajenas a LanEcho. Los demás
-  fallos de la suite completa no se han clasificado exhaustivamente.
 - El recorrido antiguo `tests/test_desktop_browser.py`, habilitado expresamente,
   falla más adelante esperando el literal «Cambios guardados.». La prueba nueva
   de filtro Echo se ejecutó por separado y pasó; no se modificó el recorrido

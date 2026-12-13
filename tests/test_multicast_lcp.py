@@ -4,6 +4,7 @@ from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from plugin_fixtures import bundled_source
 
 from lanctl.core.plugins.manager import PluginManager
 from lanctl.core.plugins.package import build_package, verify_package
@@ -11,9 +12,9 @@ from lanctl.core.plugins.package import build_package, verify_package
 
 class MulticastLcpTests(unittest.TestCase):
     def test_package_activates_and_registers_external_scanner(self):
-        source = Path(__file__).resolve().parents[1] / ("plugins-src/lanctl.discovery.mdns-ssdp")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            source = bundled_source("lanctl.discovery.mdns-ssdp", root / "source")
             key = root / "publisher.pem"
             key.write_bytes(
                 Ed25519PrivateKey.generate().private_bytes(

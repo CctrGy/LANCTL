@@ -11,17 +11,15 @@ PROJECT_ROOT = Path(SPECPATH)
 SOURCE_ROOT = PROJECT_ROOT / "src"
 sys.path.insert(0, str(SOURCE_ROOT))
 VERSION_INFO = os.environ.get("LANCTL_VERSION_INFO", "packaging/windows_version_info.txt")
-LEGACY_GUI_EXCLUDES = []
+RUNTIME_EXCLUDES = []
 
 
 def collect_runtime_modules():
-    """Incluye los contratos RPC y la nueva interfaz gráfica de LANIP."""
+    """Incluye los servicios y comandos CLI/TUI de LANCTL."""
     return collect_submodules("lanctl")
 
 
 datas = collect_data_files("manuf") + [
-    ("gui", "gui"),
-    ("bundled/lanctl.theme.default.lcp", "bundled"),
     ("bundled/lanctl.analysis.mac-vendor.lcp", "bundled"),
     ("bundled/lanctl.discovery.mdns-ssdp.lcp", "bundled"),
     ("bundled/lanctl.discovery.windows-smb.lcp", "bundled"),
@@ -31,25 +29,9 @@ datas = collect_data_files("manuf") + [
     ("bundled/languages", "bundled/languages"),
     ("assets/lanctl-icon-v3.png", "assets"),
     ("assets/launcher-icons", "assets/launcher-icons"),
-    ("assets/device-icons", "assets/device-icons"),
     ("errorList.txt", "."),
 ]
 
-# A separate GUI-subsystem host prevents console flashes from shortcuts while
-# retaining the six console executables and their stdout/stderr contracts.
-window_a = Analysis(
-    ["packaging/entrypoints/gui_entry.py"],
-    pathex=[str(SOURCE_ROOT)], binaries=[], datas=datas,
-    hiddenimports=["paramiko", "cryptography"] + collect_runtime_modules(),
-    hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=LEGACY_GUI_EXCLUDES,
-    noarchive=False, optimize=0,
-)
-window_exe = EXE(
-    PYZ(window_a.pure), window_a.scripts, window_a.binaries, window_a.datas, [],
-    name="lanctl-window", debug=False, bootloader_ignore_signals=False,
-    strip=False, upx=True, console=False,
-    icon="assets/launcher-icons/lanctl.ico", version=VERSION_INFO,
-)
 
 a = Analysis(
     ["packaging/entrypoints/lanctl_entry.py"],
@@ -62,7 +44,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=LEGACY_GUI_EXCLUDES,
+    excludes=RUNTIME_EXCLUDES,
     noarchive=False,
     optimize=0,
 )
@@ -97,7 +79,7 @@ ip_a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=LEGACY_GUI_EXCLUDES,
+    excludes=RUNTIME_EXCLUDES,
     noarchive=False,
     optimize=0,
 )
@@ -131,7 +113,7 @@ physical_a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=LEGACY_GUI_EXCLUDES,
+    excludes=RUNTIME_EXCLUDES,
     noarchive=False,
     optimize=0,
 )
@@ -164,7 +146,7 @@ monitor_a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=LEGACY_GUI_EXCLUDES,
+    excludes=RUNTIME_EXCLUDES,
     noarchive=False,
     optimize=0,
 )
@@ -191,7 +173,7 @@ rack_a = Analysis(
     binaries=[],
     datas=datas,
     hiddenimports=["paramiko", "cryptography"] + collect_runtime_modules(),
-    hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=LEGACY_GUI_EXCLUDES,
+    hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=RUNTIME_EXCLUDES,
     noarchive=False, optimize=0,
 )
 rack_pyz = PYZ(rack_a.pure)
@@ -207,7 +189,7 @@ access_a = Analysis(
     binaries=[],
     datas=datas,
     hiddenimports=["paramiko", "cryptography"] + collect_runtime_modules(),
-    hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=LEGACY_GUI_EXCLUDES,
+    hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=RUNTIME_EXCLUDES,
     noarchive=False, optimize=0,
 )
 access_pyz = PYZ(access_a.pure)

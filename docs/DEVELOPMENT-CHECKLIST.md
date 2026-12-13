@@ -29,14 +29,11 @@ retroactivamente el código existente ni cierra las tareas abiertas del backlog.
   validaciones, confirmaciones, errores y pantallas del instalador.
 - [ ] Buscar una clave existente con el mismo significado. Si no existe, crear
   una clave estable en la fuente bilingüe correspondiente de
-  `src/lanctl/shared/ui_messages*.py`, conforme a [LANG.md](LANG.md).
-- [ ] Resolver el texto mediante `t(...)` en Python o los bindings de
-  `LanctlI18n` en la GUI. Almacenar claves en los metadatos y traducir al
-  presentar, evitando fijar el idioma al importar un módulo.
+  `src/lanctl/shared/ui_messages.py`, conforme a [LANG.md](LANG.md).
 - [ ] Mantener inglés y español con las mismas claves y parámetros. Interpolar
   valores mediante placeholders con nombre; evitar concatenar fragmentos que
   impidan cambiar el orden de una frase en otro idioma.
-- [ ] Regenerar los `.lang`, el fallback JavaScript y el manifiesto del bundle
+- [ ] Regenerar los `.lang` y el manifiesto del bundle
   desde sus fuentes. No editar manualmente los archivos generados ni las
   traducciones personalizadas del usuario.
 - [ ] En instaladores, usar recursos de idioma separados del código y documentar
@@ -58,6 +55,8 @@ python tools/generate_language_catalogs.py
 python tools/generate_installer_languages.py
 python tools/generate_language_catalogs.py --check
 python tools/generate_installer_languages.py --check
+python tools/generate_string_inventory.py
+python tools/audit_language_usage.py
 python tools/audit_language_usage.py --check
 ```
 
@@ -94,7 +93,7 @@ python tools/generate_error_catalog.py --check
 ## 4. Arquitectura, contratos y proyectos
 
 - [ ] Respetar la separación entre Core, aplicaciones e interfaces. CLI, TUI y
-  GUI utilizan servicios compartidos para las mismas reglas de negocio.
+ utilizan servicios compartidos para las mismas reglas de negocio.
 - [ ] Mantener el significado de IDs públicos `a.b.c.d`, namespaces y contratos
   versionados. Un cambio incompatible requiere una versión de contrato nueva;
   conservar adaptadores o rutas compatibles cuando corresponda.
@@ -127,8 +126,6 @@ python tools/generate_error_catalog.py --check
 
 ## 6. Interfaces, comandos e instaladores — según el alcance
 
-- [ ] GUI: controles adecuados al tipo de dato, etiquetas traducibles, foco y
-  navegación por teclado, estado de operación y errores visibles y recuperables.
 - [ ] TUI: conservar navegación y ayudas dentro de la interfaz; restaurar el
   estado de la terminal al salir o fallar.
 - [ ] CLI: mantener ayuda, argumentos, alias, códigos de salida y separación entre
@@ -146,8 +143,6 @@ python tools/generate_error_catalog.py --check
 - [ ] Ejecutar las pruebas relacionadas y añadir regresiones cuando sean útiles
   para comprobar el comportamiento o un contrato. Ajustar el alcance al cambio;
   una edición documental no exige ejecutar toda la aplicación.
-- [ ] En cambios transversales, ejecutar la suite completa cuando sea viable y
-  los recorridos manuales necesarios de CLI/TUI/GUI y plataformas afectadas.
 - [ ] Comprobar el caso correcto y los errores relevantes; incluir persistencia,
   permisos, contexto de proyecto, compatibilidad y recuperación cuando proceda.
 - [ ] Ejecutar las comprobaciones de formato, catálogo, referencias e higiene.

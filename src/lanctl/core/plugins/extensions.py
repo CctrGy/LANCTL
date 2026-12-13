@@ -5,7 +5,6 @@ from typing import Any
 
 EXTENSION_TYPES = {
     "command",
-    "theme",
     "language",
     "settings",
     "automation",
@@ -36,7 +35,7 @@ class Extension:
 
 
 class ExtensionRegistry:
-    """Registro común consumible por CLI, TUI y la futura GUI."""
+    """Registro común consumible por CLI y TUI."""
 
     def __init__(self) -> None:
         self._items: dict[str, Extension] = {}

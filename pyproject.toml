@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lanctl"
-version = "0.3.4-alpha.8"
+version = "0.3.5-beta.3"
 description = "CLI de control lógico y físico de infraestructuras LAN"
 requires-python = ">=3.10"
 dependencies = [
@@ -19,7 +19,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-gui = ["pywebview>=6.2.1,<7"]
 dev = [
     "bandit==1.8.6",
     "coverage==7.16.2",
@@ -46,10 +45,6 @@ include = ["lanctl*"]
 minversion = "8.4"
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "-m 'not legacy_gui'"
-markers = [
-    "legacy_gui: pruebas de la GUI congelada; ejecutar explícitamente con -m legacy_gui",
-]
 
 [tool.ruff]
 target-version = "py310"

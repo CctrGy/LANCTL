@@ -1,9 +1,6 @@
 """P44: migrate the historical empty registry without recovering authorization."""
 
 import json
-import os
-import subprocess
-import sys
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 
@@ -45,7 +42,7 @@ def test_versioned_registry_preserves_permissions_and_unknown_fields_byte_for_by
             "test.existing": {
                 "state": "DISABLED",
                 "trusted": False,
-                "granted": ["theme.register"],
+                "granted": ["analysis.register"],
                 "futureField": [1, 2],
             }
         },
@@ -137,7 +134,7 @@ def test_migrating_empty_registry_does_not_restore_trust_or_grants(manager, tmp_
         "runtime": "trusted",
         "entryPoint": "main.exec",
         "defaultEnabled": True,
-        "permissions": ["theme.register"],
+        "permissions": ["analysis.register"],
     }
     (source / "plugin.info").write_text(json.dumps(manifest), encoding="utf-8")
     (source / "main.exec").write_text(
@@ -152,55 +149,3 @@ def test_migrating_empty_registry_does_not_restore_trust_or_grants(manager, tmp_
     assert restored.granted == set()
     assert restored.trusted is False
     assert restored.module is None
-
-
-@pytest.mark.parametrize("legacy", [False, True], ids=["fresh", "legacy-empty"])
-def test_lanip_gui_bootstrap_uses_real_migration_and_registry(tmp_path, legacy):
-    # Fresh interpreter: path defaults and the plugin singleton belong to this data directory.
-    script = """
-import json
-import os
-from pathlib import Path
-from unittest.mock import patch
-root = Path(os.environ['LANCTL_DATA_DIR'])
-from lanctl.core.file_transaction import atomic_write_text
-atomic_write_text(root / 'config/migration-v2.complete', 'LANCTL-DATA-V2\\n')
-from lanctl.core.data_migration import ensure_data_layout
-ensure_data_layout()
-registry = root / 'plugins/registry.json'
-if os.environ['P44_LEGACY'] == '1':
-    registry.write_text('{}', encoding='utf-8')
-from lanctl.core.config import load_config, save_config
-config = load_config()
-config.update(pluginSafeMode=True, projectsDirectory=str(root / 'projects-test'))
-save_config(config)
-from lanctl.apps.ip.interfaces.gui.desktop import DesktopApi
-from lanctl.bootstrap.lanip import main
-def gui():
-    result = DesktopApi().bootstrap()
-    assert result['ok'], result
-    return 0
-with patch('lanctl.apps.ip.interfaces.gui.desktop.run_gui', side_effect=gui) as launch:
-    assert main(['--gui']) == 0
-    launch.assert_called_once()
-assert json.loads(registry.read_text(encoding='utf-8'))['schemaVersion'] == 1
-print('P44_BOOTSTRAP_OK')
-"""
-    options = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
-    result = subprocess.run(
-        [sys.executable, "-c", script],
-        env={
-            **os.environ,
-            "LANCTL_DATA_DIR": str(tmp_path / "data"),
-            "LANCTL_SECRET_DIR": str(tmp_path / "secrets"),
-            "P44_LEGACY": str(int(legacy)),
-        },
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=40,
-        **options,
-    )
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "P44_BOOTSTRAP_OK" in result.stdout

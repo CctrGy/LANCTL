@@ -27,11 +27,11 @@ def distribution(tmp_path):
 
 
 @pytest.mark.parametrize("launcher", sorted(LAUNCHERS))
-@pytest.mark.parametrize("mode", ["cli", "tui", "gui"])
+@pytest.mark.parametrize("mode", ["cli", "tui"])
 def test_explicit_plan(distribution, tmp_path, launcher, mode):
     plan = plan_linux_shortcut(distribution, launcher, mode, "LANCTL prueba", destination=tmp_path)
     assert plan.arguments == (f"--{mode}",)
-    assert plan.terminal == (mode != "gui")
+    assert plan.terminal is True
     assert plan.working_directory == distribution
     assert plan.target.parent == tmp_path
     content = plan.content()
@@ -61,11 +61,6 @@ def test_invalid_name(distribution, name):
 def test_no_arbitrary_commands(distribution, launcher, mode):
     with pytest.raises(ValueError, match=r"SHORTCUT\.INVALID_LAUNCH_MODE"):
         plan_linux_shortcut(distribution, launcher, mode, "test")
-
-
-def test_gui_absent(distribution):
-    with pytest.raises(ValueError, match=r"SHORTCUT\.GUI_UNAVAILABLE"):
-        plan_linux_shortcut(distribution, "lanctl", "gui", "test", gui_available=False)
 
 
 def test_missing_executable(distribution):
@@ -113,7 +108,7 @@ def test_native_desktop_validator(distribution):
     validator = shutil.which("desktop-file-validate")
     if validator is None:
         pytest.skip("desktop-file-utils is not installed")
-    plan = plan_linux_shortcut(distribution, "lanctl", "gui", "LANCTL prueba")
+    plan = plan_linux_shortcut(distribution, "lanctl", "tui", "LANCTL prueba")
     target = create_linux_shortcut(plan)
     result = subprocess.run([validator, str(target)], text=True, capture_output=True, check=False)
     assert result.returncode == 0, result.stdout + result.stderr
@@ -137,7 +132,7 @@ def test_gio_preserves_special_executable_path(distribution, tmp_path):
         "#!/usr/bin/python3\nimport json, pathlib, sys\n"
         f"pathlib.Path({str(output)!r}).write_text(json.dumps([sys.argv, str(pathlib.Path.cwd())]))\n"
     )
-    plan = plan_linux_shortcut(distribution, "lanctl", "gui", "LANCTL prueba")
+    plan = plan_linux_shortcut(distribution, "lanctl", "tui", "LANCTL prueba")
     target = create_linux_shortcut(plan)
     script = """
 import pathlib, sys, time
@@ -160,7 +155,7 @@ assert output.exists()
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    assert json.loads(output.read_text()) == [[str(executable), "--gui"], str(distribution)]
+    assert json.loads(output.read_text()) == [[str(executable), "--tui"], str(distribution)]
 
 
 def test_percent_in_executable_path_is_explicitly_rejected(tmp_path):
@@ -170,5 +165,5 @@ def test_percent_in_executable_path_is_explicitly_rejected(tmp_path):
     executable.write_text("#!/bin/sh\nexit 0\n")
     executable.chmod(0o755)
     with pytest.raises(ValueError, match=r"SHORTCUT\.INVALID_PATH"):
-        plan_linux_shortcut(directory, "lanctl", "gui", "test")
+        plan_linux_shortcut(directory, "lanctl", "tui", "test")
     assert not list(directory.glob("*.desktop"))

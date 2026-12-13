@@ -1,6 +1,6 @@
-#define MyAppName "LANCTL GUI experimental (NO ESTABLE)"
+#define MyAppName "LANCTL"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.3.4-alpha.8"
+  #define MyAppVersion "0.3.5-beta.3"
 #endif
 #ifndef BuildRoot
   #define BuildRoot "..\..\dist"
@@ -40,8 +40,8 @@ Name: monitor; Description: "{cm:TypeMonitor}"
 Name: custom; Description: "{cm:TypeCustom}"; Flags: iscustom
 
 [Components]
-Name: core; Description: "LANCTL application"; Types: standard monitor custom; Flags: fixed
-Name: path; Description: "Add LANCTL to system PATH"; Types: standard monitor custom
+Name: core; Description: "{cm:Core}"; Types: standard monitor custom; Flags: fixed
+Name: path; Description: "{cm:Path}"; Types: standard monitor custom
 Name: monitor; Description: "{cm:Monitor}"; Types: standard monitor custom
 Name: plugins; Description: "{cm:Plugins}"; Types: standard monitor custom
 Name: plugins\example; Description: "{cm:Example}"; Types: standard monitor custom
@@ -66,10 +66,8 @@ Name: "{commonappdata}\LANCTL\projects"; Permissions: users-modify
 Name: "{commonappdata}\LANCTL\automation"; Permissions: users-modify
 
 [Files]
-Source: "theme-previews\*.bmp"; Flags: dontcopy
 Source: "..\..\assets\launcher-icons\terminal.ico"; DestDir: "{app}\assets\launcher-icons"; Flags: ignoreversion; Components: core
 Source: "{#BuildRoot}\LANCTL.exe"; DestDir: "{app}"; Flags: ignoreversion; Components: core
-Source: "{#BuildRoot}\lanctl-window.exe"; DestDir: "{app}"; Flags: ignoreversion; Components: core
 Source: "{#BuildRoot}\lanip.exe"; DestDir: "{app}"; Flags: ignoreversion; Components: core
 Source: "{#BuildRoot}\lanwire.exe"; DestDir: "{app}"; Flags: ignoreversion; Components: core
 Source: "{#BuildRoot}\lanmon.exe"; DestDir: "{app}"; Flags: ignoreversion; Components: core
@@ -84,18 +82,19 @@ Source: "..\..\packaging\clink\README.md"; DestDir: "{app}\clink"; Flags: ignore
 ; Limpia launchers heredados que pudieron quedar al actualizar instalaciones
 ; anteriores a la separación actual entre raíz y aplicaciones.
 Type: files; Name: "{app}\LANCTL-GUI.exe"
+Type: files; Name: "{app}\lanctl-window.exe"
 Type: files; Name: "{app}\landemo.exe"
+Type: files; Name: "{group}\LANCTL GUI.lnk"
+Type: files; Name: "{group}\LANIP GUI.lnk"
+Type: files; Name: "{group}\LANWIRE GUI.lnk"
+Type: files; Name: "{group}\LANRACK GUI.lnk"
+Type: files; Name: "{group}\LANACCESS GUI.lnk"
+Type: files; Name: "{group}\LANMON GUI.lnk"
 
 [Icons]
-Name: "{group}\LANCTL GUI"; Filename: "{app}\lanctl-window.exe"; Parameters: "lanctl"; WorkingDir: "{app}"; IconFilename: "{app}\LANCTL.exe"
-Name: "{group}\LANWIRE GUI"; Filename: "{app}\lanctl-window.exe"; Parameters: "lanwire"; WorkingDir: "{app}"; IconFilename: "{app}\lanwire.exe"
-Name: "{group}\LANRACK GUI"; Filename: "{app}\lanctl-window.exe"; Parameters: "lanrack"; WorkingDir: "{app}"; IconFilename: "{app}\lanrack.exe"
-Name: "{group}\LANACCESS GUI"; Filename: "{app}\lanctl-window.exe"; Parameters: "lanaccess"; WorkingDir: "{app}"; IconFilename: "{app}\lanaccess.exe"
-Name: "{group}\LANMON GUI"; Filename: "{app}\lanctl-window.exe"; Parameters: "lanmon"; WorkingDir: "{app}"; IconFilename: "{app}\lanmon.exe"
 Name: "{group}\LANCTL TUI"; Filename: "{app}\LANCTL.exe"; Parameters: "--tui"; WorkingDir: "{app}"; IconFilename: "{app}\assets\launcher-icons\terminal.ico"
 Name: "{group}\LANCTL CLI"; Filename: "{app}\LANCTL.exe"; Parameters: "--cli"; WorkingDir: "{app}"; IconFilename: "{app}\assets\launcher-icons\terminal.ico"
 Name: "{group}\LANIP"; Filename: "{app}\lanip.exe"; Parameters: "--tui"; WorkingDir: "{app}"; IconFilename: "{app}\assets\launcher-icons\terminal.ico"
-Name: "{group}\LANIP GUI"; Filename: "{app}\lanctl-window.exe"; Parameters: "lanip"; WorkingDir: "{app}"; Tasks: ipgui; IconFilename: "{app}\lanip.exe"
 Name: "{group}\LANWIRE {cm:Physical}"; Filename: "{app}\lanwire.exe"; WorkingDir: "{app}"; IconFilename: "{app}\assets\launcher-icons\terminal.ico"
 Name: "{group}\LANMON {cm:MonitorShortcut}"; Filename: "{app}\lanmon.exe"; WorkingDir: "{app}"; IconFilename: "{app}\assets\launcher-icons\terminal.ico"
 Name: "{group}\LANMON {cm:MonitorEvents}"; Filename: "{app}\lanmon.exe"; Parameters: "--tui"; WorkingDir: "{app}"; Tasks: eventviewer; IconFilename: "{app}\assets\launcher-icons\terminal.ico"
@@ -106,12 +105,10 @@ Name: "{autodesktop}\LANCTL TUI"; Filename: "{app}\LANCTL.exe"; Parameters: "--t
 
 [Tasks]
 Name: clink; Description: "{cm:Clink}"; GroupDescription: "{cm:ClinkHelp}"
-Name: ipgui; Description: "{cm:IpGui}"; Flags: unchecked
 Name: desktopicon; Description: "{cm:Desktop}"; Flags: unchecked
 Name: eventviewer; Description: "{cm:EventViewer}"; Flags: unchecked
 Name: accessadmin; Description: "{cm:AccessAdmin}"; Flags: unchecked
 Name: remoteaccount; Description: "{cm:RemoteAccount}"; Flags: checkedonce
-Name: firstscan; Description: "{cm:FirstScan}"; Flags: unchecked
 
 [Registry]
 Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Check: NeedsAddPath('{app}'); Components: path
@@ -120,11 +117,11 @@ Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environmen
 ; Corta la herencia users-modify de la raíz para credenciales y código de plugins.
 Filename: "{sys}\icacls.exe"; Parameters: """{commonappdata}\LANCTL\access"" /inheritance:r /grant:r ""*S-1-5-18:(OI)(CI)F"" ""*S-1-5-32-544:(OI)(CI)F"""; Flags: runhidden waituntilterminated
 Filename: "{sys}\icacls.exe"; Parameters: """{commonappdata}\LANCTL\plugins"" /inheritance:r /grant:r ""*S-1-5-18:(OI)(CI)F"" ""*S-1-5-32-544:(OI)(CI)F"""; Flags: runhidden waituntilterminated; AfterInstall: ConfigureInitialPreferences
-Filename: "{app}\lanaccess.exe"; Parameters: "remote-setup"; Tasks: remoteaccount; Flags: runhidden waituntilterminated skipifsilent; StatusMsg: "{cm:RemoteStatus}"
+Filename: "{app}\lanaccess.exe"; Parameters: "remote-setup"; Tasks: remoteaccount; Flags: waituntilterminated skipifsilent; StatusMsg: "{cm:RemoteStatus}"
 Filename: "{app}\LANCTL.exe"; Parameters: "completions install"; Tasks: clink; Flags: runhidden waituntilterminated runasoriginaluser; StatusMsg: "{cm:ClinkStatus}"
 Filename: "{app}\LANCTL.exe"; Parameters: "monitor service install --yes"; Components: monitor; Flags: runhidden waituntilterminated; StatusMsg: "{cm:MonitorStatus}"
 Filename: "{app}\lanaccess.exe"; Parameters: "--tui"; Description: "{cm:OpenAccess}"; Flags: postinstall unchecked skipifsilent runasoriginaluser
-Filename: "{app}\LANCTL.exe"; Parameters: "{code:GetLanipArguments}"; Description: "{cm:OpenIp}"; Flags: postinstall unchecked skipifsilent runasoriginaluser runhidden
+Filename: "{app}\LANCTL.exe"; Parameters: "lanip --tui"; Description: "{cm:OpenIp}"; Flags: postinstall unchecked skipifsilent runasoriginaluser
 
 Filename: "{app}\LANCTL.exe"; Parameters: "completions uninstall"; Check: not WizardIsTaskSelected('clink'); Flags: runhidden waituntilterminated runasoriginaluser; StatusMsg: "{cm:ClinkRemoveStatus}"
 
@@ -134,8 +131,6 @@ Filename: "{app}\LANCTL.exe"; Parameters: "monitor service uninstall --yes"; Fla
 
 [Code]
 var
-  ThemePage: TInputOptionWizardPage;
-  ThemePreview: TBitmapImage;
   MonitorExplanation: TNewStaticText;
   ProgramLanguagePage: TWizardPage;
   ProgramLanguageCombo: TNewComboBox;
@@ -150,22 +145,6 @@ begin
   Result := ProgramLanguageCodes[ProgramLanguageCombo.ItemIndex];
 end;
 
-
-function GetInitialTheme(Param: String): String;
-begin
-  case ThemePage.SelectedValueIndex of
-    1: Result := 'midnight';
-    2: Result := 'forest';
-    3: Result := 'violet';
-    4: Result := 'light';
-  else Result := 'graphite';
-  end;
-end;
-
-procedure UpdateThemePreview(Sender: TObject);
-begin
-  ThemePreview.Bitmap.LoadFromFile(ExpandConstant('{tmp}\') + GetInitialTheme('') + '.bmp');
-end;
 
 procedure InitializeWizard;
 var Requested, Previous, ChangeRequested, Tasks: String;
@@ -195,29 +174,7 @@ begin
   MonitorExplanation.Left := WizardForm.ComponentsList.Left;
   MonitorExplanation.Top := WizardForm.ComponentsList.Top +
     WizardForm.ComponentsList.Height + ScaleY(8);
-  ThemePage := CreateInputOptionPage(wpSelectComponents, CustomMessage('ThemeTitle'),
-    CustomMessage('ThemeSubtitle'),
-    CustomMessage('ThemeHelp'), True, False);
-  ThemePage.Add(CustomMessage('Graphite'));
-  ThemePage.Add(CustomMessage('Midnight'));
-  ThemePage.Add(CustomMessage('Forest'));
-  ThemePage.Add(CustomMessage('Violet'));
-  ThemePage.Add(CustomMessage('Light'));
-  ThemePage.SelectedValueIndex := 0;
-  ThemePage.CheckListBox.SetBounds(0, ScaleY(50), ScaleX(110), ScaleY(170));
-  ThemePage.CheckListBox.OnClickCheck := @UpdateThemePreview;
-  ExtractTemporaryFile('graphite.bmp');
-  ExtractTemporaryFile('midnight.bmp');
-  ExtractTemporaryFile('forest.bmp');
-  ExtractTemporaryFile('violet.bmp');
-  ExtractTemporaryFile('light.bmp');
-  ThemePreview := TBitmapImage.Create(WizardForm);
-  ThemePreview.Parent := ThemePage.Surface;
-  ThemePreview.SetBounds(ScaleX(120), ScaleY(50), ThemePage.SurfaceWidth - ScaleX(120),
-    (ThemePage.SurfaceWidth - ScaleX(120)) * 5 div 8);
-  ThemePreview.Stretch := True;
-  UpdateThemePreview(nil);
-  ProgramLanguagePage := CreateCustomPage(ThemePage.ID,
+  ProgramLanguagePage := CreateCustomPage(wpSelectComponents,
     CustomMessage('ProgramLanguageTitle'), CustomMessage('ProgramLanguageSubtitle'));
   ProgramLanguageHelp := TNewStaticText.Create(WizardForm);
   ProgramLanguageHelp.Parent := ProgramLanguagePage.Surface;
@@ -289,8 +246,7 @@ end;
 
 function GetDefaultsArguments(Param: String): String;
 begin
-  Result := 'setup-defaults --theme ' + GetInitialTheme('') +
-    ' --plugins ' + GetPluginSelection('') + ' --language ' + GetProgramLanguage('');
+  Result := 'setup-defaults --plugins ' + GetPluginSelection('') + ' --language ' + GetProgramLanguage('');
   if ChangeProgramLanguage.Checked then Result := Result + ' --change-language';
 end;
 
@@ -303,12 +259,6 @@ begin
     RaiseException(CustomMessage('DefaultsFailed') + ' (' + IntToStr(ResultCode) + ')');
   if ResultCode <> 0 then
     RaiseException(CustomMessage('DefaultsFailed') + ' (' + IntToStr(ResultCode) + ')');
-end;
-
-function GetLanipArguments(Param: String): String;
-begin
-  Result := 'post-install';
-  if WizardIsTaskSelected('firstscan') then Result := Result + ' --first-scan';
 end;
 
 function NeedsAddPath(Param: string): Boolean;

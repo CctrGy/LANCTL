@@ -1,4 +1,3 @@
-import json
 import tempfile
 import unittest
 from contextlib import suppress
@@ -15,7 +14,6 @@ from lanctl.apps.access.auth import (
 from lanctl.apps.access.firewall import FirewallManager
 from lanctl.apps.access.https_server import (
     COOKIE_ATTRIBUTES,
-    GUI_STATIC_FILES,
     SECURITY_HEADERS,
     HttpsAccessServer,
     HttpsCapability,
@@ -24,7 +22,6 @@ from lanctl.apps.access.keys import generate_certificate, generate_host_key
 from lanctl.apps.access.network import source_allowed, validate_endpoint
 from lanctl.apps.access.remote import (
     LanctlCommandAdapter,
-    RemoteGuiApi,
     parse_remote_command,
     required_permission,
 )
@@ -322,138 +319,6 @@ class AccessTests(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertIn("launched", output)
 
-    def test_remote_gui_rpc_enforces_permissions(self):
-        class FakeApi:
-            def list_devices(self, query=""):
-                return {"ok": True, "devices": [query]}
-
-            def scan_network(self, profile="normal"):
-                return {"ok": True, "profile": profile}
-
-        with tempfile.TemporaryDirectory() as temporary:
-            store = AccessStore(Path(temporary) / "users.json")
-            auth = AuthenticationService(store)
-            viewer = auth.add_user("viewer", ["viewer"], "another-strong-password")
-            remote = RemoteGuiApi(AuthorizationService(store), FakeApi())
-            self.assertEqual(remote.call(viewer, "list_devices", ["router"])["devices"], ["router"])
-            with self.assertRaises(PermissionError):
-                remote.call(viewer, "scan_network", ["normal"])
-            with self.assertRaises(PermissionError):
-                remote.call(viewer, "open_terminal", ["router"])
-            with self.assertRaises(PermissionError):
-                remote.call(viewer, "plugin_action", ["windows-smb.scan", {}])
-
-    def test_remote_device_deletion_requires_destructive_permission(self):
-        class FakeApi:
-            def delete_device(self, selector, confirmed=False):
-                return {"ok": confirmed, "selector": selector}
-
-        with tempfile.TemporaryDirectory() as temporary:
-            store = AccessStore(Path(temporary) / "users.json")
-            store.update(
-                lambda value: value["roles"].update(
-                    configurator=["inventory.read", "system.configure"]
-                )
-            )
-            auth = AuthenticationService(store)
-            configurator = auth.add_user(
-                "configurator", ["configurator"], "another-strong-password"
-            )
-            administrator = auth.add_user(
-                "administrator", ["administrator"], "another-strong-password"
-            )
-            remote = RemoteGuiApi(AuthorizationService(store), FakeApi())
-            with self.assertRaisesRegex(PermissionError, "system.destructive"):
-                remote.call(configurator, "delete_device", ["router", True])
-            self.assertTrue(remote.call(administrator, "delete_device", ["router", True])["ok"])
-
-    def test_https_serves_gui_and_authenticated_rpc(self):
-        import http.client
-        import posixpath
-        import re
-        import ssl
-        import threading
-
-        class FakeApi:
-            def list_devices(self, query=""):
-                return {"ok": True, "devices": [query]}
-
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            (root / "index.html").write_text("<h1>LANCTL</h1>", encoding="utf-8")
-            for filename in GUI_STATIC_FILES - {"index.html"}:
-                (root / filename).write_text("window.catalogReady = true;", encoding="utf-8")
-            certificate, key = generate_certificate(root / "tls.crt", root / "tls.key", "127.0.0.1")
-            store = AccessStore(root / "users.json")
-            auth = AuthenticationService(store)
-            auth.add_user("viewer", ["viewer"], "another-strong-password")
-            server = HttpsAccessServer(
-                "127.0.0.1",
-                0,
-                "127.0.0.0/8",
-                certificate,
-                key,
-                auth,
-                AuthorizationService(store),
-                static_directory=root,
-                gui_api=FakeApi(),
-            )
-            thread = threading.Thread(target=server.serve_forever, daemon=True)
-            thread.start()
-            connection = http.client.HTTPSConnection(
-                "127.0.0.1",
-                server.server.server_address[1],
-                context=ssl._create_unverified_context(),
-            )
-            try:
-                connection.request("GET", "/")
-                response = connection.getresponse()
-                self.assertEqual(response.status, 200)
-                self.assertIn(b"LANCTL", response.read())
-                for filename in ("i18n.js", "i18n-defaults.js"):
-                    connection.request("GET", "/" + filename)
-                    response = connection.getresponse()
-                    self.assertEqual(response.status, 200)
-                    self.assertIn("application/javascript", response.getheader("Content-Type"))
-                    self.assertIn(b"catalogReady", response.read())
-                html = (Path(__file__).resolve().parents[1] / "gui/index.html").read_text()
-                assets = re.findall(r'<(?:script|link)[^>]+(?:src|href)="([^"]+)"', html)
-                self.assertTrue(assets)
-                for asset in assets:
-                    connection.request("GET", posixpath.normpath("/" + asset))
-                    response = connection.getresponse()
-                    self.assertEqual(response.status, 200, asset)
-                    self.assertTrue(response.read(), asset)
-                for private_path in ("/tls.key", "/users.json", "/../tls.key"):
-                    connection.request("GET", private_path)
-                    response = connection.getresponse()
-                    self.assertEqual(response.status, 404, private_path)
-                    response.read()
-                body = json.dumps({"username": "viewer", "password": "another-strong-password"})
-                connection.request("POST", "/api/login", body, {"Content-Type": "application/json"})
-                response = connection.getresponse()
-                payload = json.loads(response.read())
-                cookie = response.getheader("Set-Cookie").split(";", 1)[0]
-                self.assertEqual(response.status, 200)
-                rpc = json.dumps({"method": "list_devices", "args": ["switch"]})
-                connection.request(
-                    "POST",
-                    "/api/rpc",
-                    rpc,
-                    {
-                        "Content-Type": "application/json",
-                        "Cookie": cookie,
-                        "X-CSRF-Token": payload["csrfToken"],
-                    },
-                )
-                response = connection.getresponse()
-                result = json.loads(response.read())
-                self.assertEqual(result["devices"], ["switch"])
-            finally:
-                connection.close()
-                server.stop()
-                thread.join(2)
-
     def test_ssh_exec_runs_only_the_lanctl_adapter(self):
         import threading
         import time
@@ -593,7 +458,6 @@ class AccessTests(unittest.TestCase):
                 key,
                 AuthenticationService(store),
                 AuthorizationService(store),
-                static_directory=root,
             )
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
@@ -604,7 +468,7 @@ class AccessTests(unittest.TestCase):
                     "127.0.0.1", port, context=ssl._create_unverified_context(), timeout=5
                 )
                 try:
-                    connection.request("GET", "/index.html")
+                    connection.request("GET", "/api/status")
                     response = connection.getresponse()
                     return response.status, response.read()
                 finally:
@@ -613,7 +477,7 @@ class AccessTests(unittest.TestCase):
             try:
                 with ThreadPoolExecutor(max_workers=8) as executor:
                     results = list(executor.map(request, range(8)))
-                self.assertEqual(results, [(200, b"LANCTL")] * 8)
+                self.assertEqual(results, [(401, b'{"error": "authentication required"}')] * 8)
             finally:
                 server.stop()
                 thread.join(2)

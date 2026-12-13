@@ -1,4 +1,4 @@
-LANCTL GUI EXPERIMENTAL - NOT STABLE - 0.3.4-alpha.8
+LANCTL portable - CLI/TUI - 0.3.5-beta.3
 =================================================
 
 Run LANCTL.exe, lanip.exe, lanwire.exe, lanrack.exe, lanaccess.exe or lanmon.exe
@@ -11,12 +11,6 @@ logical and monitoring databases separate. The portable package does not modify 
 registry, services, firewall rules, or SSH/HTTPS settings merely by opening a launcher. Preserve data/lanctl
 when replacing the executable during an update.
 
-To open the graphical center without creating a console, open lanctl-window.exe.
-For a GUI shortcut to another launcher, use lanctl-window.exe lanwire (or lanip,
-lanrack, lanaccess, lanmon). Keep the working directory set to this portable folder.
-From an existing terminal, LANCTL.exe --gui remains supported.
-You can also run lanip.exe, lanwire.exe, lanrack.exe, lanaccess.exe or lanmon.exe
-with --gui. Windows x64 and Microsoft WebView2 Runtime are required.
 Without arguments LANCTL uses the saved startup preference (CLI by default).
 This is a testing prototype. Use copies of projects and preserve data/lanctl.
 

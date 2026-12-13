@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from plugin_fixtures import bundled_source
 
 from lanctl.apps.ip.infrastructure.services.manufacturer import detect_manufacturer
 from lanctl.core.plugins.device_adapters import resolve_manufacturer_extensions
@@ -38,9 +39,9 @@ class MacVendorPluginTests(unittest.TestCase):
             )
 
     def test_plugin_resolves_bundled_and_custom_longest_prefixes(self):
-        source = Path(__file__).resolve().parents[1] / ("plugins-src/lanctl.analysis.mac-vendor")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            source = bundled_source("lanctl.analysis.mac-vendor", root / "source")
             package = self._signed_package(source, root)
             verified = verify_package(package)
             self.assertEqual(
@@ -78,9 +79,9 @@ class MacVendorPluginTests(unittest.TestCase):
             self.assertEqual(plugin.state.value, "ENABLED")
 
     def test_invalid_prefix_is_rejected_without_changing_database(self):
-        source = Path(__file__).resolve().parents[1] / ("plugins-src/lanctl.analysis.mac-vendor")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            source = bundled_source("lanctl.analysis.mac-vendor", root / "source")
             package = self._signed_package(source, root)
             manager = PluginManager(root / "installed", root / "registry.json")
             manager.install(package)

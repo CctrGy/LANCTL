@@ -213,7 +213,7 @@ def shared_provisional_workspace(session_id, *, coordinator, root=None):
     Closed drafts remain on disk for recovery. A missing/corrupt referenced
     draft is an error, never permission to silently replace its inventory.
     """
-    if not any(row["id"] == session_id and row["mode"] == "gui" for row in coordinator.sessions()):
+    if not any(row["id"] == session_id and row["mode"] == "tui" for row in coordinator.sessions()):
         raise ValueError(t("LANCTL.PROJECT.PROVISIONAL.INVALID"))
     parent = Path(root).resolve() if root is not None else application_path("data/lc/provisional")
     identity = hashlib.sha256(coordinator.owner.encode()).hexdigest()

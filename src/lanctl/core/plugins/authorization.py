@@ -158,8 +158,11 @@ class RuntimeAuthorizations:
             return
         with manager._lock:
             pending, self.pending = self.pending, []
+            # Publish started threads atomically with removing them from the
+            # queue. A concurrent reload must not join an unstarted cleanup.
+            for thread in pending:
+                thread.start()
         for thread in pending:
-            thread.start()
             thread.join(2 if thread.process_cleanup else 0.5)
 
     def start_watch(self):

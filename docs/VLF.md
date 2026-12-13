@@ -39,19 +39,6 @@ Los proyectos antiguos sin esa entrada abren una base física vacía. El
 workspace coloca su copia en `physical/idf.db`; guardar/reabrir restaura esa
 copia independientemente de la instalación original.
 
-La base física histórica permanece separada. `project import-physical` exige
-un proyecto activo con inventario físico vacío, valida y copia el archivo sin
-modificar el original. La importación y las ediciones CLI/TUI/GUI de
-LANWIRE/LANRACK aplican el disparador `change` de la política compartida:
-`automatic.allChanges` guarda el VLF; los otros modos conservan los cambios
-pendientes hasta su disparador correspondiente o `project save` explícito.
-La operación fija el proyecto y guarda una sola vez después de liberar los
-locks físicos. Las consultas, ediciones rechazadas sin escritura y bases
-externas seleccionadas explícitamente no disparan el guardado del proyecto.
-Si falla el guardado del VLF, el cambio permanece en la base de trabajo y se
-informa del error; se debe reintentar `project save`, sin repetir la edición.
-Si desaparece la base materializada no se recrea vacía:
-hay que recuperar una copia o recargar explícitamente el proyecto.
 
 Los lectores VLF 1.0 anteriores pueden abrir el inventario lógico, pero sus
 escritores anteriores a esta extensión no garantizan conservar la nueva
@@ -67,7 +54,6 @@ esa conservación por ejecutables antiguos.
 - `manual.inCloseConsult` (también acepta `manual.consultToClose`): si el
   workspace tiene cambios, el TUI abre una ventana para guardar, descartar o
   cancelar el cierre.
-- `automatic.toClose`: al cerrar la invocación principal, CLI, TUI o GUI.
 - `automatic.toScan`: después de cada escaneo de red.
 - `automatic.timeToSave`: guardado periódico; el intervalo se configura con
   `settings --save-interval MINUTOS` y vale 5 minutos por defecto.
@@ -95,7 +81,7 @@ Sin `--database`, los servicios físicos siguen la selección compartida entre
 operaciones. La TUI invalida el formulario/comando pendiente al cambiar de
 proyecto. Una operación en curso y sus guardados mantienen el workspace de
 origen. `--database` fija el destino incluso si coincide inicialmente con
-el proyecto activo; una base externa nunca se exporta a ese VLF. La GUI
+el proyecto activo; una base externa nunca se exporta a ese VLF. La
 mantiene su ciclo de vida independiente.
 
 ## Carpeta predeterminada
@@ -209,31 +195,3 @@ de dispositivo existentes no cambian al asignar el grupo. Los lectores actuales
 aceptan archivos anteriores sin esa tabla. Versiones antiguas no garantizan
 conservar esta nueva información si vuelven a guardar el proyecto; usar una
 versión que incluya P127 para editar proyectos con miembros sin MAC.
-
-### Pizarra LANWIRE en JSON (P138)
-
-`devices/physical.json` conserva, dentro de su inventario, el campo opcional
-`diagramLayouts: {schemaVersion: 1, views: {...}}`. Cada clave de vista es una
-terna JSON `[nivel, rackId, cpdId]` (nivel `inside` o `outside`); cada valor incluye
-`schemaVersion: 1`, `positions: {elementId: {x, y}}` y `camera: {x, y, z}`.
-Cada vista admite también `regions: {regionId: {x, y, w, h}}` (P139),
-con hasta 512 áreas y tamaños positivos. Es opcional: los JSON anteriores sin
-áreas siguen admitidos. Todos sus valores deben ser finitos y no superar
-10.000.000 en valor absoluto. Se guarda junto con las posiciones para conservar
-el desplazamiento en cadena al redimensionar; Reorganizar restablece las áreas.
-Las coordenadas son visuales, no cambian la ubicación física ni conexiones.
-No se guardan rutas personales ni las claves locales del navegador en el VLF.
-
-El workspace incluye estos datos en su fingerprint y en el guardado habitual
-manual/automático del proyecto. Sin el campo se mantiene compatibilidad con
-proyectos anteriores; solo se incorpora al modificar/guardar la distribución.
-La GUI puede leer posiciones locales antiguas como punto inicial y da prioridad
-al JSON del proyecto cuando existe. Sin proyecto seleccionado mantiene el
-almacenamiento local.
-
-Se validan números finitos, zoom 0.02–3, hasta 5.000 posiciones por vista,
-64 vistas y 20.000 posiciones totales. Escritura atómica, revisión optimista por
-vista y contexto de proyecto impiden sobrescribir otra edición silenciosamente.
-Los contenedores visuales se amplían alrededor de posiciones manuales guardadas;
-no las recortan de nuevo al rectángulo del cálculo automático. Versiones que no
-incluyan P138 no garantizan recuperar o conservar esta información visual.

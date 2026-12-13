@@ -224,38 +224,6 @@ def test_cli_explicit_interface_defaults_to_real_subnet_without_route_lookup(mon
     scanner.assert_not_called()
 
 
-def test_first_scan_choices_are_read_only_and_preserve_real_mask(monkeypatch, tmp_path):
-    from lanctl.core import first_scan
-
-    monkeypatch.setattr(first_scan, "_path", lambda: tmp_path / "request.json")
-    monkeypatch.setattr(first_scan, "load_config", lambda: {"range": "192.0.2.0/24"})
-    enumerate_interfaces = Mock(return_value=[NIC])
-    monkeypatch.setattr(network_interfaces, "ipv4_interfaces", enumerate_interfaces)
-    assert not first_scan.scan_choices()["requested"]
-    enumerate_interfaces.assert_not_called()
-    first_scan.request_first_scan()
-    options = first_scan.scan_choices()
-    assert options["networks"] == [NIC]
-    assert options["interfaceSelectionAvailable"]
-    assert options["requested"] and first_scan.scan_choices()["requested"]
-    assert "ICMP/ARP" in options["notice"]
-
-
-def test_first_scan_enumeration_failure_has_no_default_interface(monkeypatch, tmp_path):
-    from lanctl.core import first_scan
-
-    monkeypatch.setattr(first_scan, "_path", lambda: tmp_path / "request.json")
-    monkeypatch.setattr(first_scan, "load_config", lambda: {"range": "192.0.2.0/24"})
-    monkeypatch.setattr(
-        network_interfaces, "ipv4_interfaces", Mock(side_effect=OSError("not available"))
-    )
-    first_scan.request_first_scan()
-    options = first_scan.scan_choices()
-    assert options["requested"] and options["networks"] == []
-    assert not options["interfaceSelectionAvailable"]
-    assert options["routing"] == "unavailable"
-
-
 def test_linux_cache_uses_ip_without_net_tools(monkeypatch):
     monkeypatch.setattr(lan_scanner.platform, "system", lambda: "Linux")
     run = Mock(

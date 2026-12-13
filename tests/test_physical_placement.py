@@ -5,15 +5,15 @@ from copy import deepcopy
 import pytest
 
 from lanctl.apps.rack.service import RackService
-from lanctl.apps.wire.gui_service import WireGuiService, revision
 from lanctl.apps.wire.idf.database import IDFDatabaseManager
+from lanctl.apps.wire.service import WireService, revision
 from lanctl.core.physical_placement import location_status, with_location
 
 
 @pytest.fixture
 def physical(tmp_path):
     path = tmp_path / "physical.db"
-    wire = WireGuiService(path)
+    wire = WireService(path)
     rack = RackService(str(path))
     cabinet = wire.create({"prefix": "RK", "kind": "rack", "units": 12})["id"]
     panel = wire.create({"prefix": "PN", "kind": "panel", "rack": cabinet, "unit": 8})["id"]
@@ -291,7 +291,7 @@ def test_deletion_does_not_invalidate_unrelated_revisions(physical):
 
 
 def test_environment_requires_existing_rack_even_in_empty_inventory(tmp_path):
-    wire = WireGuiService(tmp_path / "empty.db")
+    wire = WireService(tmp_path / "empty.db")
     with pytest.raises(ValueError, match="rack"):
         wire.create({"kind": "outlet", "prefix": "PT", "rack": "RK-99", "in_rack": False})
     assert wire.database.all() == []

@@ -53,32 +53,12 @@ def scope(path):
     ):
         launcher = path.stem.upper()
     str(path)
-    if parts[0] == "plugins-src":
-        return parts[1], "PLUGIN"
     if parts[0] == "packaging":
         return "INSTALLER", "INSTALLER"
     if parts[0] == "bundled":
         return "SHARED", "CATALOG"
-    if parts[0] == "gui":
-        interface = "GUI"
-        if path.name.startswith(("suite",)):
-            launcher = "LANCTL"
-        elif (
-            path.name.startswith(("lanip", "device-sheet", "first-scan"))
-            or path.name == "index.html"
-        ):
-            launcher = "LANIP"
-        elif path.name.startswith("wire-"):
-            launcher = "LANWIRE"
-        elif path.name.startswith("rack-"):
-            launcher = "LANRACK"
-        elif path.name.startswith("monitor-"):
-            launcher = "LANMON"
-        # Templates/modules shared by several launchers retain SHARED ownership.
-    elif "tui" in parts or "tui" in path.stem or path.stem == "terminal_ui":
+    if "tui" in parts or "tui" in path.stem or path.stem == "terminal_ui":
         interface = "TUI"
-    elif "gui" in parts or "gui" in path.stem:
-        interface = "GUI"
     elif (
         path.name in ("interfaces.py", "manager_cli.py")
         or str(path).endswith("apps/rack/cli.py")
@@ -276,7 +256,7 @@ def collect(path):
 
 def generate():
     paths = []
-    for directory in ("src/lanctl", "gui", "plugins-src", "bundled/languages", "packaging"):
+    for directory in ("src/lanctl", "bundled/languages", "packaging"):
         for path in sorted((ROOT / directory).rglob("*")):
             if path.is_file() and (
                 path.suffix
@@ -332,9 +312,12 @@ def generate():
     report += "`REVIEW` conserva valores sin decidir su destino; los errores requieren revisar cómo llegan a pantalla. "
     report += "`KEY_REFERENCE` identifica referencias, no traducciones. La propiedad SHARED no duplica entradas entre consumidores.\n"
     return {
-        "docs/P100-STRING-INVENTORY.csv": stream.getvalue(),
-        "docs/P100-STRING-FILES.json": json.dumps(files, ensure_ascii=False, indent=2) + "\n",
-        "docs/P100-STRING-SUMMARY.md": report,
+        ".tool-reports/languages/P100-STRING-INVENTORY.csv": stream.getvalue(),
+        ".tool-reports/languages/P100-STRING-FILES.json": json.dumps(
+            files, ensure_ascii=False, indent=2
+        )
+        + "\n",
+        ".tool-reports/languages/P100-STRING-SUMMARY.md": report,
     }
 
 
@@ -348,6 +331,7 @@ def main():
             if not path.exists() or path.read_bytes() != content.encode():
                 raise SystemExit(f"Inventory out of date: {name}")
         else:
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(content.encode())
     print("P100 inventory: current" if args.check else "P100 inventory: generated")
 

@@ -77,16 +77,36 @@ def resolve_scope(args):
 
 
 def run(args):
-    from lanctl.apps.ip.infrastructure.services.lan_scanner import LanScanner
     from lanctl.core.config import load_config
+    from lanctl.core.project_context import project_operation
+    from lanctl.core.storage_paths import protected_stores, require_distinct_stores
+
+    networks, switches = resolve_scope(args)
+    try:
+        config = load_config()
+        if args.output:
+            require_distinct_stores(
+                {
+                    **protected_stores(config),
+                    "scanReport": Path(args.output).expanduser().resolve(),
+                }
+            )
+    except (OSError, ValueError) as exc:
+        raise LanctlError(
+            diagnostics.configuration(exceptionType=type(exc).__name__), print_output=False
+        ) from exc
+    with project_operation(config):
+        return _run(args, networks, switches, config)
+
+
+def _run(args, networks, switches, config):
+    from lanctl.apps.ip.infrastructure.services.echo import EchoOptions
+    from lanctl.apps.ip.infrastructure.services.lan_scanner import LanScanner
     from lanctl.core.credentials import CredentialStore
     from lanctl.core.database import DeviceDatabase
 
-    networks, switches = resolve_scope(args)
-    from lanctl.apps.ip.infrastructure.services.echo import EchoOptions
-
     try:
-        echo_options = EchoOptions.configured(load_config(), args)
+        echo_options = EchoOptions.configured(config, args)
     except (OSError, ValueError) as exc:
         raise LanctlError(
             diagnostics.configuration(exceptionType=type(exc).__name__), print_output=False
@@ -94,7 +114,6 @@ def run(args):
     database = store = None
     if switches:
         try:
-            config = load_config()
             database = DeviceDatabase(config["database"])
             store = CredentialStore(config["credentials"])
         except Exception as exc:

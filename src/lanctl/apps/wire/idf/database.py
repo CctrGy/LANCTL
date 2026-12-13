@@ -458,10 +458,6 @@ class IDFDatabaseManager:
                 from lanctl.core.power_outlets import validate_outlets
 
                 validate_outlets(data["powerOutlets"])
-        if "diagramLayouts" in database:
-            from lanctl.core.diagram_layout import layouts
-
-            layouts(database)
         prefixes = database.get("prefixes", {})
         if not isinstance(prefixes, dict):
             raise ValueError("el campo prefixes de la base de datos no es válido")

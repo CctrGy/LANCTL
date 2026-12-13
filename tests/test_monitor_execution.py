@@ -910,5 +910,7 @@ def test_failed_commit_restores_evaluator_and_closes_transaction(tmp_path, monke
             assert database.execute("SELECT COUNT(*) FROM samples").fetchone()[0] == 0
             assert "device" not in service.evaluator.states
         finally:
-            database.connection.set_authorizer(None)
+            # Python 3.10 keeps a denying callback when given None. Restore an
+            # allowing callback so shutdown can verify and persist its state.
+            database.connection.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
             service.stop(timeout=2)

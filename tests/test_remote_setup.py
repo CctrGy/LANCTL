@@ -1,4 +1,3 @@
-import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
@@ -7,7 +6,6 @@ from unittest.mock import Mock
 import pytest
 
 from lanctl.apps.access import remote_setup as setup
-from lanctl.apps.access.auth import AuthenticationService
 from lanctl.apps.access.store import AccessStore
 
 
@@ -15,29 +13,6 @@ from lanctl.apps.access.store import AccessStore
 def service(tmp_path, monkeypatch):
     monkeypatch.setattr(setup, "require_admin", lambda: None)
     return setup.InitialRemoteAccount(tmp_path / "service" / "users.dc")
-
-
-def test_first_account_uses_existing_hash_and_authentication_without_exposing_secret(service):
-    api = setup.RemoteSetupApi(service)
-    password = "synthetic-setup-password"
-    assert api.setup_status()["canCreate"]
-
-    result = api.create_initial_user("  First.Admin  ", password, password)
-
-    assert result["ok"] and result["username"] == "first.admin"
-    assert result["scope"] == "service"
-    stored = service.path.read_text(encoding="utf-8")
-    assert password not in stored + json.dumps(result) + json.dumps(api.setup_status())
-    document = json.loads(stored)
-    assert document["users"][0]["passwordHash"].startswith("scrypt$16384$")
-    assert document["users"][0]["roles"] == ["administrator"]
-    assert document["users"][0]["sshKeys"] == []
-    assert not api.setup_status()["canCreate"]
-    user = AuthenticationService(AccessStore(service.path)).authenticate_password(
-        "first.admin", password, "127.0.0.1"
-    )
-    assert user.username == "first.admin"
-    assert not (service.path.parent / "config.json").exists()
 
 
 @pytest.mark.parametrize("operation", ["status", "create"])
@@ -113,33 +88,6 @@ def test_corrupt_existing_store_is_not_replaced(service):
     assert service.path.read_bytes() == before
 
 
-def test_cancel_does_not_create_account_and_rejects_late_submission(service):
-    api = setup.RemoteSetupApi(service)
-    api._window = Mock()
-    assert api.request_close()["closed"]
-    assert not api.create_initial_user("admin", "synthetic-password", "synthetic-password")["ok"]
-    api._window.destroy.assert_called_once()
-    assert not service.path.exists()
-
-
-def test_setup_errors_keep_origin_without_password_in_response_or_diagnostic(service, monkeypatch):
-    from lanctl.core.errors import errors
-
-    recorded = []
-    original = errors.from_exception
-
-    def capture(exc, **kwargs):
-        recorded.append((str(exc), kwargs))
-        return original(exc, **kwargs)
-
-    monkeypatch.setattr(errors, "from_exception", capture)
-    password = "synthetic-mismatch-secret"
-    response = setup.RemoteSetupApi(service).create_initial_user("admin", password, "different")
-    assert not response["ok"] and response["errorId"]
-    assert password not in json.dumps(response) + str(recorded)
-    assert recorded[0][1]["origin"] == "LANCTL.Access.Setup.Create"
-
-
 def test_command_routes_without_creating_device_vault(monkeypatch):
     from lanctl.apps.access import manager_cli
 
@@ -204,21 +152,3 @@ def test_reparse_points_are_rejected_before_any_store_write():
     path.lstat.return_value = SimpleNamespace(st_mode=0, st_file_attributes=0x400)
     with pytest.raises(ValueError, match="redirigidas"):
         setup._reject_redirected_paths([path])
-
-
-def test_installed_scope_failure_is_displayed_in_wizard_instead_of_hidden_console(monkeypatch):
-    def rejected():
-        raise ValueError("El almacén personalizado requiere el administrador de acceso existente")
-
-    monkeypatch.setattr(setup, "_installed_store_path", rejected)
-    response = setup.RemoteSetupApi(setup._InstalledRemoteAccount()).setup_status()
-    assert not response["ok"]
-    assert "almacén personalizado" in response["error"]
-    assert response["errorId"]
-
-
-def test_windows_only_assistant_rejects_other_platform_before_loading_webview(monkeypatch):
-    monkeypatch.setattr(setup, "os", SimpleNamespace(name="posix"))
-    monkeypatch.setitem(setup.sys.modules, "webview", None)
-    with pytest.raises(ValueError, match="Windows"):
-        setup.run_remote_setup()

@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from test_launcher_gui import workspace as workspace
+from workspace_fixtures import workspace as workspace
 
 from lanctl.core.database import DeviceDatabase
 from lanctl.core.projects.provisional import prepare_provisional_workspace

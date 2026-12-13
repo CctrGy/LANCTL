@@ -60,12 +60,9 @@ def plan_windows_shortcut(
     destination: Path | None = None,
     working_directory: Path | None = None,
     icon: Path | None = None,
-    gui_available: bool = True,
 ) -> WindowsShortcutPlan:
     if launcher not in LAUNCHERS or mode not in MODES:
         raise ValueError("SHORTCUT.INVALID_LAUNCH_MODE")
-    if mode == "gui" and not gui_available:
-        raise ValueError("SHORTCUT.GUI_UNAVAILABLE")
     devices = {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"}
     devices.update(prefix + number for prefix in ("COM", "LPT") for number in "123456789¹²³")
     if (
@@ -78,7 +75,7 @@ def plan_windows_shortcut(
         raise ValueError("SHORTCUT.INVALID_NAME")
     distribution = distribution.resolve(strict=True)
     launcher_executable = distribution / f"{launcher}.exe"
-    executable = distribution / "lanctl-window.exe" if mode == "gui" else launcher_executable
+    executable = launcher_executable
     if not executable.is_file() or not launcher_executable.is_file():
         raise ValueError("SHORTCUT.EXECUTABLE_UNAVAILABLE")
     directory = (destination if destination is not None else distribution).resolve(strict=True)
@@ -89,7 +86,7 @@ def plan_windows_shortcut(
         raise ValueError("SHORTCUT.INVALID_DIRECTORY")
     if icon is None:
         terminal_icon = distribution / "assets/launcher-icons/terminal.ico"
-        icon = terminal_icon if mode != "gui" and terminal_icon.is_file() else launcher_executable
+        icon = terminal_icon if True and terminal_icon.is_file() else launcher_executable
     icon = icon.resolve(strict=True)
     if not icon.is_file():
         raise ValueError("SHORTCUT.INVALID_ICON")
@@ -99,9 +96,9 @@ def plan_windows_shortcut(
     # silently pointing at a different executable or working directory.
     if any("%" in str(path) for path in (executable, working, icon)):
         raise ValueError("SHORTCUT.INVALID_PATH")
-    arguments = (() if launcher == "lanctl" else (launcher,)) if mode == "gui" else (f"--{mode}",)
+    arguments = (f"--{mode}",)
     return WindowsShortcutPlan(
-        executable, arguments, working, directory / f"{name}.lnk", icon, name, mode != "gui"
+        executable, arguments, working, directory / f"{name}.lnk", icon, name, True
     )
 
 

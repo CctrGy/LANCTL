@@ -64,13 +64,8 @@ def register_settings_command(commands: argparse._SubParsersAction) -> None:
         )
     command.add_argument(
         "--startup-interface",
-        choices=("cli", "tui", "gui"),
+        choices=("cli", "tui"),
         help=t("LANCTL.UI.HELP.PREFERRED_INTERFACE_WHEN_OPENING_LANCTL_WITHOUT_ARGUMENTS"),
-    )
-    command.add_argument(
-        "--close-gui-on-launch",
-        choices=("on", "off"),
-        help=t("LANCTL.UI.HELP.CLOSE_THE_MAIN_GUI_WHEN_THE_REQUESTED_LAUNCHER_IS_AVAILABLE"),
     )
     command.add_argument(
         "-range",
@@ -238,7 +233,7 @@ def register_settings_command(commands: argparse._SubParsersAction) -> None:
     )
     command.add_argument(
         "--remote-forced-view",
-        choices=("off", "gui", "tui", "plugins", "projects", "settings"),
+        choices=("off", "tui", "plugins", "projects", "settings"),
         help=t("LANCTL.UI.HELP.DEFAULT_VIEW_FOR_ROOT_FORCED_VIEW"),
     )
     command.add_argument(
@@ -295,7 +290,6 @@ def _run_settings(args: argparse.Namespace) -> int:
     # The public adapter is also called directly with Namespace instances.
     # argparse choices alone are not a validation boundary.
     for name in (
-        "close_gui_on_launch",
         "progress",
         "service_identification",
         "cli_exit_save_prompt",
@@ -336,7 +330,6 @@ def _run_settings(args: argparse.Namespace) -> int:
     if context.interface == "remote" and any(
         getattr(args, key, None) is not None
         for key in (
-            "close_gui_on_launch",
             "tui_key",
             "tui_layout",
             "tui_cli_percent",
@@ -359,7 +352,6 @@ def _run_settings(args: argparse.Namespace) -> int:
             )
         )
         and getattr(args, "startup_interface", None) is None
-        and getattr(args, "close_gui_on_launch", None) is None
         and args.list_fields is None
         and args.dhcp_range is None
         and args.credentials is None
@@ -440,14 +432,6 @@ def _run_settings(args: argparse.Namespace) -> int:
         config["startupInterface"] = args.startup_interface
         changes.append(
             t("LANCTL.UI.MESSAGE.STARTUP_INTERFACE_VALUE", value0=f"{args.startup_interface}")
-        )
-    if getattr(args, "close_gui_on_launch", None) is not None:
-        config["closeGuiOnLaunch"] = args.close_gui_on_launch == "on"
-        changes.append(
-            t(
-                "LANCTL.UI.DETAIL.CLOSE_GUI_WHEN_OPENING_A_LAUNCHER_VALUE",
-                value0=f"{args.close_gui_on_launch}",
-            )
         )
     if args.save_mode is not None:
         from lanctl.core.projects.save_policy import available_save_modes, normalize_save_mode
@@ -738,19 +722,13 @@ def _run_settings(args: argparse.Namespace) -> int:
 
 
 def _prepare_legacy_changes(original, candidate, context):
-    # Explicit local --tui-* / --close-gui-on-launch options are compatibility
+    # Explicit local --tui-* options are compatibility
     # administration routes. Generic --set and remote commands never use them.
     from lanctl.core.settings_policy import SettingsContext, changed_values, prepare_program_changes
 
-    groups = {"cli": {}, "gui": {}, "tui": {}}
+    groups = {"cli": {}, "tui": {}}
     for path, value in changed_values(original, candidate).items():
-        interface = (
-            "tui"
-            if path.startswith("tui.")
-            else "gui"
-            if path == "startup.closeGuiOnLaunch"
-            else "cli"
-        )
+        interface = "tui" if path.startswith("tui.") else "cli"
         groups[interface][path] = value
     result = original
     for interface, changes in groups.items():

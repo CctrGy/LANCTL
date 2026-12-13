@@ -1,4 +1,4 @@
-"""Settings application service shared by CLI, TUI and GUI adapters."""
+"""Settings application service shared by CLI and TUI adapters."""
 
 from contextlib import ExitStack
 

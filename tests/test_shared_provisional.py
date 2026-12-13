@@ -6,7 +6,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-from test_launcher_gui import workspace as workspace
+from workspace_fixtures import workspace as workspace
 
 from lanctl.core.coordination import Coordinator
 from lanctl.core.database import DeviceDatabase
@@ -22,7 +22,7 @@ from lanctl.core.projects.provisional import (
 
 def setup(tmp_path):
     coordinator = Coordinator(tmp_path / "coordinator.db")
-    owners = [coordinator.register(name, "gui") for name in ("lanip", "lanwire")]
+    owners = [coordinator.register(name, "tui") for name in ("lanip", "lanwire")]
     return coordinator, owners, tmp_path / "drafts"
 
 
@@ -114,7 +114,7 @@ from pathlib import Path
 from lanctl.core.coordination import Coordinator
 from lanctl.core.projects.provisional import shared_provisional_workspace
 coordinator = Coordinator(Path(sys.argv[1]) / 'coordinator.db')
-owner = coordinator.register(sys.argv[2], 'gui')
+owner = coordinator.register(sys.argv[2], 'tui')
 draft = shared_provisional_workspace(owner, coordinator=coordinator, root=Path(sys.argv[1]) / 'drafts')
 print(json.dumps(draft.identifier))
 """
@@ -129,46 +129,11 @@ print(json.dumps(draft.identifier))
         )
         return json.loads(result.stdout)
 
-    # Two small Python workers, no GUI/browser or network scan.
+    # Two small Python workers, no interactive processes or network scan.
     with ThreadPoolExecutor(max_workers=2) as pool:
         identifiers = list(pool.map(launch, ("lanip", "lanwire")))
     assert identifiers[0] == identifiers[1]
     assert len(list((tmp_path / "drafts").glob("*/workspace.json"))) == 1
-
-
-def test_gui_operations_use_draft_context_and_preserve_local_inventory(workspace, tmp_path):
-    from unittest.mock import patch
-
-    from lanctl.apps.ip.interfaces.gui.desktop import DesktopApi
-    from lanctl.apps.suite.launcher_gui import LauncherApi
-    from lanctl.core.config import CONFIG_PATH, load_config
-
-    coordinator, owners, root = setup(tmp_path)
-    draft = shared_provisional_workspace(owners[0], coordinator=coordinator, root=root)
-    shared_provisional_workspace(owners[1], coordinator=coordinator, root=root)
-    historical = DeviceDatabase(workspace["database"])
-    historical.add_manual_device(alias="Historical")
-    historical_bytes = historical.path.read_bytes()
-    config_bytes = CONFIG_PATH.read_bytes()
-    with patch("lanctl.apps.ip.interfaces.gui.main.local_ipv4", return_value="127.0.0.1"):
-        desktop = DesktopApi()
-        wire = LauncherApi("lanwire")
-    with provisional_operation(draft, owners[0], coordinator=coordinator, base=workspace):
-        created = desktop.create_device({"alias": "Draft only", "idf": "AB-12"})
-        assert created["ok"], created
-        records = DeviceDatabase(load_config()["database"]).load()
-        assert [item.alias for item in records] == ["Draft only"]
-        device_id = records[0].device_id
-        assert desktop.update_device(device_id, {"alias": "Updated draft"})["ok"]
-    with provisional_operation(draft, owners[1], coordinator=coordinator, base=workspace):
-        created = wire.wire_create({"kind": "pc.1port", "prefix": "PC", "name": "Draft PC"})
-        assert created["ok"], created
-        assert any(row["id"] == created["id"] for row in wire.bootstrap()["records"])
-        assert desktop.delete_device(device_id, confirmed=True)["ok"]
-        assert DeviceDatabase(load_config()["database"]).load() == []
-    assert load_config()["database"] == workspace["database"]
-    assert historical.path.read_bytes() == historical_bytes
-    assert CONFIG_PATH.read_bytes() == config_bytes
 
 
 def test_provisional_context_rejects_other_project_and_restores_after_failure(tmp_path):

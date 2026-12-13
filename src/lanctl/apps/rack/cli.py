@@ -42,9 +42,6 @@ def build_parser() -> LANCTLArgumentParser:
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
-        "--gui", action="store_true", help=t("LANCTL.UI.TEXT.OPEN_THE_DESKTOP_GRAPHICAL_INTERFACE")
-    )
-    mode.add_argument(
         "-tui",
         "--tui",
         action="store_true",
@@ -170,10 +167,6 @@ def main(argv: list[str] | None = None) -> int:
     default_database = parser.get_default("database")
     parser.set_defaults(database=None)
     args = parser.parse_args(arguments)
-    if getattr(args, "gui", False):
-        from lanctl.apps.suite.launcher_gui import run_gui
-
-        return run_gui("lanrack", database=args.database)
     from lanctl.core.projects.physical_mutations import PhysicalSaveError
 
     try:

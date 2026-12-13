@@ -11,7 +11,6 @@ EXAMPLE_PLUGIN_ID = "lanctl.example.network-summary"
 BUILTIN_PLUGIN_IDS = frozenset(
     {
         EXAMPLE_PLUGIN_ID,
-        "lanctl.theme.default",
     }
 )
 
@@ -134,7 +133,7 @@ Idioma:
 ## Permisos
 
 `events.listen`, `events.emit`, `events.register`, `functions.call`,
-`functions.register`, `command.register`, `theme.register`, `language.register`,
+`functions.register`, `command.register`, `language.register`,
 `settings.register`, `automation.register`, `network.register`,
 `analysis.register`, `ui-panel.register`, `ui-action.register`,
 `security.register`, `config.register`, `protocol.register`, `scanner.register`,
@@ -221,7 +220,6 @@ def bootstrap_builtin_plugins(root: Path) -> None:
                 continue
             with locked_file(path):
                 atomic_write_json(path, value)
-    _install_builtin_theme(root)
     for package in (
         "lanctl.analysis.mac-vendor.lcp",
         "lanctl.discovery.mdns-ssdp.lcp",
@@ -231,32 +229,6 @@ def bootstrap_builtin_plugins(root: Path) -> None:
     ):
         if package.removesuffix(".lcp") in selected:
             _install_builtin_package(root, f"bundled/{package}")
-
-
-def _install_builtin_theme(root: Path) -> None:
-    package = bundled_path("bundled/lanctl.theme.default.lcp")
-    if not package.is_file():
-        return
-    incoming = inspect_package(package)
-    installed_info = root / incoming.plugin_id / "plugin.info"
-    if installed_info.is_file():
-        try:
-            installed = json.loads(installed_info.read_text(encoding="utf-8"))
-            if installed.get("version") == incoming.version:
-                return
-        except (OSError, json.JSONDecodeError) as error:
-            from lanctl.core.errors import errors
-
-            errors.from_exception(
-                error,
-                origin="LANCTL.Plugins.Builtin.Theme",
-                code="PLUGINS.BUILTIN.MANIFEST.REPAIR",
-                level=16,
-                details={"pluginInfo": str(installed_info)},
-                print_output=False,
-                once_key="plugins.builtin.theme-manifest-repair",
-            )
-    install_package(package, root)
 
 
 def _install_builtin_package(root: Path, relative: str) -> None:

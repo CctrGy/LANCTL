@@ -221,7 +221,7 @@ class Coordinator:
     def enqueue(self, target, action, value=None):
         if action not in {"refresh", "view"} or (action == "refresh" and value is not None):
             raise ValueError("acción de interfaz no permitida")
-        if action == "view" and value not in {"gui", "tui", "plugins", "projects", "settings"}:
+        if action == "view" and value not in {"tui", "plugins", "projects", "settings"}:
             raise ValueError("vista no válida")
         identifier = uuid4().hex
         with self.connection() as db:
@@ -232,45 +232,11 @@ class Coordinator:
             ).fetchone()
             if not row or not row[0]:
                 raise ValueError("la sesión no está disponible para recibir órdenes")
-            if action == "view" and (
-                (row[3] == "gui" and value != "gui")
-                or (row[3] == "tui" and (value == "gui" or row[2] != "lanip"))
-                or row[3] not in {"gui", "tui"}
-            ):
+            if action == "view" and (row[3] != "tui" or row[2] != "lanip"):
                 raise ValueError("esa vista no es compatible con la interfaz destinataria")
             db.execute(
                 "INSERT INTO commands VALUES (?,?,?,?,?,'queued',?,NULL)",
                 (identifier, target, row[1], action, value, time.time()),
-            )
-        return identifier
-
-    def enqueue_monitor_view(self, target, view, source_session=""):
-        """Local additive GUI command; no shell, plugin payload or report content."""
-        from lanctl.shared.i18n import t
-
-        if view not in {"activity", "report", "logs"} or not isinstance(source_session, str):
-            raise ValueError(t("LANCTL.MONITOR.VIEW.INVALID"))
-        identifier = uuid4().hex
-        with self.connection() as db:
-            db.execute("BEGIN IMMEDIATE")
-            target_row = db.execute(
-                "SELECT 1 FROM sessions WHERE id=? AND owner=? AND launcher='lanmon' AND mode='gui' AND controls=1 AND heartbeat>=?",
-                (target, self.owner, time.time() - SESSION_TTL),
-            ).fetchone()
-            source_row = (
-                None
-                if not source_session
-                else db.execute(
-                    "SELECT 1 FROM sessions WHERE id=? AND owner=?",
-                    (source_session, self.owner),
-                ).fetchone()
-            )
-            if not target_row or (source_session and not source_row):
-                raise ValueError(t("LANCTL.MONITOR.VIEW.UNAVAILABLE"))
-            value = json.dumps({"view": view, "sourceSession": source_session})
-            db.execute(
-                "INSERT INTO commands VALUES (?,?,?,?,?,'queued',?,NULL)",
-                (identifier, target, self.owner, "monitor-view", value, time.time()),
             )
         return identifier
 

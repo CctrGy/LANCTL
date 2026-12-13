@@ -184,7 +184,7 @@ def test_authenticated_or_missing_credential_report(scanner, capsys, tmp_path, b
     with (
         patch(
             "lanctl.core.config.load_config",
-            return_value={"database": "unused", "credentials": "unused"},
+            return_value={"database": "unused-devices", "credentials": "unused-credentials"},
         ),
         patch("lanctl.core.database.DeviceDatabase") as database,
         patch("lanctl.core.credentials.CredentialStore") as store,

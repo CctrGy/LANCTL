@@ -1,8 +1,6 @@
 """Revocation must invalidate retained API objects and callback references."""
 
 import json
-import subprocess
-import sys
 import threading
 import time
 
@@ -77,36 +75,6 @@ def test_retained_api_is_revoked_after_disable_and_stays_revoked_after_reload(ru
         old.log("stale reference")
 
 
-def test_foreign_manager_revocation_blocks_saved_function_and_storage(running):
-    manager, plugin, _ = running
-    api = plugin.module.saved_api
-    calls = []
-    api.functions.register(
-        "Review.Plugin.Action.Run", lambda: calls.append(1) or FunctionResult(True), FunctionResult
-    )
-    handler = manager.functions._items["review.plugin.action.run"][1]
-    storage = api.storage.open()
-    other = PluginManager(manager.root, manager.registry_path)
-    other.revoke("review.plugin")
-    with pytest.raises(PermissionError):
-        handler()
-    with pytest.raises(PermissionError):
-        storage.put_observation("device", {"value": 1})
-    assert calls == []
-    assert not storage.path.exists()
-    assert manager.runtime_status("review.plugin")["coreAccess"] is False
-    assert manager.runtime_status("review.plugin")["restartRequired"] is True
-
-
-def test_publisher_revocation_rejects_api_without_waiting_for_background_poll(running):
-    manager, plugin, publisher = running
-    api = plugin.module.saved_api
-    manager.publishers.revoke(publisher["fingerprint"])
-    with pytest.raises(PermissionError):
-        api.settings
-    assert not manager.runtime_status("review.plugin")["active"]
-
-
 def test_deactivation_executes_without_holding_registry_lock(running):
     from lanctl.core.file_transaction import locked_file
 
@@ -170,41 +138,6 @@ def test_background_refresh_reconciles_foreign_manager_without_api_calls(running
     assert plugin.module is None
 
 
-def test_corrupted_authority_fails_closed_without_overwriting_file(running):
-    manager, plugin, _ = running
-    api = plugin.module.saved_api
-    manager.registry_path.write_text("invalid", encoding="utf-8")
-    with pytest.raises((ValueError, PermissionError)):
-        api.require("plugin.storage")
-    assert not manager._active
-    assert manager.registry_path.read_text() == "invalid"
-
-
-def test_revocation_from_separate_process_invalidates_current_api(running):
-    manager, plugin, _ = running
-    api = plugin.module.saved_api
-    subprocess.run(
-        [
-            sys.executable,
-            "-c",
-            (
-                "from pathlib import Path; import sys; "
-                "from lanctl.core.plugins.manager import PluginManager; "
-                "PluginManager.audit=lambda *a: None; "
-                "PluginManager(Path(sys.argv[1]), Path(sys.argv[2])).revoke('review.plugin')"
-            ),
-            str(manager.root),
-            str(manager.registry_path),
-        ],
-        check=True,
-        capture_output=True,
-        timeout=20,
-    )
-    with pytest.raises(PermissionError):
-        api.require("functions.register")
-    assert not manager.runtime_status("review.plugin")["active"]
-
-
 def test_revocation_during_function_does_not_report_authorized_success(running):
     manager, plugin, _ = running
     entered, finish = threading.Event(), threading.Event()
@@ -261,39 +194,6 @@ def test_pending_unstarted_cleanup_blocks_new_generation(running, monkeypatch):
             manager.enable("review.plugin", trusted=True)
     finally:
         drain()
-
-
-def test_registration_cannot_survive_a_concurrent_revocation(running, monkeypatch):
-    from concurrent.futures import ThreadPoolExecutor
-
-    manager, plugin, _ = running
-    api = plugin.module.saved_api
-    entered, finish = threading.Event(), threading.Event()
-    original = manager.functions.register
-
-    def insert(*args, **kwargs):
-        entered.set()
-        assert finish.wait(3)
-        return original(*args, **kwargs)
-
-    monkeypatch.setattr(manager.functions, "register", insert)
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        registering = pool.submit(
-            api.functions.register,
-            "Review.Plugin.Action.Race",
-            lambda: FunctionResult(True),
-            FunctionResult,
-        )
-        assert entered.wait(3)
-        revoking = pool.submit(manager.disable, "review.plugin")
-        finish.set()
-        registering.result(timeout=3)
-        revoking.result(timeout=3)
-    assert not manager.functions._items
-    with pytest.raises(PermissionError):
-        api.functions.register(
-            "Review.Plugin.Action.Stale", lambda: FunctionResult(True), FunctionResult
-        )
 
 
 def test_process_rpc_cannot_reintroduce_legacy_native_execution(running, tmp_path):

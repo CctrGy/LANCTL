@@ -30,7 +30,7 @@ def test_arbitrary_destination_refused(key):
         open_official_link(key)
 
 
-@pytest.mark.parametrize("args", [["-web", "-github"], ["--gui", "-web"], ["-web", "lanip"]])
+@pytest.mark.parametrize("args", [["-web", "-github"], ["--tui", "-web"], ["-web", "lanip"]])
 def test_incompatible_options_do_not_open_browser(args):
     with patch("lanctl.core.official_links.webbrowser.open") as browser, pytest.raises(SystemExit):
         main.__wrapped__(args)

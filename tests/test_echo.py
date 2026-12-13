@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import pytest
-from test_launcher_gui import workspace as workspace
+from workspace_fixtures import workspace as workspace
 
 from lanctl.apps.ip.domain.models import Device
 from lanctl.apps.ip.infrastructure.services.echo import EchoOptions, _reply, discover_echo
@@ -243,7 +243,7 @@ def test_filter_keeps_historical_offline_echo():
     ]
 
 
-@pytest.mark.parametrize("interface", ["cli", "tui", "gui"])
+@pytest.mark.parametrize("interface", ["cli", "tui"])
 def test_settings_visible_validated_and_persisted(workspace, interface):
     context = SettingsContext(interface, "lanip")
     paths = {entry["path"] for entry in settings_entries(context)}
@@ -353,25 +353,6 @@ def test_lab_and_invalid_echo_scope_do_not_probe(workspace, monkeypatch):
     with patch("socket.socket") as sock, pytest.raises(ValueError):
         run_echo_scan(scan_args("127.0.0.1"))
     sock.assert_not_called()
-
-
-def test_desktop_exposes_echo_filter_and_settings(workspace):
-    from lanctl.apps.ip.interfaces.gui.desktop import DesktopApi
-    from lanctl.shared.i18n import language_context
-
-    device = Device(ip="127.0.0.1", discovery_methods=["ECHO"])
-    DeviceDatabase(workspace["database"]).upsert([device])
-    with patch("lanctl.apps.ip.interfaces.gui.main.local_ipv4", return_value="127.0.0.1"):
-        api = DesktopApi()
-    assert api._serialize(device)["echoKnown"] is True
-    for language in ("en", "es"):
-        with language_context(language):
-            fields = api.get_settings()["fields"]
-            echo_fields = [field for field in fields if field["key"].startswith("echo")]
-            assert len(echo_fields) == 5
-            assert all(not field["label"].startswith("LANCTL.") for field in echo_fields)
-    assert api.save_settings({"echoScan": "off", "echoBroadcast": "on"})["ok"]
-    assert not config.load_config()["echoScan"]
 
 
 def test_lanip_scan_alias_help_does_not_probe(workspace):

@@ -68,17 +68,6 @@ def test_unsupported_platform(tmp_path):
     assert str(report.call_args.args[0]) == "SHORTCUT.UNSUPPORTED_PLATFORM"
 
 
-def test_gui_missing(tmp_path):
-    args = arguments(tmp_path)
-    args.mode = "gui"
-    with (
-        patch("lanctl.apps.suite.shortcuts_cli.importlib.util.find_spec", return_value=None),
-        patch("lanctl.core.errors.errors.from_exception") as report,
-    ):
-        assert run_shortcut(args) == 2
-    assert str(report.call_args.args[0]) == "SHORTCUT.GUI_UNAVAILABLE"
-
-
 def test_unknown_arguments_rejected(tmp_path):
     with pytest.raises(SystemExit):
         arguments(tmp_path, "--password", "secret")

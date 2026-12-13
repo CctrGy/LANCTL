@@ -29,7 +29,12 @@ def candidates(words: list[str]) -> list[str]:
     previous = words[:-1]
     if previous and previous[0] == "--foreground":
         previous = previous[1:]
-    if previous and previous[0] in aliases:
+    if previous and previous[0] == "--deep-scan":
+        from lanctl.core.deep_scan import build_parser
+
+        previous.pop(0)
+        parser = build_parser()
+    elif previous and previous[0] in aliases:
         app = aliases[previous.pop(0)]
         if app == "ip":
             from lanctl.apps.ip.interfaces.cli.main import build_parser

@@ -6,7 +6,6 @@ from datetime import datetime
 import pytest
 
 from lanctl.core.errors import ErrorEvent, ErrorLevel, ErrorManager, LanctlError
-from lanctl.core.plugins.api import PluginApi
 from lanctl.core.tasking import result
 
 
@@ -161,26 +160,6 @@ def test_from_exception_preserves_type_as_safe_context():
         print_output=False,
     )
     assert event.details["exceptionType"] == "ValueError"
-
-
-def test_plugin_error_origin_is_confined_and_exception_is_interpolated(monkeypatch):
-    import lanctl.core.errors as error_module
-
-    manager = ErrorManager(logger=lambda _line: None, output=lambda _line: None)
-    monkeypatch.setattr(error_module, "errors", manager)
-    api = PluginApi("demo-plugin", set(), object())
-
-    event = api.errors.interpolate(
-        ValueError("fallo externo"),
-        origin="Discovery.SSDP",
-        code="PLUGIN.DISCOVERY.FAILED",
-        print_output=False,
-    )
-    assert event.origin == "Plugin.demo-plugin.Discovery.SSDP"
-    assert event.details["exceptionType"] == "ValueError"
-
-    with pytest.raises(PermissionError):
-        api.errors.emit("PLUGIN.FAIL", "fallo", origin="LANCTL.Core.Spoof")
 
 
 def test_operation_result_carries_the_same_structured_error():

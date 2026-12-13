@@ -59,10 +59,26 @@ class DeviceDatabase:
         if not isinstance(value, list):
             raise ValueError(t("LANCTL.STORAGE.ERROR.DEVICE_LIST", path=path))
         devices: list[Device] = []
+        identities = set()
         for item in value:
             if not isinstance(item, dict) or "IP" not in item or "MAC" not in item:
                 raise ValueError(t("LANCTL.STORAGE.ERROR.DEVICE_RECORD", path=path))
-            devices.append(Device.from_dict(item))
+            device = Device.from_dict(item)
+            identity = device.device_id.casefold()
+            if identity in identities:
+                from lanctl.core.errors import errors
+
+                event = errors.emit(
+                    origin="LANCTL.Storage.Inventory",
+                    code="STORAGE.INVENTORY.DUPLICATE_ID",
+                    level=48,
+                    message=t("LANCTL.STORAGE.ERROR.DUPLICATE_ID"),
+                    details={"recordIndex": len(devices)},
+                    print_output=False,
+                )
+                raise ValueError(f"{event.message} [{event.error_id}]")
+            identities.add(identity)
+            devices.append(device)
         return devices
 
     @transactional_method
@@ -260,9 +276,11 @@ class DeviceDatabase:
 
     @transactional_method
     def _write(self, devices: list[Device], *, before: list[Device] | None = None) -> None:
+        document = [device.to_dict() for device in devices]
+        self.validate_document(document, path=self.path)
         if before is None:
             before = self.load() if self.path.exists() else []
-        atomic_write_json(self.path, [device.to_dict() for device in devices])
+        atomic_write_json(self.path, document)
         self._revision = hashlib.sha256(self.path.read_bytes()).hexdigest()
         self._audit_changes(before, devices)
 

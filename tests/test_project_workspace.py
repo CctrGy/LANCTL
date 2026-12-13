@@ -4,8 +4,6 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import pytest
-
 from lanctl.core.database import DeviceDatabase
 from lanctl.core.projects.vlf import create_project
 from lanctl.core.projects.workspace import (
@@ -97,51 +95,6 @@ class ProjectWorkspaceTests(unittest.TestCase):
         self.assertEqual(settings["networkDatabase"], str(self.devices))
         self.assertEqual(settings["networkGroups"], str(self.groups))
 
-    @pytest.mark.legacy_gui
-    def test_gui_returns_the_inventory_of_each_selected_project(self):
-        from lanctl.apps.ip.interfaces.gui.main import GuiApi
-
-        first = self._create_project("casa.vlf", "CASA", "31")
-        second = self._create_project("taller.vlf", "TALLER", "32")
-        settings = dict(self.config)
-
-        def load():
-            return dict(settings)
-
-        def update(callback):
-            replacement = callback(settings)
-            if replacement is not None:
-                settings.clear()
-                settings.update(replacement)
-            return dict(settings)
-
-        with (
-            patch("lanctl.apps.ip.interfaces.gui.main.load_config", side_effect=load),
-            patch("lanctl.core.projects.workspace.load_config", side_effect=load),
-            patch("lanctl.core.projects.workspace.update_config", side_effect=update),
-            patch(
-                "lanctl.core.projects.workspace.application_path",
-                return_value=self.root / "gui-workspaces",
-            ),
-            patch(
-                "lanctl.apps.ip.interfaces.gui.main.GuiApi._projects_payload",
-                return_value={
-                    "projects": [],
-                    "activeProject": "",
-                },
-            ),
-            patch("lanctl.apps.ip.interfaces.gui.main.get_plugin_manager"),
-            patch("lanctl.apps.ip.interfaces.gui.main.local_ipv4", return_value="127.0.0.1"),
-        ):
-            api = GuiApi()
-            first_result = api.use_project(str(first))
-            second_result = api.use_project(str(second))
-
-        self.assertTrue(first_result["ok"], first_result.get("error"))
-        self.assertTrue(second_result["ok"], second_result.get("error"))
-        self.assertEqual(first_result["devices"][0]["alias"], "CASA")
-        self.assertEqual(second_result["devices"][0]["alias"], "TALLER")
-
     def test_startup_migrates_an_active_project_from_the_network_database(self):
         project = self._create_project("activo.vlf", "ACTIVO", "41")
         settings = {**self.config, "activeProject": str(project)}
@@ -169,14 +122,6 @@ class ProjectWorkspaceTests(unittest.TestCase):
             DeviceDatabase(settings["database"]).load()[0].alias,
             "ACTIVO",
         )
-
-    def test_missing_active_project_does_not_block_gui_startup(self):
-        missing = self.root / "movido-o-borrado.vlf"
-        with patch(
-            "lanctl.core.projects.workspace.load_config",
-            return_value={"activeProject": str(missing)},
-        ):
-            self.assertIsNone(ensure_active_project_workspace())
 
     def test_dirty_workspace_cannot_be_refreshed_without_explicit_discard(self):
         project = self._create_project("protegido.vlf", "ORIGINAL", "51")

@@ -4,6 +4,8 @@ set -euo pipefail
 VERSION="${1:?usage: package-linux.sh VERSION}"
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$ROOT"
 python3 scripts/verify-version.py "$VERSION"
+# Debian prereleases must sort below the final upstream version.
+DEBIAN_VERSION="${VERSION/-/\~}"
 REVISION="$(git rev-parse HEAD)"
 case "$(uname -m)" in x86_64|amd64) ARCH=amd64;; aarch64|arm64) ARCH=arm64;; *) exit 1;; esac
 # Version checks are read-only and must not migrate or touch user data.
@@ -30,7 +32,7 @@ tar --sort=name --mtime='UTC 2020-01-01' --owner=0 --group=0 --numeric-owner -I 
 PKG="$(mktemp -d -t lanctl-deb.XXXXXXXX)"; trap 'rm -rf -- "$PKG"' EXIT
 mkdir -p "$PKG/DEBIAN" "$PKG/opt/lanctl" "$PKG/usr/bin" "$PKG/lib/systemd/system" \
   "$PKG/usr/share/doc/lanctl"
-sed -e "s/@VERSION@/$VERSION/g" -e "s/@ARCH@/$ARCH/g" packaging/debian/control > "$PKG/DEBIAN/control"
+sed -e "s/@VERSION@/$DEBIAN_VERSION/g" -e "s/@ARCH@/$ARCH/g" packaging/debian/control > "$PKG/DEBIAN/control"
 install -m 0755 packaging/debian/postinst packaging/debian/prerm packaging/debian/postrm "$PKG/DEBIAN/"
 install -m 0755 dist/LANCTL "$PKG/opt/lanctl/lanctl"
 install -m 0755 dist/lanip "$PKG/opt/lanctl/lanip"
@@ -49,7 +51,6 @@ install -m 0644 docs/INSTALL.md "$PKG/usr/share/doc/lanctl/INSTALL.md"
 install -m 0644 docs/BETA-TESTING.md "$PKG/usr/share/doc/lanctl/BETA-TESTING.md"
 install -m 0644 docs/KNOWN-ISSUES.md "$PKG/usr/share/doc/lanctl/KNOWN-ISSUES.md"
 dpkg-deb --root-owner-group -Zgzip -z1 --build "$PKG" "$OUT/lanctl_${VERSION}_${ARCH}.deb"
-python3 scripts/build-linux-setup.py "$OUT/lanctl_${VERSION}_${ARCH}.deb"
 python3 scripts/release-metadata.py "$VERSION" "$REVISION" "$OUT"
 python3 scripts/generate-hashes.py "$OUT"
 python3 scripts/verify-release.py "$OUT"

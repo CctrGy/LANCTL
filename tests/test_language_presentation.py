@@ -32,7 +32,7 @@ def test_six_launcher_help_descriptions_and_technical_flags(languages, code):
             help_text = parser.format_help()
             assert "LANCTL.UI." not in help_text
             assert ("Show the" if code == "en" else "Muestra la") in help_text
-            assert "--version" in help_text and "--gui" in help_text
+            assert "--version" in help_text
             assert "--cli" in help_text and "--tui" in help_text
     assert languages.selected == "en"
 
@@ -153,7 +153,8 @@ import sys
 from lanctl.shared import i18n
 assert 'lanctl.shared.ui_messages' not in sys.modules
 assert not i18n._UI_READY
-assert len(i18n.ENGLISH_STRINGS) > 2000
+initial = dict.__len__(i18n.ENGLISH_STRINGS)
+assert len(i18n.ENGLISH_STRINGS) > initial
 assert i18n._UI_READY
 assert len(dict(i18n.ENGLISH_STRINGS)) == len(i18n.SPANISH_STRINGS)
 assert json.loads(json.dumps(i18n.ENGLISH_STRINGS))['LANCTL.UI.TEXT.SAVE'] == 'Save'

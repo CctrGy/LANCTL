@@ -12,6 +12,7 @@ from typing import Any
 from lanctl.core.file_transaction import atomic_write_json, atomic_write_text, locked_file
 from lanctl.core.paths import application_path
 from lanctl.shared.language_contract import (
+    INTERFACES,
     KEY_PATTERN,
     flatten_document,
     placeholders,
@@ -59,10 +60,8 @@ ENGLISH_STRINGS: dict[str, str] = {
     "LANCTL.PARSER.SECTION.OPTIONS": "Options:",
     "LANCTL.PARSER.ERROR.INVALID_CHOICE": "invalid choice",
     "LANCTL.CORE.APP.DESCRIPTION": "Logical control of LAN devices and infrastructure.",
-    "LANCTL.CORE.APP.GUI_RESERVED": "Open the LANCTL graphical interface.",
     "LANCTL.CORE.APP.CLI_HELP": "Open the persistent interactive LANCTL terminal.",
     "LANCTL.CORE.APP.TUI_HELP": "Open the advanced full-screen terminal interface.",
-    "LANCTL.CORE.APP.GUI_PENDING": "The graphical interface is not available yet. Use 'lanctl --cli' to open the interactive terminal.",
     "LANCTL.CORE.APP.CANCELLED": "Operation cancelled.",
     "LANCTL.CLI.HEADER.TITLE": "LANCTL CLI",
     "LANCTL.CLI.HEADER.INTRO": "Type 'help' to list commands and 'exit' to quit.",
@@ -130,10 +129,8 @@ SPANISH_STRINGS: dict[str, str] = {
     "LANCTL.PARSER.SECTION.OPTIONS": "Opciones:",
     "LANCTL.PARSER.ERROR.INVALID_CHOICE": "opción no válida",
     "LANCTL.CORE.APP.DESCRIPTION": "Control lógico de dispositivos e infraestructuras LAN.",
-    "LANCTL.CORE.APP.GUI_RESERVED": "Abre la interfaz gráfica de LANCTL.",
     "LANCTL.CORE.APP.CLI_HELP": "Abre la terminal interactiva persistente de LANCTL.",
     "LANCTL.CORE.APP.TUI_HELP": "Abre la interfaz avanzada de terminal a pantalla completa.",
-    "LANCTL.CORE.APP.GUI_PENDING": "La interfaz gráfica todavía no está disponible. Usa 'lanctl --cli' para abrir la terminal interactiva.",
     "LANCTL.CORE.APP.CANCELLED": "Operación cancelada.",
     "LANCTL.CLI.HEADER.TITLE": "LANCTL CLI",
     "LANCTL.CLI.HEADER.INTRO": "Escribe 'help' para ver los comandos y 'exit' para salir.",
@@ -170,7 +167,7 @@ SPANISH_STRINGS: dict[str, str] = {
 
 
 MESSAGE_LOCATIONS = {
-    key: ("LANIP", "GUI") for key in ENGLISH_STRINGS if key.startswith("LANCTL.INVENTORY.MANUAL.")
+    key: ("LANIP", "CLI") for key in ENGLISH_STRINGS if key.startswith("LANCTL.INVENTORY.MANUAL.")
 }
 _UI_READY = False
 _UI_LOCK = RLock()
@@ -298,7 +295,7 @@ class LanguageManager:
         seen = set()
         if self.directory.exists():
             for path in sorted(self.directory.glob("*.lang")):
-                catalog = self.load_file(path)
+                catalog = self.load_file(path, active_interfaces_only=True)
                 if catalog.code in seen:
                     raise ValueError(f"Duplicate installed language code: {catalog.code}")
                 seen.add(catalog.code)
@@ -310,7 +307,9 @@ class LanguageManager:
                     self.catalogs[catalog.code] = catalog
         return self.list()
 
-    def load_file(self, path: str | Path, owner: str = "LANCTL") -> LanguageCatalog:
+    def load_file(
+        self, path: str | Path, owner: str = "LANCTL", *, active_interfaces_only: bool = False
+    ) -> LanguageCatalog:
         source = Path(path).expanduser().resolve()
         if source.suffix.casefold() != ".lang":
             raise ValueError(f"Language catalog must use .lang: {source}")
@@ -318,6 +317,14 @@ class LanguageManager:
             document = read_document(source.read_text(encoding="utf-8"))
         except (OSError, UnicodeError, json.JSONDecodeError) as error:
             raise ValueError(f"Invalid language JSON: {source}") from error
+        if active_interfaces_only and document["schemaVersion"] == 2:
+            # Installed catalogs may retain sections for retired interfaces.
+            # Ignore those sections in memory; preserve custom translations on disk.
+            launchers = document.get("LAUNCHERS", {})
+            for sections in launchers.values() if isinstance(launchers, dict) else ():
+                if isinstance(sections, dict):
+                    for interface in set(sections) - {*INTERFACES, "SHARED"}:
+                        sections.pop(interface)
         meta = document.get("meta", {})
         strings = flatten_document(document)
         normalized: dict[str, str] = {}

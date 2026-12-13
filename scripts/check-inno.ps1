@@ -7,6 +7,7 @@ if (-not $Compiler) {
     if ($command) { $Compiler = $command.Source }
     else {
         $Compiler = @(
+            "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
             "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
             "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
         ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
@@ -14,9 +15,13 @@ if (-not $Compiler) {
 }
 if (-not $Compiler) { throw 'Inno Setup 6 is required for the wizard compile check' }
 $Fixture = Join-Path ([System.IO.Path]::GetTempPath()) ('lanctl-inno-check-' + [guid]::NewGuid())
+$TemporaryRoot = [System.IO.Path]::GetFullPath([System.IO.Path]::GetTempPath())
+if (-not [System.IO.Path]::GetFullPath($Fixture).StartsWith($TemporaryRoot, [StringComparison]::OrdinalIgnoreCase)) {
+    throw 'The Inno fixture must remain inside the temporary directory'
+}
 New-Item -ItemType Directory -Path $Fixture | Out-Null
 try {
-    foreach ($name in @('LANCTL','lanctl-window','lanip','lanwire','lanrack','lanaccess','lanmon')) {
+    foreach ($name in @('LANCTL','lanip','lanwire','lanrack','lanaccess','lanmon')) {
         [System.IO.File]::WriteAllBytes((Join-Path $Fixture "$name.exe"), [byte[]]@(0x4D,0x5A))
     }
     $Output = Join-Path $Fixture 'compiled-wizard-only'

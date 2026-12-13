@@ -7,9 +7,9 @@ from threading import Event, Thread
 from unittest.mock import patch
 
 import pytest
-from test_launcher_gui import workspace as workspace
 from test_physical_save_modes import saved_inventory, set_mode
-from test_project_sync import projects
+from workspace_fixtures import projects
+from workspace_fixtures import workspace as workspace
 
 from lanctl.core.config import load_config
 from lanctl.core.projects.console_session import PhysicalConsoleSession, physical_console_session
@@ -353,16 +353,6 @@ def test_one_shot_reports_failed_close(workspace, tmp_path, monkeypatch, launche
         assert launcher.main.__wrapped__(args) == 1
     assert workspace_is_dirty(load_config())
     assert not saved_inventory(first)["records"]
-
-
-@pytest.mark.parametrize("launcher", [wire, rack])
-def test_gui_keeps_its_own_lifecycle(workspace, tmp_path, monkeypatch, launcher):
-    monkeypatch.setattr(
-        PhysicalConsoleSession, "__init__", lambda *_a, **_kw: pytest.fail("GUI console owner")
-    )
-    with patch("lanctl.apps.suite.launcher_gui.run_gui", return_value=7) as gui:
-        assert launcher.main.__wrapped__(["--gui"]) == 7
-    gui.assert_called_once_with("lanwire" if launcher is wire else "lanrack", database=None)
 
 
 @pytest.mark.parametrize("launcher", [wire, rack])

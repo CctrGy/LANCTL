@@ -20,24 +20,20 @@ from lanctl.core.shortcuts_windows import (
 def distribution(tmp_path):
     directory = tmp_path / "LANCTL ü $` ; space"
     directory.mkdir()
-    for name in (*LAUNCHERS, "lanctl-window"):
+    for name in LAUNCHERS:
         (directory / f"{name}.exe").write_bytes(b"executable placeholder")
     return directory
 
 
 @pytest.mark.parametrize("launcher", sorted(LAUNCHERS))
-@pytest.mark.parametrize("mode", ["cli", "tui", "gui"])
+@pytest.mark.parametrize("mode", ["cli", "tui"])
 def test_windows_launch_plan(distribution, launcher, mode):
     plan = plan_windows_shortcut(distribution, launcher, mode, "Prueba ü")
     assert plan.target == distribution / "Prueba ü.lnk"
     assert plan.working_directory == distribution
-    assert plan.terminal == (mode != "gui")
-    if mode == "gui":
-        assert plan.executable.name == "lanctl-window.exe"
-        assert plan.arguments == (() if launcher == "lanctl" else (launcher,))
-    else:
-        assert plan.executable.name == f"{launcher}.exe"
-        assert plan.arguments == (f"--{mode}",)
+    assert plan.terminal is True
+    assert plan.executable.name == f"{launcher}.exe"
+    assert plan.arguments == (f"--{mode}",)
     assert plan.icon == distribution / f"{launcher}.exe"
 
 
@@ -47,19 +43,6 @@ def test_windows_launch_plan(distribution, launcher, mode):
 def test_windows_reserved_names(distribution, name):
     with pytest.raises(ValueError, match=r"SHORTCUT\.INVALID_NAME"):
         plan_windows_shortcut(distribution, "lanctl", "tui", name)
-
-
-def test_gui_host_missing(distribution):
-    (distribution / "lanctl-window.exe").unlink()
-    with pytest.raises(ValueError, match=r"SHORTCUT\.EXECUTABLE_UNAVAILABLE"):
-        plan_windows_shortcut(distribution, "lanctl", "gui", "test")
-
-
-def test_no_gui_and_bad_options(distribution):
-    with pytest.raises(ValueError, match=r"SHORTCUT\.GUI_UNAVAILABLE"):
-        plan_windows_shortcut(distribution, "lanctl", "gui", "test", gui_available=False)
-    with pytest.raises(ValueError, match=r"SHORTCUT\.INVALID_LAUNCH_MODE"):
-        plan_windows_shortcut(distribution, "cmd", "cli", "test")
 
 
 def test_native_icon_and_independent_directories(distribution, tmp_path):
@@ -147,7 +130,7 @@ def test_dispatch_selects_windows(distribution):
 def test_windows_com_creates_real_link(distribution):
     # Readback verification runs inside the fixed PowerShell script. No .exe is
     # executed: placeholder binaries are sufficient to validate link properties.
-    plan = plan_windows_shortcut(distribution, "lanip", "gui", "Real ü")
+    plan = plan_windows_shortcut(distribution, "lanip", "tui", "Real ü")
     create_windows_shortcut(plan)
     assert plan.target.stat().st_size > 0
     with pytest.raises(FileExistsError):

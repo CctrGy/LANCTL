@@ -61,11 +61,6 @@ posible omitir o cerrar el asistente; una instalación silenciosa no lo abre.
 
 ## Remote Access desde SETTINGS
 
-La pestaña `REMOTE ACCESS` de F12 reúne la IP de escucha, CIDR autorizado,
-puerto, autenticación, tipo de backend y vista forzada predeterminada. El modo
-`service` usa el servicio MONITOR y continúa funcionando sin TUI/GUI ni sesión
-interactiva; el modo `user` inicia un backend oculto en la sesión actual y sí
-puede abrir ventanas visibles. Para hacer persistente el primero:
 
 ```text
 lanctl monitor service install --yes
@@ -125,20 +120,12 @@ para el ordenador raíz:
 ```text
 root status
 root refresh
-root forced-view gui
 root forced-view tui
 root forced-view plugins
 root forced-view projects
 root forced-view settings
 ```
 
-`root status` diferencia `BACKEND`, `TUI`, `GUI`, `TUI+BACKEND`,
-`GUI+BACKEND` y `STOPPED`. `root refresh` actualiza la lista ya visible sin
-iniciar un escaneo nuevo. `root forced-view` abre o enfoca la vista solicitada.
-Por aislamiento de Windows, un servicio que corre en Session 0 no puede dibujar
-una ventana sobre el escritorio del usuario: para esa acción usa backend
-`user`, o mantén una TUI/GUI agente abierta. Las operaciones de consulta,
-inventario y escaneo siguen disponibles desde el backend `service`.
 
 Las eliminaciones remotas de elementos, grupos y proyectos requieren el permiso
 adicional `system.destructive`, reservado al rol `administrator`. Los roles
@@ -177,21 +164,6 @@ ocultarse y reaparecer con el botón de menú; permanece al cambiar de aplicaci�
 | `/lanctl/rack` | LANRACK |
 | `/lanctl/mon` | LANMON |
 
-Cada vista carga el HTML, CSS y JavaScript de la GUI instalada dentro de un
-marco del mismo origen. `web-bridge.js` adapta el contrato pywebview a una API
-HTTP autenticada; no se mantiene una segunda implementación del dominio.
-El contenedor comparte la selección de proyecto y las preferencias de idioma y
-tema del servicio. Estas preferencias pertenecen al usuario del servicio; no se
-copian automáticamente desde otro ordenador.
-
-El backend valida una lista explícita de métodos por aplicación, permisos RBAC,
-CSRF y contexto de proyecto antes de llamar a las API GUI existentes. Las
-instancias de API se separan por sesión: desbloquear la bóveda en un navegador
-no desbloquea la de otro. Abrir otro launcher navega a su ruta en la misma web.
-Las operaciones exclusivas del escritorio, como abrir una terminal del servidor
-o elegir carpetas nativas, no se exponen. El selector web de proyectos ofrece
-los proyectos registrados y los creados en la carpeta gestionada del servicio.
-Las rutas anteriores `/index.html` y `/api/rpc` se conservan por compatibilidad.
 
 Para publicar `https://core.lan/lanctl/`, el proxy debe conservar el prefijo y el
 origen externo debe coincidir con el origen permitido del servicio. Esta

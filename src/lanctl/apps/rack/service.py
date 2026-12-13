@@ -24,7 +24,6 @@ class RackService:
 
     def snapshot(self):
         from lanctl.apps.rack.organization import snapshot
-        from lanctl.apps.rack.skins import profiles
 
         with locked_file(self.database.path):
             return {
@@ -32,11 +31,10 @@ class RackService:
                 "elements": self.elements(),
                 "storage": str(self.database.path),
                 **snapshot(self.database),
-                "skinProfiles": profiles(),
             }
 
     def elements(self):
-        from lanctl.apps.wire.gui_service import revision
+        from lanctl.apps.wire.service import revision
         from lanctl.core.inventory_visibility import visible_in
 
         records = self.database.all()
@@ -56,7 +54,7 @@ class RackService:
     def edit_element(self, expected, operation, identifier, values):
         """One inventory revision check and transaction shared with LANWIRE."""
         from lanctl.apps.rack.organization import token
-        from lanctl.apps.wire.gui_service import WireGuiService, revision
+        from lanctl.apps.wire.service import WireService, revision
         from lanctl.apps.wire.xfile import read
 
         with locked_file(self.database.path):
@@ -64,7 +62,7 @@ class RackService:
             self.database._validate_database(document)
             if token(document) != expected:
                 raise ValueError("El inventario cambió; actualiza antes de editar el elemento")
-            service = WireGuiService(self.database.path)
+            service = WireService(self.database.path)
             if operation == "import-tray":
                 return self._convert_tray(expected, identifier, values)
             if operation == "create":
@@ -145,14 +143,14 @@ class RackService:
         return result
 
     def destinations(self, identifier, height):
-        from lanctl.apps.wire.gui_service import WireGuiService
+        from lanctl.apps.wire.service import WireService
 
         with locked_file(self.database.path):
             records = self.database.all()
             record = self.database.get(identifier)
             if not record or self._is_rack(record) or record["data"].get("type") == "wire":
                 raise ValueError("Selecciona un elemento físico")
-            data = WireGuiService._fields(record["data"], {"heightU": height})
+            data = WireService._fields(record["data"], {"heightU": height})
             choices = []
             index = {r["id"]: r for r in records}
             for rack in records:
@@ -172,12 +170,6 @@ class RackService:
         from lanctl.apps.rack.organization import mutate
 
         return mutate(self.database, expected, operation, values)
-
-    @physical_edit
-    def set_appearance(self, expected, identifier, values):
-        from lanctl.apps.rack.skins import save
-
-        return save(self.database, expected, identifier, values)
 
     @physical_edit
     def set_dimensions(self, expected, identifier, values):

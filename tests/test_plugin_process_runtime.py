@@ -9,6 +9,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeoutError
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -80,6 +81,99 @@ def test_real_process_callbacks_and_reload_reject_old_generation(factory):
     assert manager.runtime_status("test.process")["generation"] != first["generation"]
     with pytest.raises(PermissionError):
         retained("stale")
+    assert manager.functions.call("Test.Process.Action.Echo", "new").success
+
+
+@pytest.mark.parametrize("finish_cleanup", [True, False])
+def test_reload_waits_for_pending_process_without_holding_registry_lock(
+    factory, monkeypatch, finish_cleanup
+):
+    from lanctl.core.file_transaction import locked_file
+
+    manager, create = factory
+    plugin = create(FUNCTION, permissions=["functions.register"])
+    runtime = plugin.isolated_runtime
+    process = runtime.process
+    generation = manager.runtime_status("test.process")["generation"]
+    entered, release = threading.Event(), threading.Event()
+    stop = runtime.stop
+    normal_drain = manager._authorization.drain
+
+    def delayed_stop():
+        entered.set()
+        assert release.wait(5)
+        stop()
+
+    def asynchronous_drain():
+        with manager._lock:
+            pending, manager._authorization.pending = manager._authorization.pending, []
+            for cleanup in pending:
+                cleanup.start()
+
+    monkeypatch.setattr(runtime, "stop", delayed_stop)
+    monkeypatch.setattr(manager._authorization, "drain", asynchronous_drain)
+    monkeypatch.setattr(
+        "lanctl.core.plugins.manager._PROCESS_RELOAD_TIMEOUT", 2.0 if finish_cleanup else 0.1
+    )
+    try:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(manager.reload, "test.process")
+            try:
+                assert entered.wait(2)
+                with locked_file(manager.registry_path, timeout=0.2):
+                    assert not manager.runtime_status("test.process")["coreAccess"]
+                if finish_cleanup:
+                    with pytest.raises(FutureTimeoutError):
+                        future.result(timeout=0.05)
+                    assert process.is_alive()
+                    release.set()
+                    future.result(timeout=5)
+                    assert not process.is_alive()
+                    assert manager.runtime_status("test.process")["generation"] != generation
+                    assert manager.functions.call("Test.Process.Action.Echo", "new").success
+                else:
+                    with pytest.raises(RuntimeError, match="desactivación anterior"):
+                        future.result(timeout=2)
+                    state = manager.runtime_status("test.process")
+                    assert state["cleanupPending"] and not state["active"]
+                    assert process.is_alive()
+            finally:
+                release.set()
+    finally:
+        monkeypatch.setattr(manager._authorization, "drain", normal_drain)
+        release.set()
+        for cleanup in tuple(manager._authorization.cleanups.values()):
+            cleanup.join(5)
+
+
+def test_reload_cannot_observe_a_cleanup_between_dequeue_and_thread_start(factory, monkeypatch):
+    manager, create = factory
+    plugin = create(FUNCTION, permissions=["functions.register"])
+    process = plugin.isolated_runtime.process
+    starting, release = threading.Event(), threading.Event()
+    original_start = threading.Thread.start
+
+    def paused_start(thread):
+        if thread.name == "plugin-close-test.process":
+            starting.set()
+            assert release.wait(5)
+        return original_start(thread)
+
+    monkeypatch.setattr(threading.Thread, "start", paused_start)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        disable = pool.submit(manager.disable, "test.process")
+        reload = None
+        try:
+            assert starting.wait(2)
+            reload = pool.submit(manager.reload, "test.process")
+            with pytest.raises(FutureTimeoutError):
+                reload.result(timeout=0.1)
+        finally:
+            release.set()
+        disable.result(timeout=5)
+        assert reload is not None
+        reload.result(timeout=5)
+    assert not process.is_alive()
     assert manager.functions.call("Test.Process.Action.Echo", "new").success
 
 

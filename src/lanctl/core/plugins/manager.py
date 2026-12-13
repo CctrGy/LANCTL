@@ -7,6 +7,7 @@ import re
 import shutil
 import sys
 import tempfile
+import time
 from contextlib import suppress
 from copy import deepcopy
 from dataclasses import dataclass, field, make_dataclass
@@ -42,10 +43,10 @@ from lanctl.core.plugins.package import (
     verify_package,
 )
 from lanctl.core.plugins.publishers import TrustedPublisherStore
-from lanctl.core.plugins.theme import validate_theme_specification
 
 PLUGIN_ROOT = application_path("data/lc/plugins")
 PLUGIN_REGISTRY = application_path("data/lc/plugins.registry")
+_PROCESS_RELOAD_TIMEOUT = 5.0
 
 
 def _synchronized(method):
@@ -290,14 +291,40 @@ class PluginManager:
         self.initialized = True
         return True
 
-    def install(self, package: str | Path) -> InstalledPlugin:
+    def install(
+        self,
+        package: str | Path,
+        *,
+        source_url: str | None = None,
+        source_commit: str | None = None,
+        source_ref: str | None = None,
+    ) -> InstalledPlugin:
         with tempfile.TemporaryDirectory(prefix="lanctl-plugin-install-") as temporary:
             snapshot = Path(temporary) / "plugin.lcp"
             shutil.copyfile(package, snapshot)
-            return self._install_snapshot(snapshot)
+            return self._install_snapshot(
+                snapshot, source_url=source_url, source_commit=source_commit, source_ref=source_ref
+            )
 
-    def _install_snapshot(self, package: Path) -> InstalledPlugin:
+    def _install_snapshot(
+        self,
+        package: Path,
+        *,
+        source_url: str | None = None,
+        source_commit: str | None = None,
+        source_ref: str | None = None,
+    ) -> InstalledPlugin:
+        from lanctl.core.plugins.github import repository
+        from lanctl.core.plugins.sources import PluginSources
+
         incoming = inspect_package(package)
+        sources = PluginSources(self.registry_path.with_name("plugins.json"))
+        if source_url is not None:
+            repo = repository(source_url)
+            expected = "lanctl." + repo.split("/", 1)[1][len("LANCTL.plugin-") :].lower()
+            if incoming.plugin_id != expected:
+                raise ValueError("El origen no coincide con el identificador del plugin")
+        sources.load()
         with self._authorization.transaction():
             if self._read_registry().get(incoming.plugin_id) != self._registry_known.get(
                 incoming.plugin_id
@@ -341,6 +368,13 @@ class PluginManager:
             )
             self.plugins[manifest.plugin_id] = plugin
             self._save_registry()
+            sources.record(
+                plugin,
+                source_url=source_url,
+                installed=True,
+                source_commit=source_commit,
+                source_ref=source_ref,
+            )
             self.audit(
                 manifest.plugin_id,
                 "INSTALL",
@@ -351,6 +385,8 @@ class PluginManager:
             return plugin
 
     def uninstall(self, plugin_id: str) -> None:
+        from lanctl.core.plugins.sources import PluginSources
+
         with self._authorization.transaction():
             plugin = self.get(plugin_id)
             if plugin.manifest.plugin_id in BUILTIN_PLUGIN_IDS:
@@ -368,6 +404,7 @@ class PluginManager:
             shutil.rmtree(plugin.path)
             self.plugins.pop(plugin.manifest.plugin_id, None)
             self._save_registry()
+            PluginSources(self.registry_path.with_name("plugins.json")).remove(plugin_id)
             self.audit(plugin.manifest.plugin_id, "UNINSTALL", plugin.manifest.version, "OK")
 
     @_synchronized
@@ -444,10 +481,18 @@ class PluginManager:
         return plugin
 
     def reload(self, plugin_id: str) -> InstalledPlugin:
+        deadline = time.monotonic() + _PROCESS_RELOAD_TIMEOUT
         with self._lock:
             plugin = self.get(plugin_id)
             granted, trusted = set(plugin.granted), plugin.trusted
+            identifier = plugin.manifest.plugin_id
         self.disable(plugin_id)
+        with self._lock:
+            cleanup = self._authorization.cleanups.get(identifier)
+        # disable() deliberately bounds its wait. Process shutdown can need the
+        # remaining reload budget; never wait while holding registry/API locks.
+        if cleanup is not None and getattr(cleanup, "process_cleanup", False):
+            cleanup.join(max(0, deadline - time.monotonic()))
         return self.enable(plugin_id, grant=granted, trusted=trusted)
 
     @_synchronized
@@ -775,8 +820,6 @@ class PluginManager:
                     raise ValueError(
                         f"especificación de comando declarativo no válida: {item.get('id')}"
                     )
-            if kind == "theme":
-                specification = validate_theme_specification(specification)
             if kind in {"ui-panel", "ui-action"}:
                 from lanctl.core.plugins.ui_contracts import (
                     validate_ui_action,
@@ -1090,14 +1133,6 @@ def _schema_type(value: str):
 
 _MANAGER: PluginManager | None = None
 _MANAGER_LOCK = RLock()
-
-
-def active_theme_extensions():
-    """Read initialized themes without bootstrapping or enabling plugin code."""
-    if _MANAGER is None:
-        return []
-    _MANAGER.refresh_authorizations()
-    return _MANAGER.extensions.list("theme")
 
 
 def get_plugin_manager() -> PluginManager:

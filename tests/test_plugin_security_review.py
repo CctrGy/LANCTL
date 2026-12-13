@@ -2,13 +2,13 @@
 
 import json
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 from threading import Event
 from unittest.mock import Mock
 
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from plugin_fixtures import bundled_source
 
 from lanctl.core.plugins.manager import PluginManager
 from lanctl.core.plugins.models import PluginState
@@ -37,7 +37,7 @@ def factory(tmp_path, monkeypatch):
             "name": plugin_id,
             "version": "1.0.0",
             "runtime": runtime,
-            "permissions": ["theme.register"],
+            "permissions": ["analysis.register"],
             **fields,
         }
         (source / "plugin.info").write_text(json.dumps(manifest), encoding="utf-8")
@@ -55,7 +55,7 @@ def factory(tmp_path, monkeypatch):
 def authorize(manager, package):
     plugin = manager.install(package)
     manager.publishers.trust_package(package)
-    return manager.enable(plugin.manifest.plugin_id, grant={"theme.register"}, trusted=True)
+    return manager.enable(plugin.manifest.plugin_id, grant={"analysis.register"}, trusted=True)
 
 
 def edit_registry(manager, plugin_id, **changes):
@@ -103,7 +103,7 @@ def test_discovery_recovers_signature_of_preinstalled_signed_package(factory):
     "changes",
     [
         {"granted": []},
-        {"granted": ["theme.register", "credentials.read.scoped"]},
+        {"granted": ["analysis.register", "credentials.read.scoped"]},
     ],
 )
 def test_startup_revalidates_grants_before_loading_code(factory, changes):
@@ -153,7 +153,7 @@ def test_unsigned_trusted_block_has_persistent_reason(factory):
     manager, create = factory
     manager.install(create(signed=False))
     with pytest.raises(PermissionError, match=r"firma|firmado"):
-        manager.enable("test.plugin", grant={"theme.register"}, trusted=True)
+        manager.enable("test.plugin", grant={"analysis.register"}, trusted=True)
     plugin = manager.get("test.plugin")
     assert plugin.state == PluginState.BLOCKED and plugin.error
     fresh = PluginManager(manager.root, manager.registry_path)
@@ -205,7 +205,7 @@ def test_dependency_version_is_checked(factory):
     package = create("test.consumer", depends=[{"id": "test.dependency", "version": ">=2.0.0"}])
     manager.install(package)
     with pytest.raises(ValueError, match="dependencia"):
-        manager.enable("test.consumer", grant={"theme.register"}, trusted=True)
+        manager.enable("test.consumer", grant={"analysis.register"}, trusted=True)
 
 
 def test_reinstall_releases_previous_runtime(factory):
@@ -229,7 +229,7 @@ def test_quarantine_remains_visible_after_another_restart(factory):
     second = PluginManager(manager.root, manager.registry_path)
     assert second.get("test.plugin").state == PluginState.QUARANTINED
     with pytest.raises(ValueError, match="integridad"):
-        second.enable("test.plugin", grant={"theme.register"}, trusted=True)
+        second.enable("test.plugin", grant={"analysis.register"}, trusted=True)
 
 
 def test_quarantine_history_does_not_resurrect_uninstalled_plugin(factory):
@@ -264,7 +264,9 @@ def test_dependency_cycles_are_reported_without_loading_code(factory):
         manager.install(package)
         manager.publishers.trust_package(package)
     for plugin_id in ("test.first", "test.second"):
-        edit_registry(manager, plugin_id, state="ENABLED", granted=["theme.register"], trusted=True)
+        edit_registry(
+            manager, plugin_id, state="ENABLED", granted=["analysis.register"], trusted=True
+        )
     fresh = PluginManager(manager.root, manager.registry_path)
     fresh.activate_enabled()
     for plugin_id in ("test.first", "test.second"):
@@ -350,7 +352,7 @@ def test_failure_to_persist_activation_unloads_the_runtime(factory, monkeypatch)
 
     monkeypatch.setattr("lanctl.core.plugins.manager.atomic_write_json", fail_write)
     with pytest.raises(OSError, match="simulated disk failure"):
-        manager.enable("test.plugin", grant={"theme.register"}, trusted=True)
+        manager.enable("test.plugin", grant={"analysis.register"}, trusted=True)
     assert manager.get("test.plugin").module is None
     assert manager.get("test.plugin").state == PluginState.BLOCKED
     assert manager.registry_path.read_bytes() == original_registry
@@ -414,7 +416,7 @@ def test_bundled_trusted_plugins_cannot_bypass_signature_using_all_permissions(f
     # Build unsigned fixtures so publishing signed official packages later does
     # not make this negative test depend on the current distribution problem.
     package = manager.registry_path.parent / "unsigned-fixture.lcp"
-    build_package(Path(__file__).resolve().parents[1] / "plugins-src" / plugin_id, package)
+    build_package(bundled_source(plugin_id, manager.registry_path.parent / "source"), package)
     plugin = manager.install(package)
     assert plugin.signature == "UNSIGNED"
     with pytest.raises(PermissionError, match="firmado"):

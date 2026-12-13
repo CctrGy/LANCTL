@@ -10,7 +10,6 @@ LCP_SCHEMA_VERSION = 1
 EVENT_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*(?:\.[A-Za-z][A-Za-z0-9_-]*){3}$")
 CAPABILITIES = {
     "plugin",
-    "theme",
     "language",
     "settings",
     "automation",

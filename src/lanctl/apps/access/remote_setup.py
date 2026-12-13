@@ -1,4 +1,4 @@
-"""Local, privileged first-account wizard for an installed Windows service."""
+"""Local, privileged first-account terminal setup for an installed Windows service."""
 
 from __future__ import annotations
 
@@ -7,12 +7,12 @@ import os
 import stat
 import sys
 from pathlib import Path
-from threading import Event, RLock, Thread
 
 from lanctl.apps.access.auth import AuthenticationService
 from lanctl.apps.access.store import AccessStore
 from lanctl.core.file_transaction import locked_file
 from lanctl.core.local_permissions import require_admin
+from lanctl.shared.i18n import t
 
 
 def _program_data():
@@ -127,93 +127,17 @@ class InitialRemoteAccount:
         }
 
 
-class _InstalledRemoteAccount:
-    """Resolve scope on each RPC so setup errors remain visible in the wizard."""
-
-    def status(self):
-        return InitialRemoteAccount(_installed_store_path()).status()
-
-    def create(self, username, password, confirmation):
-        return InitialRemoteAccount(_installed_store_path()).create(
-            username, password, confirmation
-        )
-
-
-class RemoteSetupApi:
-    def __init__(self, service):
-        self._service = service
-        self._window = None
-        self._lock = RLock()
-        self._closing = False
-
-    def _respond(self, operation, action):
-        try:
-            with self._lock:
-                if self._closing:
-                    raise ValueError("El asistente ya se está cerrando")
-                return {"ok": True, **operation()}
-        except Exception as exc:  # noqa: BLE001 - local RPC boundary retains error origin
-            from lanctl.core.errors import errors
-
-            event = errors.from_exception(
-                exc,
-                origin=f"LANCTL.Access.Setup.{action}",
-                code="ACCESS.SETUP.FAILED",
-                level=43,
-                print_output=False,
-            )
-            return {
-                "ok": False,
-                "error": event.message,
-                "message": event.message,
-                "errorId": event.error_id,
-            }
-
-    def setup_status(self):
-        return self._respond(self._service.status, "Read")
-
-    def create_initial_user(self, username, password, confirmation):
-        return self._respond(
-            lambda: self._service.create(username, password, confirmation), "Create"
-        )
-
-    def request_close(self):
-        with self._lock:
-            self._closing = True
-            if self._window is not None:
-                self._window.destroy()
-        return {"ok": True, "closed": True}
-
-
 def run_remote_setup():
-    if os.name != "nt":
-        raise ValueError("Este asistente requiere LANCTL instalado en Windows")
-    import webview
+    from getpass import getpass
 
-    from lanctl.apps.suite.window_style import webview_icon_path
-    from lanctl.core.resources import bundled_path
-
-    api = RemoteSetupApi(_InstalledRemoteAccount())
-    api._window = webview.create_window(
-        "LANACCESS · Cuenta remota inicial",
-        bundled_path("gui/remote-setup.html").as_uri(),
-        js_api=api,
-        width=760,
-        height=680,
-        min_size=(640, 600),
-        background_color="#15181c",
-    )
-    loaded = Event()
-    api._window.events.loaded += loaded.set
-
-    def closing():
-        if api._closing or not loaded.is_set():
-            return True
-        Thread(
-            target=lambda: api._window.evaluate_js("window.remoteSetupClose()"), daemon=True
-        ).start()
-        return False
-
-    api._window.events.closing += closing
-    webview.start(icon=webview_icon_path("lanaccess"))
+    service = InitialRemoteAccount(_installed_store_path())
+    status = service.status()
+    print(status["message"])
+    if not status["canCreate"]:
+        return 0
+    username = input(t("LANCTL.ACCESS.SETUP.USERNAME"))
+    password = getpass(t("LANCTL.ACCESS.SETUP.PASSWORD"))
+    confirmation = getpass(t("LANCTL.ACCESS.SETUP.CONFIRM"))
+    result = service.create(username, password, confirmation)
+    print(result["message"])
     return 0
