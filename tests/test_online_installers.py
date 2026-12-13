@@ -26,12 +26,13 @@ def test_windows_uninstall_preserves_native_exit_code(tmp_path, exit_code):
         "function Start-Process {\n"
         "param($FilePath, $ArgumentList, [switch]$Wait, [switch]$PassThru, $WindowStyle)\n"
         "[pscustomobject]@{ ExitCode = [int]$env:LANCTL_TEST_EXIT }\n"
-        "}\n& $env:LANCTL_TEST_INSTALLER -Uninstall -Yes\nexit $LASTEXITCODE\n",
+        "}\n$env:ProgramFiles = $env:LANCTL_TEST_PROGRAMFILES\n"
+        "& $env:LANCTL_TEST_INSTALLER -Uninstall -Yes\nexit $LASTEXITCODE\n",
         encoding="utf-8",
     )
     environment = dict(os.environ)
     environment.update(
-        PROGRAMFILES=str(tmp_path),
+        LANCTL_TEST_PROGRAMFILES=str(tmp_path),
         LANCTL_TEST_EXIT=str(exit_code),
         LANCTL_TEST_INSTALLER=str(ROOT / "install.ps1"),
     )

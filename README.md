@@ -17,7 +17,7 @@ es conservar los servicios del backend, sus correcciones y los flujos de datos
 compartidos entre aplicaciones.
 
 La estabilización continúa en `0.3.5-beta.3`; las siguientes revisiones usarán
-`0.3.5-beta.3`, `0.3.5-beta.4`, etc., hasta satisfacer las comprobaciones de
+`0.3.5-beta.4`, `0.3.5-beta.5`, etc., hasta satisfacer las comprobaciones de
 la versión `0.3.5`. Este README describe el checkout actual, no una nueva
 Release estable. El seguimiento está en [Estabilización 0.3.5](docs/STABILIZATION-0.3.5.md). Los instaladores de versiones anteriores conservan las funciones
 que tenían al publicarse. El punto de referencia anterior a esta retirada quedó
