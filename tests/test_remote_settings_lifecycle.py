@@ -5,6 +5,7 @@ import os
 import socket
 import subprocess
 import sys
+import threading
 from copy import deepcopy
 from unittest.mock import Mock
 
@@ -21,6 +22,19 @@ from lanctl.core.settings_policy import SettingsContext
 
 @pytest.fixture
 def remote(tmp_path, monkeypatch):
+    original_popen = subprocess.Popen
+
+    def diagnostic_popen(command, *args, **kwargs):
+        if isinstance(command, (list, tuple)) and any(
+            list(command[index : index + 2]) == ["access", "serve"]
+            for index in range(len(command) - 1)
+        ):
+            with (tmp_path / "startup-stderr.log").open("ab") as diagnostic:
+                kwargs["stderr"] = diagnostic
+                return original_popen(command, *args, **kwargs)
+        return original_popen(command, *args, **kwargs)
+
+    monkeypatch.setattr(subprocess, "Popen", diagnostic_popen)
     # Embedded service tests run as the current account, not an installed daemon.
     monkeypatch.setattr(lifecycle, "_service_file", lambda path: None)
     monkeypatch.setenv("LANCTL_DATA_DIR", str(tmp_path))
@@ -38,6 +52,11 @@ def remote(tmp_path, monkeypatch):
         application_path(original["accessConfig"]), application_path(original["accessUsers"])
     )
     yield service
+    # Preserve the child's canonical diagnostics in pytest's captured teardown
+    # output. Startup uses DEVNULL and a parent error alone hides its real cause.
+    for path in sorted(tmp_path.rglob("*.log")):
+        print(f"Remote child diagnostic ({path.relative_to(tmp_path)}):")
+        print(path.read_text(encoding="utf-8", errors="replace"))
     # Only terminate processes registered in this test's isolated directory.
     record = state._read(service, "ssh")
     if record.get("backend") == "user" and state._alive(record):
@@ -63,6 +82,40 @@ def values(**changes):
 
 def save(**changes):
     return save_form_values(changes, SettingsContext("tui"))
+
+
+def test_config_reader_waits_for_complete_writer_transaction(remote):
+    from concurrent.futures import ThreadPoolExecutor
+    from concurrent.futures import TimeoutError as FutureTimeoutError
+
+    from lanctl.core.file_transaction import locked_file
+
+    entered, attempted = threading.Event(), threading.Event()
+    release = threading.Event()
+
+    def writer():
+        with locked_file(remote.config_path):
+            remote.update_config(lambda cfg: cfg["ssh"].update(port=2223))
+            entered.set()
+            assert release.wait(5)
+            remote.update_config(lambda cfg: cfg["ssh"].update(port=2224))
+
+    def reader():
+        attempted.set()
+        return remote.config()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        writing = pool.submit(writer)
+        try:
+            assert entered.wait(5)
+            reading = pool.submit(reader)
+            assert attempted.wait(5)
+            with pytest.raises(FutureTimeoutError):
+                reading.result(timeout=0.1)
+        finally:
+            release.set()
+        writing.result(timeout=5)
+        assert reading.result(timeout=5)["ssh"]["port"] == 2224
 
 
 def test_real_user_restart_and_confirmed_stop(remote):

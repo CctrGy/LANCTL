@@ -68,9 +68,12 @@ class AccessService:
         }
 
     def config(self):
-        if not self.config_path.exists():
-            return deepcopy(DEFAULT_CONFIG)
-        return self._merged(json.loads(self.config_path.read_text(encoding="utf-8")))
+        # Readers share the writer lock: Windows cannot atomically replace an
+        # open configuration file while a listener checks its startup claim.
+        with locked_file(self.config_path):
+            if not self.config_path.exists():
+                return deepcopy(DEFAULT_CONFIG)
+            return self._merged(json.loads(self.config_path.read_text(encoding="utf-8")))
 
     def save_config(self, value):
         with locked_file(self.config_path):

@@ -84,8 +84,8 @@ if ($Uninstall) {
     $uninstaller = Join-Path $env:ProgramFiles 'LANCTL\unins000.exe'
     if (-not (Test-Path -LiteralPath $uninstaller)) { throw 'LANCTL standard installation was not found' }
     if (-not $Yes) { $answer=Read-Host 'Uninstall LANCTL but preserve projects/configuration? [y/N]'; if ($answer -notmatch '^(y|yes|s|si)$') { exit 1 } }
-    Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
-    exit 0
+    $process = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru -WindowStyle Hidden
+    exit $process.ExitCode
 }
 
 $script:RequestedVersion = Resolve-RequestedVersion

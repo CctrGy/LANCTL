@@ -115,8 +115,12 @@ Descarga `install.sh` y su checksum por separado para el procedimiento
 verificable. Se admiten DEB nativos `amd64` y `arm64`; ARM64 se construye en un
 runner ARM nativo. Cada artefacto solo se declara verificado después de probarlo
 en la arquitectura real; una validación estática no equivale a esa prueba. El
-tarball es una alternativa portable explícita mediante
-`--tarball` y no instala systemd. El DEB usa `/opt/lanctl`, `/usr/bin/lanctl`,
+tarball extraído directamente conserva sus datos en `LANCTL/data/lanctl` y
+requiere una carpeta propia con permiso de escritura. El bootstrap `--tarball`
+instala los binarios en `/opt/lanctl-VERSION`, crea enlaces en `/usr/local/bin`
+y usa los directorios XDG de cada usuario; no instala systemd. El bootstrap
+requiere `curl`, `sha256sum` y `python3`; `--uninstall` gestiona solo el DEB.
+El DEB usa `/opt/lanctl`, `/usr/bin/lanctl`,
 `/etc/lanctl` y `/var/lib/lanctl`, y crea un usuario `lanctl` sin shell. El modo
 Monitor instala la unidad, pero no la inicia hasta que exista un proyecto activo.
 La CLI ejecutada por un usuario normal guarda configuración e inventario bajo

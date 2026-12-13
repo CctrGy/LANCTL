@@ -121,10 +121,10 @@ jobs:
         run: python -m pip_audit . --strict
       - run: python -m compileall -q src tests
       - run: |
-          for script in install.sh scripts/build-linux.sh scripts/package-linux.sh packaging/debian/postinst packaging/debian/prerm packaging/debian/postrm; do
+          for script in install.sh scripts/build-linux.sh scripts/package-linux.sh tests/linux_tarball_smoke.sh packaging/debian/postinst packaging/debian/prerm packaging/debian/postrm; do
             bash -n "$script"
           done
-      - run: shellcheck install.sh scripts/build-linux.sh scripts/package-linux.sh packaging/debian/postinst packaging/debian/prerm packaging/debian/postrm
+      - run: shellcheck install.sh scripts/build-linux.sh scripts/package-linux.sh tests/linux_tarball_smoke.sh packaging/debian/postinst packaging/debian/prerm packaging/debian/postrm
       - name: Repository hygiene and secret guard
         run: python tools/check_repository_hygiene.py
       - run: git diff --check
@@ -309,6 +309,8 @@ jobs:
           sudo dpkg -r lanctl
           sudo test -f /var/lib/lanctl/release-sentinel.txt
           test ! -e /opt/lanctl/lanctl
+      - name: Native tarball portable and system bootstrap
+        run: bash tests/linux_tarball_smoke.sh "dist/release/LANCTL-${{ needs.prepare.outputs.version }}-linux-${{ matrix.arch }}.tar.gz" "${{ needs.prepare.outputs.version }}"
       - uses: actions/upload-artifact@v4
         with:
           name: linux-${{ matrix.arch }}

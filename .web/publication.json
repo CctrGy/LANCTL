@@ -1,0 +1,90 @@
+{
+  "format": "victordev.publication",
+  "schema": 1,
+  "project_id": "6f8c36e9-29e6-45fe-9997-a19988e56167",
+  "name": "LANCTL",
+  "slug": "lanctl",
+  "repository_url": "https://github.com/CctrGy/LANCTL",
+  "website_url": "https://cctrgy.github.io/lanctl/",
+  "maturity": "stable",
+  "license": null,
+  "technologies": [
+    "Python",
+    "SQLite",
+    "JavaScript"
+  ],
+  "platforms": [
+    "Windows x64",
+    "Linux amd64",
+    "Linux arm64",
+    "Raspberry Pi OS 64-bit"
+  ],
+  "default_locale": "es",
+  "locales": {
+    "es": {
+      "summary": "Suite para descubrir, inventariar, diagnosticar y administrar redes LAN mediante seis aplicaciones coordinadas.",
+      "overview": "content/es/overview.md",
+      "specs": "content/es/specs.md",
+      "installation": "content/es/installation.md"
+    }
+  },
+  "assets": {
+    "icon": "assets/icon.png",
+    "screenshots": []
+  },
+  "channels": {
+    "issues": "https://github.com/CctrGy/LANCTL/issues",
+    "discussions": null
+  },
+  "distribution": {
+    "releases_url": "https://github.com/CctrGy/LANCTL/releases",
+    "selected_release": {
+      "tag": "v0.3.3",
+      "url": "https://github.com/CctrGy/LANCTL/releases/tag/v0.3.3",
+      "prerelease": false,
+      "assets": [
+        {
+          "name": "LANCTL-0.3.3-linux-amd64.tar.gz",
+          "url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.3/LANCTL-0.3.3-linux-amd64.tar.gz",
+          "platform": "Linux",
+          "architecture": "amd64"
+        },
+        {
+          "name": "LANCTL-0.3.3-linux-arm64.tar.gz",
+          "url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.3/LANCTL-0.3.3-linux-arm64.tar.gz",
+          "platform": "Linux",
+          "architecture": "arm64"
+        },
+        {
+          "name": "LANCTL-0.3.3-windows-x64-portable.zip",
+          "url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.3/LANCTL-0.3.3-windows-x64-portable.zip",
+          "platform": "Windows",
+          "architecture": "x64"
+        },
+        {
+          "name": "LANCTL-0.3.3-windows-x64-setup.exe",
+          "url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.3/LANCTL-0.3.3-windows-x64-setup.exe",
+          "platform": "Windows",
+          "architecture": "x64"
+        },
+        {
+          "name": "lanctl_0.3.3_amd64.deb",
+          "url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.3/lanctl_0.3.3_amd64.deb",
+          "platform": "Linux",
+          "architecture": "amd64"
+        },
+        {
+          "name": "lanctl_0.3.3_arm64.deb",
+          "url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.3/lanctl_0.3.3_arm64.deb",
+          "platform": "Linux",
+          "architecture": "arm64"
+        }
+      ],
+      "hashes_url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.3/SHA256SUMS.txt"
+    }
+  },
+  "placement": {
+    "featured": false,
+    "fair": false
+  }
+}
