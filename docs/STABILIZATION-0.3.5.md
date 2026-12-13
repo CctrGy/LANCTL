@@ -142,22 +142,49 @@ metadatos ni los instalables de esta beta.
   Windows/Python 3.10. Metadatos sincronizados a `0.3.5-beta.4`; la matriz y
   los artefactos de esta revisión deben certificarse antes de promoverla.
 
-## Condiciones para 0.3.5 estable
+## Preparación de 0.3.5 — 13/12/2026
 
-- [ ] Suite completa sobre las fuentes finales en Windows y Linux, con las
+- La beta 4 supera todos los jobs de CI (`49044939653`), seguridad
+  (`49044939614`) y paquetes nativos (`49044939641`). Los jobs de publicación
+  se omiten en PR: estas comprobaciones no publican una Release.
+- Windows/Python 3.10 y 3.11: **1801 pruebas y 691 subtests correctos**, con
+  56 omisiones por plataforma en cada matriz. Linux: **1827 correctas y 30
+  omisiones**, cobertura con ramas **72,0411 %** en la validación de paquetes.
+- El módulo remoto supera doce pasadas locales completas en Python 3.10:
+  528 ejecuciones correctas después del reintento acotado de reemplazo Windows.
+  Importación/persistencia/proyectos: otras 86 pruebas correctas en Python 3.11;
+  transacciones/migración/límites de datos: 38 y 17 subtests correctos.
+- Setup y ZIP Windows, DEB y tarballs Linux amd64/arm64 superan la certificación
+  nativa. Se comprueban los seis launchers, instalación, actualización,
+  desinstalación y conservación de datos; los tarballs verifican ambos modos.
+- Se declara `0.3.5` y se sincronizan los metadatos. Esta promoción no cambia
+  el comportamiento certificado de beta 4. Las fuentes finales deben volver
+  a superar CI antes de integrarse en `main` y crear `stable/0.3.5`.
+
+## Criterios exigidos para 0.3.5 estable
+
+Los resultados del commit final se consultan en los checks de la
+[PR #35](https://github.com/CctrGy/LANCTL/pull/35) y en el
+[workflow de distribución](https://github.com/CctrGy/LANCTL/actions/workflows/release.yml).
+La rama `stable/0.3.5` solo se crea desde `main` validado; su workflow vuelve
+a comprobar las fuentes y los instalables antes de publicar.
+
+- Suite completa sobre las fuentes finales en Windows y Linux, con las
   versiones Python de CI; revisar cada omisión según su plataforma.
-- [ ] Cobertura de ramas conforme al umbral de CI (60 %).
-- [ ] Ruff, formato, seguridad de fuentes y dependencias, catálogos,
+- Cobertura de ramas conforme al umbral de CI (60 %).
+- Ruff, formato, seguridad de fuentes y dependencias, catálogos,
   referencias, idiomas, higiene y diferencias Git correctos.
-- [ ] Recorridos CLI/TUI de los seis launchers, proyectos VLF y persistencia,
+- Recorridos CLI/TUI de los seis launchers, proyectos VLF y persistencia,
   credenciales, monitorización y plugins sin regresiones bloqueantes.
-- [ ] Construir y comprobar Setup/portable Windows y DEB/tarballs Linux
+- Construir y comprobar Setup/portable Windows y DEB/tarballs Linux
   amd64/arm64; verificar instalación, actualización y desinstalación.
-- [ ] Revisar `KNOWN-ISSUES.md` y clasificar los problemas pendientes que
+- Revisar `KNOWN-ISSUES.md` y clasificar los problemas pendientes que
   afecten a integridad de datos, seguridad o flujos soportados.
-- [ ] Tras integrar y validar el commit final, declarar `0.3.5`, sincronizar
+- Tras integrar y validar el commit final, declarar `0.3.5`, sincronizar
   los metadatos y seguir el procedimiento de `DEVELOPMENT-RULES.md` para
   la rama inmutable `stable/0.3.5` y sus artefactos.
 
-Las validaciones pendientes mantienen el objetivo abierto. No se atribuye a
-esta beta una certificación Linux ni de instaladores que no se haya ejecutado.
+Las limitaciones documentadas de herramientas opcionales, permisos de red y
+plugins heredados se conservan expresamente; no equivalen a funciones nuevas
+certificadas por esta estabilización. La evidencia oficial de una publicación
+es su tag, revisión, artefactos y sumas SHA-256 en GitHub Releases.

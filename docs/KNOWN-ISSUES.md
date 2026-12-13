@@ -16,7 +16,7 @@
   local y explícita.
 - Los instaladores conservan los datos al desinstalar. Su eliminación requiere
   una acción administrativa independiente.
-- La versión experimental no debe ser la única copia de proyectos o inventarios importantes.
+- Conserva copias independientes de proyectos e inventarios antes de actualizar.
 - La base física histórica no se asigna automáticamente a un proyecto: debe
   importarse explícitamente con `project import-physical ARCHIVO` y guardar
   el proyecto. El original se conserva. Los proyectos actuales sí incluyen

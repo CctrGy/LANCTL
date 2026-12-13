@@ -1,25 +1,24 @@
 # LANCTL
 
 La presentación pública de [LANCTL en Victor.dev](https://cctrgy.github.io/lanctl/)
-se prepara en [`.web/`](.web/README.md). La entrega estable publicada sigue siendo
-[v0.3.3](https://github.com/CctrGy/LANCTL/releases/tag/v0.3.3); este checkout
-continúa la estabilización de 0.3.5. Cambiar `.web/` no publica automáticamente la web.
+se prepara en [`.web/`](.web/README.md). Los paquetes oficiales se distribuyen en
+[GitHub Releases](https://github.com/CctrGy/LANCTL/releases). Cambiar `.web/`
+no publica automáticamente la web.
 
 Suite CLI/TUI para descubrir, inventariar, diagnosticar y administrar
 infraestructuras LAN desde Windows, Linux y Raspberry Pi OS.
 
-## Versión en desarrollo: 0.3.5-beta.4
+## Versión 0.3.5
 
 Esta revisión está centrada en la línea de comandos (CLI) y las interfaces de
-terminal (TUI). Se están retirando las interfaces gráficas de escritorio y de
-administración web, junto con sus recursos y dependencias exclusivos. El objetivo
-es conservar los servicios del backend, sus correcciones y los flujos de datos
-compartidos entre aplicaciones.
+terminal (TUI). Se han retirado las interfaces gráficas de escritorio y de
+administración web, junto con sus recursos y dependencias exclusivos. Se conservan
+los servicios del backend y los flujos de datos compartidos entre aplicaciones.
 
-La estabilización continúa en `0.3.5-beta.4`; las siguientes revisiones usarán
-`0.3.5-beta.5`, `0.3.5-beta.6`, etc., hasta satisfacer las comprobaciones de
-la versión `0.3.5`. Este README describe el checkout actual, no una nueva
-Release estable. El seguimiento está en [Estabilización 0.3.5](docs/STABILIZATION-0.3.5.md). Los instaladores de versiones anteriores conservan las funciones
+La evolución desde `0.3.5-beta.1` hasta `0.3.5-beta.4`, sus correcciones y las
+pruebas ejecutadas están en [Estabilización 0.3.5](docs/STABILIZATION-0.3.5.md).
+La promoción sigue las comprobaciones de CI y el procedimiento de rama
+inmutable `stable/0.3.5`. Los instaladores de versiones anteriores conservan las funciones
 que tenían al publicarse. El punto de referencia anterior a esta retirada quedó
 publicado como `0.3.4-alpha.8` en el commit [`cbfecaa`](https://github.com/CctrGy/LANCTL/commit/cbfecaa11d8b5bb230929d174e47b700e363e841).
 
@@ -593,11 +592,11 @@ plan sin ejecutar). Consulta [repositoryTerminal](repositoryTerminal/README.md)
 para requisitos y ejemplos. No cambia la versión ni realiza Git/push.
 
 ```powershell
-.\scripts\build-windows.ps1 -Version 0.3.5-beta.4
+.\scripts\build-windows.ps1 -Version 0.3.5
 ```
 
 ```sh
-./scripts/build-linux.sh 0.3.5-beta.4
+./scripts/build-linux.sh 0.3.5
 ```
 
 Los builds generan metadatos, `SHA256SUMS.txt` y verifican el conjunto final.

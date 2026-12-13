@@ -1,6 +1,6 @@
 #define MyAppName "LANCTL"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.3.5-beta.4"
+  #define MyAppVersion "0.3.5"
 #endif
 #ifndef BuildRoot
   #define BuildRoot "..\..\dist"
