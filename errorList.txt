@@ -18,7 +18,7 @@
 0e01D0583E | 46 | src/lanctl/apps/access/ssh_server.py | 52 | src.lanctl.apps.access.ssh_server.RestrictedSshServer.check_auth_password | return-error
 0e01ECAB98 | 31 | src/lanctl/apps/ip/interfaces/cli/commands/settings.py | 618 | src.lanctl.apps.ip.interfaces.cli.commands.settings._run_settings | raise
 0e020D6779 | 47 | src/lanctl/core/plugins/extensions.py | 48 | src.lanctl.core.plugins.extensions.ExtensionRegistry.register | raise
-0e0245BC6A | 47 | src/lanctl/core/plugins/manager.py | 748 | src.lanctl.core.plugins.manager.PluginManager._activate | raise
+0e0245BC6A | 47 | src/lanctl/core/plugins/manager.py | 752 | src.lanctl.core.plugins.manager.PluginManager._activate | raise
 0e0268509B | 42 | src/lanctl/core/inventory_editing.py | 42 | src.lanctl.core.inventory_editing.edit_inventory_device | raise
 0e0277CEB8 | 42 | src/lanctl/core/shortcuts_windows.py | 86 | src.lanctl.core.shortcuts_windows.plan_windows_shortcut | raise
 0e0280A965 | 33 | src/lanctl/core/coordination.py | 173 | src.lanctl.core.coordination.Coordinator.events | raise
@@ -30,14 +30,14 @@
 0e02E2B2C3 | 32 | src/lanctl/apps/rack/organization.py | 84 | src.lanctl.apps.rack.organization.mutate.change | raise
 0e02EB2721 | 42 | src/lanctl/apps/monitor/commands.py | 340 | src.lanctl.apps.ip.interfaces.cli.commands.monitor._assignment_action | raise
 0e0379A0FF | 49 | src/lanctl/core/file_transaction.py | 245 | src.lanctl.core.file_transaction._replace_file | raise
-0e03DDC47C | 47 | src/lanctl/core/plugins/manager.py | 965 | src.lanctl.core.plugins.manager.PluginManager._check_dependencies | raise
+0e03DDC47C | 47 | src/lanctl/core/plugins/manager.py | 969 | src.lanctl.core.plugins.manager.PluginManager._check_dependencies | raise
 0e03F1C29C | 49 | src/lanctl/core/group_database.py | 172 | src.lanctl.core.group_database.GroupDatabase._commit_pair | raise
 0e042B383D | 48 | src/lanctl/core/projects/workspace.py | 32 | LANCTL.Project.Workspace | diagnostic
 0e0432BE91 | 31 | src/lanctl/apps/ip/interfaces/cli/commands/switch.py | 347 | src.lanctl.apps.ip.interfaces.cli.commands.switch.run_switch | raise
 0e0457FBC7 | 42 | src/lanctl/core/settings_catalog.py | 210 | src.lanctl.core.settings_catalog.validate_value | raise
 0e045995F7 | 36 | src/lanctl/apps/ip/lab/scenario.py | 39 | src.lanctl.apps.ip.lab.scenario.validate_scenario | raise
 0e04A81956 | 47 | src/lanctl/core/plugins/isolated_runtime.py | 610 | src.lanctl.core.plugins.isolated_runtime.IsolatedPluginRuntime.start | raise
-0e04D13546 | 18 | src/lanctl/core/plugins/manager.py | 1004 | LANCTL.Plugin.Registry.Load | diagnostic
+0e04D13546 | 18 | src/lanctl/core/plugins/manager.py | 1008 | LANCTL.Plugin.Registry.Load | diagnostic
 0e050A2F6C | 36 | src/lanctl/shared/tui_layout.py | 131 | src.lanctl.shared.tui_layout.normalize_column_spec | raise
 0e0548B59F | 33 | src/lanctl/apps/suite/settings.py | 168 | src.lanctl.apps.suite.settings.save_form_values | raise
 0e054AC130 | 46 | src/lanctl/bootstrap/lanctl.py | 166 | src.lanctl.bootstrap.lanctl.main | diagnostic
@@ -180,7 +180,7 @@
 0e1A40CF4D | 42 | src/lanctl/core/updates.py | 82 | src.lanctl.core.updates.UpdateService._read | raise
 0e1ABAC71C | 42 | src/lanctl/core/device_retention.py | 48 | src.lanctl.core.device_retention.normalize_retention_scope | raise
 0e1ADDD452 | 36 | src/lanctl/shared/i18n.py | 569 | src.lanctl.shared.i18n._validate_placeholders | raise
-0e1AE22FBA | 45 | src/lanctl/core/plugins/manager.py | 939 | src.lanctl.core.plugins.manager.PluginManager._validate_activation | raise
+0e1AE22FBA | 45 | src/lanctl/core/plugins/manager.py | 943 | src.lanctl.core.plugins.manager.PluginManager._validate_activation | raise
 0e1AF3284A | 43 | src/lanctl/core/credentials.py | 57 | src.lanctl.core.credentials.protect_secret | raise
 0e1B056742 | 34 | src/lanctl/core/credentials.py | 130 | src.lanctl.core.credentials.CredentialStore._vault_password | raise
 0e1B168589 | 32 | src/lanctl/apps/ip/interfaces/cli/commands/credential.py | 66 | src.lanctl.apps.ip.interfaces.cli.commands.credential.run_credential | raise
@@ -226,7 +226,7 @@
 0e213BD7C9 | 47 | src/lanctl/core/plugins/selection.py | 43 | src.lanctl.core.plugins.selection.initialize_selection | raise
 0e216F2DBF | 43 | src/lanctl/core/projects/save_policy.py | 62 | src.lanctl.core.projects.save_policy.remember_close_answer | raise
 0e2188C98A | 34 | src/lanctl/apps/ip/interfaces/tui/main.py | 3446 | src.lanctl.apps.ip.interfaces.tui.main.LanctlTui._project_metadata_error | diagnostic
-0e21BB00EC | 45 | src/lanctl/core/plugins/manager.py | 741 | src.lanctl.core.plugins.manager.PluginManager._activate | raise
+0e21BB00EC | 45 | src/lanctl/core/plugins/manager.py | 745 | src.lanctl.core.plugins.manager.PluginManager._activate | raise
 0e21CC0A14 | 42 | src/lanctl/apps/monitor/configuration.py | 186 | src.lanctl.apps.monitor.configuration.JsonDocument.load | raise
 0e21F99FAD | 46 | src/lanctl/core/clink_integration.py | 135 | src.lanctl.core.clink_integration.configure_clink | raise
 0e221FB9BC | 46 | src/lanctl/apps/ip/infrastructure/protocols/ssh.py | 201 | src.lanctl.apps.ip.infrastructure.protocols.ssh.run_show_command | raise
@@ -297,7 +297,7 @@
 0e2CB76538 | 33 | src/lanctl/core/output.py | 521 | src.lanctl.core.output.normalize_columns | raise
 0e2CDB81D7 | 43 | src/lanctl/core/group_database.py | 120 | src.lanctl.core.group_database.GroupDatabase.validate_document | raise
 0e2D86D8D4 | 36 | src/lanctl/shared/language_contract.py | 77 | src.lanctl.shared.language_contract.flatten_document | raise
-0e2D951B7D | 45 | src/lanctl/core/plugins/manager.py | 954 | src.lanctl.core.plugins.manager.PluginManager._validate_activation | raise
+0e2D951B7D | 45 | src/lanctl/core/plugins/manager.py | 958 | src.lanctl.core.plugins.manager.PluginManager._validate_activation | raise
 0e2DBDE6B5 | 37 | src/lanctl/apps/ip/infrastructure/services/deep_scan.py | 40 | src.lanctl.apps.ip.infrastructure.services.deep_scan.resolve_scope | raise
 0e2DDAE5B5 | 31 | src/lanctl/apps/ip/interfaces/cli/commands/settings_menu.py | 209 | src.lanctl.apps.ip.interfaces.cli.commands.settings_menu.dispatch_settings | raise
 0e2E0869A0 | 36 | src/lanctl/apps/ip/lab/scenario.py | 33 | src.lanctl.apps.ip.lab.scenario.validate_scenario | raise
@@ -352,7 +352,7 @@
 0e3595A2FE | 42 | src/lanctl/core/updates.py | 112 | src.lanctl.core.updates.UpdateService._read | raise
 0e35B2A428 | 43 | src/lanctl/apps/monitor/sessions.py | 40 | src.lanctl.apps.monitor.sessions.SessionManager.activate | raise
 0e35F0C4E3 | 33 | src/lanctl/apps/ip/interfaces/cli/commands/settings.py | 453 | src.lanctl.apps.ip.interfaces.cli.commands.settings._run_settings | raise
-0e35FE1CA6 | 47 | src/lanctl/core/plugins/manager.py | 568 | src.lanctl.core.plugins.manager.PluginManager.refresh_authorizations | raise
+0e35FE1CA6 | 47 | src/lanctl/core/plugins/manager.py | 572 | src.lanctl.core.plugins.manager.PluginManager.refresh_authorizations | raise
 0e3615E8FF | 48 | src/lanctl/core/plugins/ui_contracts.py | 64 | src.lanctl.core.plugins.ui_contracts.validate_form_schema | raise
 0e3623F51B | 14 | src/lanctl/apps/ip/infrastructure/services/lan_scanner.py | 769 | src.lanctl.apps.ip.infrastructure.services.lan_scanner.LanScanner._read_arp_table | diagnostic
 0e364367B4 | 48 | src/lanctl/core/plugins/package.py | 243 | src.lanctl.core.plugins.package.directory_hash | raise
@@ -396,7 +396,7 @@
 0e3B96B7DC | 42 | src/lanctl/core/physical_placement.py | 346 | src.lanctl.core.physical_placement.validate_change | raise
 0e3B9B3B47 | 47 | src/lanctl/core/plugins/runtime_protocol.py | 151 | src.lanctl.core.plugins.runtime_protocol.RpcPeer._send | raise
 0e3BC0E575 | 41 | src/lanctl/core/projects/provisional.py | 371 | src.lanctl.core.projects.provisional._validate_close | raise
-0e3BD5067B | 47 | src/lanctl/core/plugins/manager.py | 820 | src.lanctl.core.plugins.manager.PluginManager._load_declarative_extensions | raise
+0e3BD5067B | 47 | src/lanctl/core/plugins/manager.py | 824 | src.lanctl.core.plugins.manager.PluginManager._load_declarative_extensions | raise
 0e3BE21F1F | 36 | src/lanctl/apps/access/settings_lifecycle.py | 321 | src.lanctl.apps.access.settings_lifecycle._validate_journal | raise
 0e3C8111A1 | 33 | src/lanctl/core/plugins/publishers.py | 65 | src.lanctl.core.plugins.publishers.TrustedPublisherStore._read | raise
 0e3C9A0757 | 43 | src/lanctl/core/projects/workspace.py | 375 | src.lanctl.core.projects.workspace.activate_project_workspace | raise
@@ -490,7 +490,7 @@
 0e4A5C110D | 43 | src/lanctl/core/projects/vlf.py | 67 | src.lanctl.core.projects.vlf.validate_project_id | raise
 0e4A7E37DD | 32 | src/lanctl/core/physical_placement.py | 284 | src.lanctl.core.physical_placement.validate_location | raise
 0e4A844243 | 35 | src/lanctl/apps/ip/infrastructure/protocols/ssh.py | 316 | src.lanctl.apps.ip.infrastructure.protocols.ssh.open_colored_interactive | raise
-0e4A84BE09 | 45 | src/lanctl/core/plugins/manager.py | 801 | src.lanctl.core.plugins.manager.PluginManager._load_declarative_extensions | raise
+0e4A84BE09 | 45 | src/lanctl/core/plugins/manager.py | 805 | src.lanctl.core.plugins.manager.PluginManager._load_declarative_extensions | raise
 0e4A874595 | 36 | src/lanctl/apps/ip/lab/provider.py | 20 | src.lanctl.apps.ip.lab.provider.LabDiscoveryProvider.discover | raise
 0e4AD2A264 | 31 | src/lanctl/apps/ip/interfaces/cli/commands/download_settings.py | 84 | src.lanctl.apps.ip.interfaces.cli.commands.download_settings.lan_settings | raise
 0e4AE0F0EE | 33 | src/lanctl/apps/access/store.py | 55 | src.lanctl.apps.access.store.AccessStore._read_current | raise
@@ -504,7 +504,7 @@
 0e4C20BA1E | 41 | src/lanctl/core/projects/provisional.py | 240 | src.lanctl.core.projects.provisional.shared_provisional_workspace | raise
 0e4C42997E | 37 | src/lanctl/apps/ip/infrastructure/services/echo.py | 96 | src.lanctl.apps.ip.infrastructure.services.echo.discover_echo | raise
 0e4C5E703D | 36 | src/lanctl/apps/wire/tui/app.py | 1455 | src.lanctl.apps.wire.tui.app.LanwireTui._move_selected_connection | raise
-0e4CA685A3 | 47 | src/lanctl/core/plugins/manager.py | 982 | src.lanctl.core.plugins.manager.PluginManager._check_compatibility | raise
+0e4CA685A3 | 47 | src/lanctl/core/plugins/manager.py | 986 | src.lanctl.core.plugins.manager.PluginManager._check_compatibility | raise
 0e4CCCC259 | 47 | src/lanctl/apps/access/settings_lifecycle.py | 347 | LANCTL.Access.Settings.StartupRecovery | diagnostic
 0e4D177301 | 36 | src/lanctl/apps/ip/infrastructure/cisco/planner.py | 89 | src.lanctl.apps.ip.infrastructure.cisco.planner.CiscoPlanner.plan | raise
 0e4D1FA29F | 36 | src/lanctl/apps/suite/settings.py | 157 | src.lanctl.apps.suite.settings.form_changes | raise
@@ -565,7 +565,7 @@
 0e548841F2 | 48 | src/lanctl/core/plugins/smb_runtime.py | 466 | src.lanctl.core.plugins.smb_runtime.SMBService.printer | raise
 0e54A1ADCA | 42 | src/lanctl/core/network_interfaces.py | 115 | src.lanctl.core.network_interfaces.select_interface | raise
 0e54A6D5B1 | 41 | src/lanctl/core/projects/save_policy.py | 359 | src.lanctl.core.projects.save_policy.save_active_project | raise
-0e5509BD43 | 45 | src/lanctl/core/plugins/manager.py | 949 | src.lanctl.core.plugins.manager.PluginManager._validate_activation | raise
+0e5509BD43 | 45 | src/lanctl/core/plugins/manager.py | 953 | src.lanctl.core.plugins.manager.PluginManager._validate_activation | raise
 0e55303CB1 | 36 | src/lanctl/apps/wire/tui/app.py | 1450 | src.lanctl.apps.wire.tui.app.LanwireTui._move_selected_connection | raise
 0e55889B79 | 31 | src/lanctl/apps/ip/interfaces/cli/commands/access.py | 514 | src.lanctl.apps.ip.interfaces.cli.commands.access._role | raise
 0e55E62D40 | 43 | src/lanctl/core/projects/metadata.py | 39 | src.lanctl.core.projects.metadata.validate_metadata | raise
@@ -613,7 +613,7 @@
 0e5C775656 | 31 | src/lanctl/apps/wire/cli/commands.py | 210 | src.lanctl.apps.wire.cli.commands.CommandProcessor._idf_command | raise
 0e5CB7BFC8 | 32 | src/lanctl/apps/wire/service.py | 58 | src.lanctl.apps.wire.service.WireService._record | raise
 0e5CF5F80E | 31 | src/lanctl/apps/ip/interfaces/cli/commands/demo.py | 162 | src.lanctl.apps.ip.interfaces.cli.commands.demo.run_demo | raise
-0e5D074BA4 | 45 | src/lanctl/core/plugins/manager.py | 878 | src.lanctl.core.plugins.manager.PluginManager._load_declarative_events | raise
+0e5D074BA4 | 45 | src/lanctl/core/plugins/manager.py | 882 | src.lanctl.core.plugins.manager.PluginManager._load_declarative_events | raise
 0e5D078A03 | 43 | src/lanctl/bootstrap/lanctl.py | 197 | src.lanctl.bootstrap.lanctl.main | diagnostic
 0e5D0CC0A2 | 39 | src/lanctl/apps/ip/interfaces/cli/commands/wol.py | 717 | src.lanctl.apps.ip.interfaces.cli.commands.wol.run_wol | raise
 0e5D52AFC0 | 31 | src/lanctl/apps/ip/interfaces/cli/commands/scan.py | 127 | src.lanctl.apps.ip.interfaces.cli.commands.scan.run_scan | raise
@@ -637,7 +637,7 @@
 0e60AD02D2 | 47 | src/lanctl/core/plugins/isolated_runtime.py | 56 | src.lanctl.core.plugins.isolated_runtime._receive_message | raise
 0e60B99F43 | 43 | src/lanctl/core/plugins/functions.py | 45 | src.lanctl.core.plugins.functions.FunctionRegistry.call | diagnostic
 0e60D13E7F | 43 | src/lanctl/core/group_database.py | 272 | src.lanctl.core.group_database.GroupDatabase.create | raise
-0e61098D56 | 47 | src/lanctl/core/plugins/manager.py | 1051 | src.lanctl.core.plugins.manager.PluginManager._save_registry | raise
+0e61098D56 | 47 | src/lanctl/core/plugins/manager.py | 1055 | src.lanctl.core.plugins.manager.PluginManager._save_registry | raise
 0e613C04D1 | 45 | src/lanctl/apps/access/remote.py | 76 | src.lanctl.apps.access.remote.required_permission | raise
 0e616E32FC | 34 | src/lanctl/core/interactive_console.py | 49 | LANCTL.Suite.Console.Render | diagnostic
 0e616E80CB | 42 | src/lanctl/apps/access/runtime_state.py | 140 | src.lanctl.apps.access.runtime_state._stop_owner | raise
@@ -756,7 +756,7 @@
 0e72D15949 | 47 | src/lanctl/core/plugins/isolated_runtime.py | 203 | src.lanctl.core.plugins.isolated_runtime._windows_memory_job | raise
 0e72D4FC3B | 47 | src/lanctl/core/plugins/declarative_commands.py | 27 | src.lanctl.core.plugins.declarative_commands.register_declarative_commands | raise
 0e733C475F | 31 | src/lanctl/apps/ip/interfaces/cli/commands/ssh.py | 62 | src.lanctl.apps.ip.interfaces.cli.commands.ssh.run_ssh | raise
-0e733F02B6 | 45 | src/lanctl/core/plugins/manager.py | 944 | src.lanctl.core.plugins.manager.PluginManager._validate_activation | raise
+0e733F02B6 | 45 | src/lanctl/core/plugins/manager.py | 948 | src.lanctl.core.plugins.manager.PluginManager._validate_activation | raise
 0e7341739D | 31 | src/lanctl/apps/ip/infrastructure/cisco/planner.py | 81 | src.lanctl.apps.ip.infrastructure.cisco.planner.CiscoPlanner.plan | raise
 0e7379475F | 42 | src/lanctl/core/network_interfaces.py | 23 | src.lanctl.core.network_interfaces._read | raise
 0e739CC9BF | 33 | src/lanctl/core/rack_dimensions.py | 11 | src.lanctl.core.rack_dimensions.validate_height | raise
@@ -782,7 +782,7 @@
 0e766DC300 | 36 | src/lanctl/apps/wire/idf/database.py | 367 | src.lanctl.apps.wire.idf.database.IDFDatabaseManager.delete.remove | raise
 0e76BB6FA0 | 47 | src/lanctl/core/plugins/api.py | 369 | src.lanctl.core.plugins.api._PluginMonitor.write_metric | raise
 0e76E5A551 | 39 | src/lanctl/apps/ip/infrastructure/services/lan_scanner.py | 258 | src.lanctl.apps.ip.infrastructure.services.lan_scanner.LanScanner._parallel_discovery | raise
-0e7721E670 | 47 | src/lanctl/core/plugins/manager.py | 845 | src.lanctl.core.plugins.manager.PluginManager._load_declarative_extensions | raise
+0e7721E670 | 47 | src/lanctl/core/plugins/manager.py | 849 | src.lanctl.core.plugins.manager.PluginManager._load_declarative_extensions | raise
 0e7725A8C3 | 42 | src/lanctl/core/physical_placement.py | 238 | src.lanctl.core.physical_placement.validate_location | raise
 0e772CABA9 | 36 | src/lanctl/apps/wire/tui/app.py | 1394 | src.lanctl.apps.wire.tui.app.LanwireTui._execute_wire_side_action | raise
 0e77614BCF | 32 | src/lanctl/apps/monitor/incidents.py | 64 | src.lanctl.apps.monitor.incidents.IncidentManager._set | raise
@@ -800,7 +800,7 @@
 0e79CEDE56 | 33 | src/lanctl/apps/wire/error.py | 38 | src.lanctl.apps.wire.error.Error.__init__ | raise
 0e7A0945B3 | 43 | src/lanctl/core/credentials.py | 167 | src.lanctl.core.credentials.CredentialStore._load | raise
 0e7A143685 | 43 | src/lanctl/core/group_database.py | 234 | src.lanctl.core.group_database.GroupDatabase._find | raise
-0e7A1982B7 | 45 | src/lanctl/core/plugins/manager.py | 936 | src.lanctl.core.plugins.manager.PluginManager._validate_activation | raise
+0e7A1982B7 | 45 | src/lanctl/core/plugins/manager.py | 940 | src.lanctl.core.plugins.manager.PluginManager._validate_activation | raise
 0e7A57BF80 | 49 | src/lanctl/core/storage_import.py | 165 | src.lanctl.core.storage_import.recover_journal | raise
 0e7A600492 | 42 | src/lanctl/apps/access/manager_cli.py | 422 | src.lanctl.apps.access.manager_cli.main | diagnostic
 0e7A6665FF | 33 | src/lanctl/core/updates.py | 136 | src.lanctl.core.updates.UpdateService.check | raise
@@ -872,7 +872,7 @@
 0e853A703D | 35 | src/lanctl/core/tasking.py | 85 | src.lanctl.core.tasking.JsonStore.load | raise
 0e8578939D | 42 | src/lanctl/core/plugin_storage.py | 43 | src.lanctl.core.plugin_storage.PluginStorage.put_observations | raise
 0e859651DB | 33 | src/lanctl/core/plugins/settings.py | 79 | src.lanctl.core.plugins.settings.PluginSettings.fields | raise
-0e859788D2 | 47 | src/lanctl/core/plugins/manager.py | 922 | src.lanctl.core.plugins.manager.PluginManager._verify_installed | raise
+0e859788D2 | 47 | src/lanctl/core/plugins/manager.py | 926 | src.lanctl.core.plugins.manager.PluginManager._verify_installed | raise
 0e86055A13 | 31 | src/lanctl/apps/ip/interfaces/cli/commands/scan.py | 150 | src.lanctl.apps.ip.interfaces.cli.commands.scan.run_scan | raise
 0e866529E9 | 36 | src/lanctl/apps/rack/service.py | 201 | src.lanctl.apps.rack.service.RackService.get | raise
 0e866DB4C7 | 42 | src/lanctl/core/data_migration.py | 98 | src.lanctl.core.data_migration.ensure_data_layout | raise
@@ -970,7 +970,7 @@
 0e927CC888 | 37 | src/lanctl/apps/ip/infrastructure/services/element_scanner.py | 159 | src.lanctl.apps.ip.infrastructure.services.element_scanner.parse_ports | raise
 0e9285C952 | 49 | src/lanctl/core/errors.py | 128 | src.lanctl.core.errors.ErrorEvent.__post_init__ | raise
 0e92904C41 | 47 | src/lanctl/core/plugins/declarative_commands.py | 24 | src.lanctl.core.plugins.declarative_commands.register_declarative_commands | raise
-0e929304AA | 47 | src/lanctl/core/plugins/manager.py | 861 | src.lanctl.core.plugins.manager.PluginManager._load_declarative_extensions | raise
+0e929304AA | 47 | src/lanctl/core/plugins/manager.py | 865 | src.lanctl.core.plugins.manager.PluginManager._load_declarative_extensions | raise
 0e929A8BB2 | 46 | src/lanctl/apps/ip/infrastructure/services/source_binding.py | 37 | src.lanctl.apps.ip.infrastructure.services.source_binding.windows_ping | raise
 0e92D1F0D7 | 42 | src/lanctl/core/network_interfaces.py | 49 | src.lanctl.core.network_interfaces.ipv4_interfaces | raise
 0e92DEE4ED | 43 | src/lanctl/core/projects/provisional.py | 329 | src.lanctl.core.projects.provisional.prepare_provisional_close | raise
@@ -980,7 +980,7 @@
 0e93972F5B | 43 | src/lanctl/core/projects/vlf.py | 677 | src.lanctl.core.projects.vlf._safe_archive | raise
 0e93A6A851 | 24 | src/lanctl/core/updates.py | 194 | src.lanctl.core.updates.UpdateService.check | diagnostic
 0e94044F05 | 43 | src/lanctl/core/credentials.py | 81 | src.lanctl.core.credentials.unprotect_secret | raise
-0e946C3312 | 47 | src/lanctl/core/plugins/manager.py | 777 | src.lanctl.core.plugins.manager.PluginManager._load_declared_hooks | raise
+0e946C3312 | 47 | src/lanctl/core/plugins/manager.py | 781 | src.lanctl.core.plugins.manager.PluginManager._load_declared_hooks | raise
 0e94EF1EF6 | 31 | src/lanctl/apps/ip/interfaces/cli/commands/echo.py | 55 | src.lanctl.apps.ip.interfaces.cli.commands.echo.run_echo_scan | raise
 0e95114949 | 33 | src/lanctl/apps/ip/infrastructure/cisco/planner.py | 71 | src.lanctl.apps.ip.infrastructure.cisco.planner.CiscoPlanner.plan | raise
 0e95144774 | 33 | src/lanctl/shared/assets/icons.py | 171 | src.lanctl.shared.assets.icons.IconManager.resolve | raise
@@ -1066,7 +1066,7 @@
 0eA2988C89 | 14 | src/lanctl/shared/i18n.py | 592 | LANCTL.I18N.Initialization | diagnostic
 0eA2AA6977 | 42 | src/lanctl/apps/ip/infrastructure/protocols/radmin.py | 119 | src.lanctl.apps.ip.infrastructure.protocols.radmin.build_arguments | raise
 0eA2AAA020 | 46 | src/lanctl/apps/access/runtime_state.py | 180 | src.lanctl.apps.access.runtime_state._wait | raise
-0eA2AD19FA | 47 | src/lanctl/core/plugins/manager.py | 511 | src.lanctl.core.plugins.manager.PluginManager.revoke | raise
+0eA2AD19FA | 47 | src/lanctl/core/plugins/manager.py | 515 | src.lanctl.core.plugins.manager.PluginManager.revoke | raise
 0eA2BF4C65 | 32 | src/lanctl/core/plugins/github.py | 107 | src.lanctl.core.plugins.github._read | raise
 0eA2CEB851 | 49 | src/lanctl/core/storage_import.py | 302 | src.lanctl.core.storage_import.commit_import | raise
 0eA2F0FBBE | 36 | src/lanctl/shared/language_contract.py | 72 | src.lanctl.shared.language_contract.flatten_document | raise
@@ -1090,7 +1090,7 @@
 0eA564E65D | 31 | src/lanctl/apps/ip/interfaces/cli/commands/ping.py | 82 | src.lanctl.apps.ip.interfaces.cli.commands.ping._resolve_target | raise
 0eA583FCB0 | 36 | src/lanctl/apps/wire/cli/commands.py | 442 | src.lanctl.apps.wire.cli.commands.CommandProcessor._add_options | raise
 0eA59959E4 | 48 | src/lanctl/core/plugins/ui_contracts.py | 48 | src.lanctl.core.plugins.ui_contracts.validate_ui_action | raise
-0eA5FEBEAD | 47 | src/lanctl/core/plugins/manager.py | 914 | src.lanctl.core.plugins.manager.PluginManager._verify_installed | raise
+0eA5FEBEAD | 47 | src/lanctl/core/plugins/manager.py | 918 | src.lanctl.core.plugins.manager.PluginManager._verify_installed | raise
 0eA6141E4B | 48 | src/lanctl/core/database.py | 71 | src.lanctl.core.database.DeviceDatabase.validate_document | diagnostic
 0eA61A3E09 | 42 | src/lanctl/core/settings_catalog.py | 161 | src.lanctl.core.settings_catalog.validate_value | raise
 0eA61EC4AD | 37 | src/lanctl/apps/ip/infrastructure/services/element_scanner.py | 437 | src.lanctl.apps.ip.infrastructure.services.element_scanner.ElementScanner.__init__ | raise
@@ -1101,11 +1101,11 @@
 0eA69EF92B | 43 | src/lanctl/core/history.py | 156 | src.lanctl.core.history.HistoryReader._structured_events | raise
 0eA6AF99FC | 36 | src/lanctl/apps/rack/organization.py | 77 | src.lanctl.apps.rack.organization.mutate.change | raise
 0eA7064FA6 | 33 | src/lanctl/core/plugins/settings.py | 31 | src.lanctl.core.plugins.settings.PluginSettings.__init__ | raise
-0eA708E0AB | 45 | src/lanctl/core/plugins/manager.py | 737 | src.lanctl.core.plugins.manager.PluginManager._activate | raise
+0eA708E0AB | 45 | src/lanctl/core/plugins/manager.py | 741 | src.lanctl.core.plugins.manager.PluginManager._activate | raise
 0eA70FBDFF | 34 | src/lanctl/apps/ip/interfaces/tui/main.py | 3543 | LANCTL.TUI.ProjectManager.Create | diagnostic
 0eA712BDDB | 42 | src/lanctl/apps/monitor/commands.py | 884 | src.lanctl.apps.ip.interfaces.cli.commands.monitor._targets | raise
 0eA716DE05 | 46 | src/lanctl/core/tr064.py | 58 | src.lanctl.core.tr064.Tr064Client._open | raise
-0eA71B913B | 47 | src/lanctl/core/plugins/manager.py | 547 | src.lanctl.core.plugins.manager.PluginManager.get | raise
+0eA71B913B | 47 | src/lanctl/core/plugins/manager.py | 551 | src.lanctl.core.plugins.manager.PluginManager.get | raise
 0eA7438D79 | 37 | src/lanctl/apps/ip/infrastructure/services/deep_scan.py | 66 | src.lanctl.apps.ip.infrastructure.services.deep_scan.resolve_scope | raise
 0eA7533D08 | 48 | src/lanctl/core/plugins/ui_contracts.py | 27 | src.lanctl.core.plugins.ui_contracts.validate_ui_panel | raise
 0eA7753DA2 | 31 | src/lanctl/apps/ip/interfaces/cli/commands/language.py | 59 | src.lanctl.apps.ip.interfaces.cli.commands.language._use | raise
@@ -1151,7 +1151,7 @@
 0eAC19908F | 42 | src/lanctl/core/shortcuts_windows.py | 94 | src.lanctl.core.shortcuts_windows.plan_windows_shortcut | raise
 0eAC1B292B | 42 | src/lanctl/core/storage_import.py | 169 | src.lanctl.core.storage_import.recover_journal | raise
 0eAC1CCC0B | 41 | src/lanctl/apps/wire/xfile.py | 65 | src.lanctl.apps.wire.xfile.FileLock.release | raise
-0eAC260FA9 | 47 | src/lanctl/core/plugins/manager.py | 1098 | src.lanctl.core.plugins.manager._matches_dependency | raise
+0eAC260FA9 | 47 | src/lanctl/core/plugins/manager.py | 1102 | src.lanctl.core.plugins.manager._matches_dependency | raise
 0eAC27ED48 | 48 | src/lanctl/core/plugins/models.py | 84 | src.lanctl.core.plugins.models.PluginManifest.from_dict | raise
 0eAC8720B7 | 47 | src/lanctl/apps/access/settings_lifecycle.py | 441 | LANCTL.Access.Settings.Recovery | diagnostic
 0eAC9867AA | 41 | src/lanctl/core/projects/provisional.py | 355 | src.lanctl.core.projects.provisional._validate_close | raise
@@ -1255,13 +1255,13 @@
 0eB921BF85 | 47 | src/lanctl/core/plugins/events.py | 43 | src.lanctl.core.plugins.events.EventRegistry.register | raise
 0eB9672FF3 | 43 | src/lanctl/core/credentials.py | 230 | src.lanctl.core.credentials.CredentialStore.set | raise
 0eB969D72F | 46 | src/lanctl/core/plugins/process_runtime.py | 151 | src.lanctl.core.plugins.process_runtime.ProcessPluginRuntime.start | raise
-0eB9957178 | 47 | src/lanctl/core/plugins/manager.py | 978 | src.lanctl.core.plugins.manager.PluginManager._check_compatibility | raise
+0eB9957178 | 47 | src/lanctl/core/plugins/manager.py | 982 | src.lanctl.core.plugins.manager.PluginManager._check_compatibility | raise
 0eB9DE8BB8 | 46 | src/lanctl/apps/access/remote.py | 197 | LANCTL.Access.Remote.Command | diagnostic
 0eB9E38A99 | 48 | src/lanctl/core/projects/vlf.py | 448 | src.lanctl.core.projects.vlf.verify_project | raise
 0eBA1FB2AD | 43 | src/lanctl/core/projects/provisional.py | 233 | src.lanctl.core.projects.provisional.shared_provisional_workspace | raise
 0eBA6EE584 | 36 | src/lanctl/apps/ip/infrastructure/terminals/tr064.py | 26 | src.lanctl.apps.ip.infrastructure.terminals.tr064.parse_call | raise
 0eBA72EC21 | 45 | src/lanctl/core/plugins/process_api.py | 64 | src.lanctl.core.plugins.process_api.ProcessPluginApi._invoke | raise
-0eBA7EDC9E | 45 | src/lanctl/core/plugins/manager.py | 771 | src.lanctl.core.plugins.manager.PluginManager._load_declared_hooks | raise
+0eBA7EDC9E | 45 | src/lanctl/core/plugins/manager.py | 775 | src.lanctl.core.plugins.manager.PluginManager._load_declared_hooks | raise
 0eBA8A16D2 | 43 | src/lanctl/apps/monitor/scheduler.py | 130 | src.lanctl.apps.monitor.scheduler.MonitorScheduler.schedule | raise
 0eBA9785EF | 46 | src/lanctl/apps/ip/interfaces/tui/clipboard.py | 27 | src.lanctl.apps.ip.interfaces.tui.clipboard.copy_text | raise
 0eBAEF9E07 | 42 | src/lanctl/bootstrap/lanmon.py | 143 | src.lanctl.bootstrap.lanmon.main | diagnostic
@@ -1297,7 +1297,7 @@
 0eBFF2595B | 42 | src/lanctl/core/persistence.py | 246 | src.lanctl.core.persistence._export_manifest | raise
 0eBFFF26A4 | 45 | src/lanctl/core/plugins/api.py | 307 | src.lanctl.core.plugins.api._PluginHistory.write | raise
 0eC024EEAA | 47 | src/lanctl/core/plugins/smb_runtime.py | 233 | src.lanctl.core.plugins.smb_runtime.SMBNative.open_path | raise
-0eC03B3A58 | 33 | src/lanctl/core/plugins/manager.py | 762 | src.lanctl.core.plugins.manager.PluginManager._activate | raise
+0eC03B3A58 | 33 | src/lanctl/core/plugins/manager.py | 766 | src.lanctl.core.plugins.manager.PluginManager._activate | raise
 0eC046085B | 34 | src/lanctl/apps/ip/interfaces/cli/main.py | 281 | src.lanctl.apps.ip.interfaces.cli.main.main | print-error
 0eC0AD77E7 | 35 | src/lanctl/apps/ip/interfaces/tui/main.py | 4151 | src.lanctl.apps.ip.interfaces.tui.main._translate_tui_element | raise
 0eC0D70CC0 | 44 | src/lanctl/core/deep_scan_errors.py | 63 | src.lanctl.core.deep_scan_errors.credential | diagnostic
@@ -1305,7 +1305,7 @@
 0eC1292CC3 | 33 | src/lanctl/apps/ip/interfaces/cli/commands/wol.py | 624 | src.lanctl.apps.ip.interfaces.cli.commands.wol._power | raise
 0eC1412138 | 43 | src/lanctl/core/projects/save_policy.py | 254 | src.lanctl.core.projects.save_policy.workspace_fingerprint | raise
 0eC16AA528 | 31 | src/lanctl/apps/ip/interfaces/cli/commands/access.py | 79 | src.lanctl.apps.ip.interfaces.cli.commands.access.run_access | raise
-0eC1BFE58A | 47 | src/lanctl/core/plugins/manager.py | 1012 | src.lanctl.core.plugins.manager.PluginManager._read_registry | raise
+0eC1BFE58A | 47 | src/lanctl/core/plugins/manager.py | 1016 | src.lanctl.core.plugins.manager.PluginManager._read_registry | raise
 0eC1DD190E | 36 | src/lanctl/apps/access/https_server.py | 169 | src.lanctl.apps.access.https_server.HttpsAccessServer.__init__.Handler._body | raise
 0eC1E7E7F8 | 33 | src/lanctl/core/vault_crypto.py | 34 | src.lanctl.core.vault_crypto.decrypt | raise
 0eC22673C6 | 32 | src/lanctl/core/deep_scan_errors.py | 118 | src.lanctl.core.deep_scan_errors.coverage | diagnostic
@@ -1331,7 +1331,7 @@
 0eC58F7E88 | 48 | src/lanctl/core/network_interfaces.py | 121 | src.lanctl.core.network_interfaces.select_interface | raise
 0eC590EE69 | 33 | src/lanctl/apps/suite/settings.py | 21 | src.lanctl.apps.suite.settings.active_settings_project | raise
 0eC591F858 | 47 | src/lanctl/core/plugins/device_adapters.py | 22 | src.lanctl.core.plugins.device_adapters.resolve_manufacturer_extensions | diagnostic
-0eC59577CD | 18 | src/lanctl/core/plugins/manager.py | 1004 | src.lanctl.core.plugins.manager.PluginManager._read_registry | diagnostic
+0eC59577CD | 18 | src/lanctl/core/plugins/manager.py | 1008 | src.lanctl.core.plugins.manager.PluginManager._read_registry | diagnostic
 0eC5B0F67A | 43 | src/lanctl/core/projects/physical.py | 49 | src.lanctl.core.projects.physical.decode_archive | raise
 0eC5D1B4B2 | 46 | src/lanctl/apps/access/https_server.py | 96 | src.lanctl.apps.access.https_server._BoundedHttpServer.process_request | raise
 0eC5E1ECBD | 43 | src/lanctl/core/projects/vlf.py | 672 | src.lanctl.core.projects.vlf._safe_archive | raise
@@ -1342,7 +1342,7 @@
 0eC65DB7D0 | 34 | src/lanctl/apps/ip/interfaces/cli/main.py | 297 | src.lanctl.apps.ip.interfaces.cli.main.main | print-error
 0eC66C9305 | 31 | src/lanctl/apps/wire/cli/commands.py | 180 | src.lanctl.apps.wire.cli.commands.CommandProcessor._idf_command | raise
 0eC6A02ECB | 42 | src/lanctl/apps/monitor/log_stream.py | 140 | src.lanctl.apps.monitor.log_stream.open_log_window | raise
-0eC6D5E466 | 47 | src/lanctl/core/plugins/manager.py | 968 | src.lanctl.core.plugins.manager.PluginManager._check_dependencies | raise
+0eC6D5E466 | 47 | src/lanctl/core/plugins/manager.py | 972 | src.lanctl.core.plugins.manager.PluginManager._check_dependencies | raise
 0eC706411E | 42 | src/lanctl/core/network_interfaces.py | 85 | src.lanctl.core.network_interfaces.ipv4_interfaces | raise
 0eC72486E4 | 43 | src/lanctl/core/storage_paths.py | 46 | src.lanctl.core.storage_paths.require_distinct_stores | diagnostic
 0eC75689DD | 37 | src/lanctl/apps/ip/infrastructure/services/lan_scanner.py | 105 | src.lanctl.apps.ip.infrastructure.services.lan_scanner.resolve_network | raise
@@ -1558,7 +1558,7 @@
 0eE46BF5DF | 36 | src/lanctl/infrastructure/platform/linux.py | 15 | src.lanctl.infrastructure.platform.linux.LinuxPlatform.unit_text | raise
 0eE46DC340 | 36 | src/lanctl/apps/access/remote_setup.py | 54 | src.lanctl.apps.access.remote_setup._installed_store_path | raise
 0eE49D1B57 | 37 | src/lanctl/apps/ip/infrastructure/services/element_scanner.py | 288 | src.lanctl.apps.ip.infrastructure.services.element_scanner.identify_device | raise
-0eE4A5787C | 47 | src/lanctl/core/plugins/manager.py | 1102 | src.lanctl.core.plugins.manager._matches_dependency | raise
+0eE4A5787C | 47 | src/lanctl/core/plugins/manager.py | 1106 | src.lanctl.core.plugins.manager._matches_dependency | raise
 0eE4A8E358 | 43 | src/lanctl/core/database.py | 464 | src.lanctl.core.database.DeviceDatabase._find | raise
 0eE4B03789 | 32 | src/lanctl/apps/ip/interfaces/tui/main.py | 3228 | src.lanctl.apps.ip.interfaces.tui.main.LanctlTui._handle_info_key | raise
 0eE4BA96D2 | 42 | src/lanctl/core/coordination.py | 223 | src.lanctl.core.coordination.Coordinator.enqueue | raise
@@ -1569,7 +1569,7 @@
 0eE5132B81 | 43 | src/lanctl/core/projects/physical_mutations.py | 63 | src.lanctl.core.projects.physical_mutations.physical_mutation | raise
 0eE515C531 | 31 | src/lanctl/apps/wire/cli/commands.py | 265 | src.lanctl.apps.wire.cli.commands.CommandProcessor._idf_command | raise
 0eE52D488E | 36 | src/lanctl/apps/rack/service.py | 189 | src.lanctl.apps.rack.service.RackService.set_dimensions | raise
-0eE5410F0C | 47 | src/lanctl/core/plugins/manager.py | 442 | src.lanctl.core.plugins.manager.PluginManager.enable | raise
+0eE5410F0C | 47 | src/lanctl/core/plugins/manager.py | 446 | src.lanctl.core.plugins.manager.PluginManager.enable | raise
 0eE55D099F | 36 | src/lanctl/apps/wire/idf/database.py | 128 | src.lanctl.apps.wire.idf.database.IDFDatabaseManager.add.insert | raise
 0eE5644894 | 44 | src/lanctl/core/plugins/api.py | 257 | src.lanctl.core.plugins.api._PluginCredentials.get_for_device | raise
 0eE5750EAF | 36 | src/lanctl/shared/tui_layout.py | 112 | src.lanctl.shared.tui_layout.normalize_column_specs | raise
@@ -1670,7 +1670,7 @@
 0eF200451C | 37 | src/lanctl/apps/ip/infrastructure/services/echo.py | 98 | src.lanctl.apps.ip.infrastructure.services.echo.discover_echo | raise
 0eF213E533 | 43 | src/lanctl/core/projects/vlf.py | 435 | src.lanctl.core.projects.vlf.verify_project | raise
 0eF2471A57 | 35 | src/lanctl/apps/access/manager_cli.py | 467 | src.lanctl.apps.access.manager_cli._extended_command | raise
-0eF26EF91B | 47 | src/lanctl/core/plugins/manager.py | 929 | src.lanctl.core.plugins.manager.PluginManager._verify_installed | raise
+0eF26EF91B | 47 | src/lanctl/core/plugins/manager.py | 933 | src.lanctl.core.plugins.manager.PluginManager._verify_installed | raise
 0eF2786D54 | 47 | src/lanctl/core/plugins/smb_runtime.py | 213 | src.lanctl.core.plugins.smb_runtime.SMBNative.connect | raise
 0eF2B8882C | 34 | src/lanctl/core/physical_placement.py | 229 | src.lanctl.core.physical_placement.validate_location | raise
 0eF2E2EA15 | 48 | src/lanctl/core/plugins/publishers.py | 29 | src.lanctl.core.plugins.publishers.TrustedPublisherStore.trust_package | raise
@@ -1704,7 +1704,7 @@
 0eF7E69CB3 | 31 | src/lanctl/apps/ip/interfaces/cli/commands/settings.py | 668 | src.lanctl.apps.ip.interfaces.cli.commands.settings._run_settings | raise
 0eF7EB0227 | 33 | src/lanctl/shared/assets/icons.py | 106 | src.lanctl.shared.assets.icons.IconManager.register | raise
 0eF807540F | 36 | src/lanctl/apps/wire/cli/commands.py | 173 | src.lanctl.apps.wire.cli.commands.CommandProcessor._parse_data | raise
-0eF81C27E7 | 47 | src/lanctl/core/plugins/manager.py | 1038 | src.lanctl.core.plugins.manager.PluginManager._ensure_current | raise
+0eF81C27E7 | 47 | src/lanctl/core/plugins/manager.py | 1042 | src.lanctl.core.plugins.manager.PluginManager._ensure_current | raise
 0eF825B0AF | 31 | src/lanctl/apps/ip/interfaces/cli/commands/switch.py | 357 | src.lanctl.apps.ip.interfaces.cli.commands.switch.run_switch | raise
 0eF8BA08DA | 33 | src/lanctl/shared/assets/icons.py | 110 | src.lanctl.shared.assets.icons.IconManager.register | raise
 0eF8BE909D | 33 | src/lanctl/apps/wire/topology.py | 264 | src.lanctl.apps.wire.topology.build_ports | raise
