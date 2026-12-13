@@ -14,6 +14,14 @@
   `/etc/lanctl/access`; no comparte automáticamente el proyecto del usuario.
 - El acceso remoto SSH/HTTPS permanece desactivado hasta configurarlo de forma
   local y explícita.
+- `ssh ELEMENTO open` usa la contraseña vinculada de LANACCESS en una terminal
+  gestionada, con huella fijada verificada de nuevo en la conexión autenticada.
+  Requiere entrada/salida interactivas; `Ctrl+]` desconecta localmente y `Ctrl+C`
+  se envía al servidor. Desbloquear un almacén portable puede pedir su contraseña
+  maestra; no es una nueva petición de la contraseña SSH del equipo.
+  La opción explícita `--native` de las terminales sigue usando OpenSSH externo:
+  no recibe contraseñas guardadas en argumentos ni archivos y puede pedirlas.
+  Claves/agente y la certificación de terminales/servidores reales quedan aparte.
 - Los instaladores conservan los datos al desinstalar. Su eliminación requiere
   una acción administrativa independiente.
 - Conserva copias independientes de proyectos e inventarios antes de actualizar.
@@ -35,6 +43,10 @@
   reconcilian el registro, pero no existe todavía un resumen global de sus
   confirmaciones. La API v2 tiene un catálogo acotado de tipos y operaciones;
   no sustituye automáticamente toda la API `trusted`.
+  `plugin info ID` muestra `runtimeStatus` del proceso consultado. Desactivar,
+  revocar o recargar avisa si ese proceso necesita cierre; guarda el trabajo y
+  cierra también los demás propietarios que ejecutaban código `trusted` heredado.
+  Recargar un plugin no demuestra que sus hilos nativos hayan terminado.
 - Todavía no existe un editor oficial de plugins configurado. Los complementos
   que requieren firma y confianza no se habilitan automáticamente por estar
   incluidos en la distribución; P40/P42 requieren identidad y paquetes firmados.

@@ -297,8 +297,14 @@ def run_remote_command(
         transport.close()
 
 
-def open_interactive(host: str, username: str, profile: SshProfile) -> int:
-    """Abre OpenSSH con excepciones pasadas solo a este proceso/host."""
+def open_interactive(
+    host: str, username: str, profile: SshProfile, *, password: str | None = None
+) -> int:
+    """Use a pinned managed session for saved passwords; retain explicit OpenSSH."""
+    if password is not None:
+        from lanctl.apps.ip.infrastructure.protocols.ssh_interactive import open_password_session
+
+        return open_password_session(host, username, password, profile)
     return subprocess.call(profile.openssh_arguments(host, username))
 
 

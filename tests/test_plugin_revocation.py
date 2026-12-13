@@ -340,3 +340,163 @@ def test_concurrent_first_access_creates_one_manager_and_authorization_watcher(m
     assert len(created) == 1
     assert all(item is created[0] for item in found)
     created[0]._authorization.start_watch.assert_called_once()
+
+
+@pytest.fixture
+def cli_languages(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from lanctl.shared import i18n
+
+    manager = i18n.LanguageManager(tmp_path / "languages")
+    manager.initialize("en")
+    manager.install(Path(__file__).resolve().parents[1] / "bundled/languages/spanish.lang")
+    monkeypatch.setattr(i18n, "_MANAGER", manager)
+    return manager
+
+
+@pytest.mark.parametrize("action", ["disable", "revoke", "reload", "publisher"])
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_cli_explains_local_restart_and_foreign_owner_limit(
+    running, monkeypatch, capsys, action, language, cli_languages
+):
+    from argparse import Namespace
+
+    from lanctl.apps.ip.interfaces.cli.commands import plugin as command
+    from lanctl.shared.i18n import language_context
+
+    manager, plugin, publisher = running
+    stale = plugin.module.saved_api
+    monkeypatch.setattr(command, "get_plugin_manager", lambda: manager)
+    args = Namespace(
+        plugin_id="review.plugin", permissions=[], fingerprint=publisher["fingerprint"]
+    )
+    handler = command._publisher_revoke if action == "publisher" else getattr(command, "_" + action)
+    with language_context(language):
+        assert handler(args) == 0
+    output = capsys.readouterr().out
+    if language == "es":
+        assert "guarda el trabajo y cierra" in output
+        assert "Recargar el plugin no sustituye ese cierre" in output
+        assert "no hay confirmación global" in output
+    else:
+        assert "save your work and close" in output
+        assert "Reloading the plugin does not replace closing" in output
+        assert "no global termination confirmation" in output
+        assert "guarda el trabajo" not in output
+    with pytest.raises(PermissionError):
+        stale.require("functions.register")
+    assert command._info(args) == 0
+    info = json.loads(capsys.readouterr().out)
+    assert info["runtimeStatus"]["restartRequired"]
+    assert info["runtimeStatus"]["coreAccess"] == (action == "reload")
+
+
+@pytest.mark.parametrize("language", ["en", "es"])
+@pytest.mark.parametrize("flag", ["cleanupPending", "cleanupError"])
+def test_cli_translates_unconfirmed_cleanup(language, flag, capsys, cli_languages):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from lanctl.apps.ip.interfaces.cli.commands import plugin as command
+    from lanctl.shared.i18n import language_context
+
+    state = dict(restartRequired=False, cleanupPending=False, cleanupError="")
+    state[flag] = "synthetic failure" if flag == "cleanupError" else True
+    manager = Mock()
+    manager.list.return_value = [SimpleNamespace(manifest=SimpleNamespace(plugin_id="test.owner"))]
+    manager.runtime_status.return_value = state
+    with language_context(language):
+        command._runtime_warnings(manager)
+    output = capsys.readouterr().out
+    expected = (
+        "cierre del runtime sin confirmar" if language == "es" else "runtime shutdown unconfirmed"
+    )
+    assert f"test.owner: {expected}" in output
+    assert "plugin info" in output
+    assert "synthetic failure" not in output
+
+
+def test_cli_list_and_permissions_refresh_foreign_revocation_without_watcher(
+    running, monkeypatch, capsys
+):
+    from argparse import Namespace
+
+    from lanctl.apps.ip.interfaces.cli.commands import plugin as command
+
+    manager, _, _ = running
+    monkeypatch.setattr(command, "get_plugin_manager", lambda: manager)
+    other = PluginManager(manager.root, manager.registry_path)
+    try:
+        other.revoke("review.plugin")
+        args = Namespace(plugin_id="review.plugin")
+        assert command._list(args) == 0
+        assert "DISABLED" in capsys.readouterr().out
+        assert command._permissions(args) == 0
+        assert " O " not in capsys.readouterr().out
+    finally:
+        other.close()
+
+
+def test_separate_owner_retained_api_denies_permission_after_foreign_revoke(running, tmp_path):
+    import subprocess
+    import sys
+
+    manager, _, _ = running
+    script = tmp_path / "owner.py"
+    script.write_text(
+        """
+import json, sys
+from pathlib import Path
+from lanctl.core import config
+from lanctl.core.plugins.manager import PluginManager
+config.CONFIG_PATH = Path(sys.argv[3])
+PluginManager.audit = lambda *a: None
+manager = PluginManager(Path(sys.argv[1]), Path(sys.argv[2]))
+try:
+    manager.activate_enabled()
+    retained = manager.get('review.plugin').module.saved_api
+    retained.require('functions.register')
+    Path(sys.argv[4]).write_text('ready')
+    sys.stdin.readline()
+    try:
+        retained.require('functions.register')
+    except PermissionError:
+        print(json.dumps(manager.runtime_status('review.plugin')), flush=True)
+    else:
+        raise AssertionError('stale owner retained permission')
+finally:
+    manager.close()
+""",
+        encoding="utf-8",
+    )
+    ready = tmp_path / "owner.ready"
+    owner = subprocess.Popen(
+        [
+            sys.executable,
+            str(script),
+            str(manager.root),
+            str(manager.registry_path),
+            str(tmp_path / "config.json"),
+            str(ready),
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        deadline = time.monotonic() + 10
+        while not ready.exists() and owner.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert ready.exists(), "isolated owner did not become ready"
+        manager.revoke("review.plugin", {"functions.register"})
+        output, error = owner.communicate("continue\n", timeout=10)
+        assert owner.returncode == 0, error
+        state = json.loads(output)
+        assert not state["coreAccess"] and not state["active"]
+        assert state["restartRequired"] and not state["terminationConfirmed"]
+    finally:
+        if owner.poll() is None:
+            owner.kill()
+        owner.communicate(timeout=5)

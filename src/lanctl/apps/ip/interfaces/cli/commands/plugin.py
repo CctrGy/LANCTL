@@ -154,7 +154,9 @@ def register_plugin_command(commands: argparse._SubParsersAction) -> None:
 
 
 def _list(args) -> int:
-    values = get_plugin_manager().list()
+    manager = get_plugin_manager()
+    manager.refresh_authorizations()
+    values = manager.list()
     print(
         f"{Style.BRIGHT}{Fore.CYAN}{'ID':<30} {'VERSION':<14} {'STATE':<14} TYPES{Style.RESET_ALL}"
     )
@@ -253,6 +255,7 @@ def _updates(args) -> int:
 
 def _info(args) -> int:
     manager = get_plugin_manager()
+    runtime = manager.runtime_status(args.plugin_id)
     plugin = manager.get(args.plugin_id)
     sources = _sources(manager)
     sources.record(plugin)
@@ -266,6 +269,7 @@ def _info(args) -> int:
             "signature": plugin.signature,
             "path": str(plugin.path),
             "source": sources.load().get(plugin.manifest.plugin_id),
+            "runtimeStatus": runtime,
         }
     )
     print(json.dumps(data, ensure_ascii=False, indent=2))
@@ -325,14 +329,18 @@ def _enable(args) -> int:
 
 
 def _disable(args) -> int:
-    get_plugin_manager().disable(args.plugin_id)
+    manager = get_plugin_manager()
+    manager.disable(args.plugin_id)
     ok(t("LANCTL.UI.STATUS.PLUGIN_DISABLED"), args.plugin_id)
+    _runtime_warnings(manager)
     return 0
 
 
 def _reload(args) -> int:
-    get_plugin_manager().reload(args.plugin_id)
+    manager = get_plugin_manager()
+    manager.reload(args.plugin_id)
     ok(t("LANCTL.UI.STATUS.PLUGIN_RELOADED"), args.plugin_id)
+    _runtime_warnings(manager)
     return 0
 
 
@@ -355,7 +363,9 @@ def _verify(args) -> int:
 
 
 def _permissions(args) -> int:
-    plugin = get_plugin_manager().get(args.plugin_id)
+    manager = get_plugin_manager()
+    manager.refresh_authorizations()
+    plugin = manager.get(args.plugin_id)
     granted = set(plugin.granted)
     for permission in plugin.manifest.permissions:
         print(f" {'O' if permission in granted else 'X'}  {permission}")
@@ -364,8 +374,10 @@ def _permissions(args) -> int:
 
 def _revoke(args) -> int:
     permissions = set(args.permissions) if args.permissions else None
-    get_plugin_manager().revoke(args.plugin_id, permissions)
+    manager = get_plugin_manager()
+    manager.revoke(args.plugin_id, permissions)
     ok(t("LANCTL.UI.STATUS.PERMISSIONS_REVOKED"), args.plugin_id)
+    _runtime_warnings(manager)
     return 0
 
 
@@ -382,10 +394,23 @@ def _publisher_trust(args) -> int:
 
 
 def _publisher_revoke(args) -> int:
-    if not get_plugin_manager().publishers.revoke(args.fingerprint):
+    manager = get_plugin_manager()
+    if not manager.publishers.revoke(args.fingerprint):
         raise ValueError("huella de editor no encontrada")
     ok(t("LANCTL.UI.STATUS.PUBLISHER_REVOKED"), args.fingerprint)
+    _runtime_warnings(manager)
     return 0
+
+
+def _runtime_warnings(manager) -> None:
+    for plugin in manager.list():
+        identifier = plugin.manifest.plugin_id
+        state = manager.runtime_status(identifier)
+        if state["restartRequired"]:
+            print(t("LANCTL.PLUGIN.RUNTIME.RESTART_REQUIRED", plugin=identifier))
+        if state["cleanupPending"] or state["cleanupError"]:
+            print(t("LANCTL.PLUGIN.RUNTIME.CLEANUP_UNCONFIRMED", plugin=identifier))
+    print(t("LANCTL.PLUGIN.RUNTIME.OWNER_LIMIT"))
 
 
 def _extensions(args) -> int:

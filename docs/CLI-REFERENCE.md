@@ -6,42 +6,43 @@ No lo edites manualmente; ejecuta `python tools/generate_cli_reference.py`.
 ## `LANCTL`
 
 ```text
-Usage: LANCTL [-h] [--version] [--deep-scan | --cli | -tui] [--git] [-web] [-github] [-reference]
-              [--admin]
+Usage: LANCTL [-h] [--version] [--deep-scan | --cli | --tui] [--git] [--web] [--github]
+              [--reference] [--admin]
               LAUNCHER ...
 
 Root orchestrator for the LANCTL suite applications.
 
 Arguments:
-  LAUNCHER
-    lanip (ip)             Logical inventory, discovery, IP, MAC and services.
-    lanwire (wire)         Wiring, ports, panels and physical topology.
-    lanrack (rack)         Technical rooms, racks, rack units and equipment.
-    lanaccess (access)     Users, credentials and remote access.
-    lanmon (monitor)       Monitoring, events, incidents and history.
-    plugin (plugins)       Shared suite administration.
-    settings               Shared suite administration.
-    language               Shared suite administration.
-    backend                Shared suite administration.
-    shortcut               Preview or create a desktop shortcut.
-    setup-defaults         Initialize installation preferences without overwriting existing ones.
-    completions            Register or remove Clink completion for the current user.
-
-Options:
-  -h, --help               Show this help and exit.
-  --version                Show the common suite version and exit.
-  --admin                  Explicitly request UAC for an installed launcher on Windows.
+    Applications and plugins:
+      lanip (ip)            Logical inventory, discovery, IP, MAC and services.
+      lanwire (wire)        Wiring, ports, panels and physical topology.
+      lanrack (rack)        Technical rooms, racks, rack units and equipment.
+      lanaccess (access)    Users, credentials and remote access.
+      lanmon (monitor)      Monitoring, events, incidents and history.
+      plugin (plugins)      Shared suite administration.
+    Other management commands:
+      settings              Shared suite administration.
+      language              Shared suite administration.
+      backend               Shared suite administration.
+      shortcut              Preview or create a desktop shortcut.
+      setup-defaults        Initialize installation preferences without overwriting existing ones.
+      completions           Register or remove Clink completion for the current user.
 
 Execution modes:
-  --deep-scan              L2/L3 discovery and physical topology by evidence; --deep-scan --help
-  --cli, -cli              Open the main console.
-  -tui, --tui              Open the main TUI.
+  --deep-scan               L2/L3 discovery and physical topology by evidence; --deep-scan --help
+  --cli                     Open the main console.
+  --tui                     Open the main TUI.
+
+Options:
+  -h, --help                Show this help and exit.
+  --version                 Show the common suite version and exit.
+  --admin                   Explicitly request UAC for an installed launcher on Windows.
 
 Management and information:
-  --git                    Show repository, branch, commit and local/build changes.
-  -web, --web              Show and open the official website.
-  -github, --github        Show and open the official GitHub.
-  -reference, --reference  Show and open the official reference.
+  --git                     Show repository, branch, commit and local/build changes.
+  --web                     Show and open the official website.
+  --github                  Show and open the official GitHub.
+  --reference               Show and open the official reference.
 ```
 
 ## `LANCTL --deep-scan`

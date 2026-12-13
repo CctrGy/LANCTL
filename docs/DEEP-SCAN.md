@@ -1,7 +1,8 @@
 # Descubrimiento profundo
 
-`lanctl --deep-scan` ejecuta ARP/ICMP sobre las redes IPv4 de las interfaces locales,
-con un máximo total de 1024 direcciones. Es preferible declarar el alcance:
+`lanctl --deep-scan` explora por defecto solo las redes IPv4 de las interfaces
+locales, con un máximo total de 1024 hosts. `--network CIDR` es la selección
+explícita, repetible y no persistente para incluir también subredes enrutadas:
 
 ```console
 lanctl --deep-scan --network 192.168.10.0/24 --switch 192.168.10.2=cisco_ios --output topology.json
@@ -14,7 +15,10 @@ se identifican como cobertura incompleta. Requiere Netmiko y sus plantillas NTC.
 ## Secuencia
 
 1. Validar redes, número de hosts y switches antes de emitir sondas.
-2. Ejecutar descubrimiento híbrido ARP/ICMP, sin tratar caché como presencia actual.
+2. Ejecutar ARP/ICMP solo si todo el destino está cubierto por redes de interfaces
+   directamente conectadas. Los demás CIDR usan ICMP y LanEcho unicast si está
+   habilitado, conservando hosts sin MAC y sin utilizar caché ARP, multicast,
+   broadcast LanEcho ni filas estructurales inventadas de gateway/broadcast.
 3. Consultar cada switch declarado aunque no responda ICMP. Utilizar exclusivamente
    su credencial SSH vinculada en el inventario y validar su clave en known_hosts.
    No se prueban contraseñas alternativas ni se eleva a modo enable.
@@ -27,6 +31,15 @@ se identifican como cobertura incompleta. Requiere Netmiko y sus plantillas NTC.
 No se amplía el alcance siguiendo rutas o vecinos. No se descubren automáticamente
 credenciales ni drivers de switches. Las credenciales se configuran previamente
 con LANACCESS; nunca se incluyen contraseñas en argumentos o informes.
+
+Sin `--network` no se habilita el escaneo de subredes enrutadas. Una selección que
+mezcla parte local y parte enrutada se trata conservadoramente como L3 completa.
+Si falla el inventario de interfaces, los CIDR explícitos continúan solo por L3 y
+registran cobertura parcial; el alcance implícito falla sin emitir sondas. Si las
+interfaces cambian tras seleccionar el alcance implícito, se vuelve a validar.
+`scan_modes` declara por red `link_local` y `echo_broadcast` efectivos. Esta
+clasificación no deduce VLAN ni demuestra rutas o permisos; se necesitan rutas y
+ACL existentes. No se salta ninguna política de red.
 
 ## Interpretación
 
@@ -45,6 +58,12 @@ Códigos de salida: 0 recopilación completada; 1 parcial; 2 alcance, ejecución
 escritura inválida; 130 cancelación mediante Ctrl+C.
 `--timeout` limita cada conexión/consulta; no es un plazo global. La ejecución puede
 requerir hasta nueve consultas por switch, además del descubrimiento de hosts.
+La API del servicio admite `progress` para solicitar cancelación; no empieza la
+siguiente red/consulta. Las sondas ya iniciadas y la consulta SSH actual quedan
+sujetas a sus tiempos límite, no se afirma terminación instantánea de E/S. Una
+cancelación `InterruptedError` se propaga hasta el mismo código 130 del CLI.
+Los switches deben ser hosts del CIDR autorizado, no su dirección de red o
+broadcast (salvo la semántica de `/31` y `/32`), y comparten el límite de alcance.
 
 ## Estructura revisada
 

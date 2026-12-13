@@ -6,7 +6,7 @@ from collections.abc import Callable
 from rich.text import Text
 
 from lanctl.apps.ip.interfaces.tui.modal import ModalState, SettingField
-from lanctl.core.layout import fit_text
+from lanctl.core.terminal.text import fit_text
 from lanctl.shared.i18n import t
 
 SETTINGS_FOOTER = "←/→ menú  ↑/↓ variable  Tab editar  Ctrl+S guardar  Esc salir"

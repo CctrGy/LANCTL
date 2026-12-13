@@ -22,6 +22,10 @@ from colorama import Back, Fore, Style, just_fix_windows_console
 
 from lanctl import __version__
 from lanctl.apps.ip.infrastructure.services.lan_scanner import local_ipv4
+from lanctl.apps.ip.interfaces.tui.command_history import (
+    command_history_lines,
+    command_history_modal,
+)
 from lanctl.apps.ip.interfaces.tui.controllers import ManagerController, SettingsEditor
 from lanctl.apps.ip.interfaces.tui.keyboard import (
     CONFIGURABLE_TUI_KEYS,
@@ -839,17 +843,7 @@ class LanctlTui:
             self.messages = [str(error)]
 
     def show_command_history(self) -> None:
-        entries = self.command_history or [t("LANCTL.UI.SCREEN.NO_COMMANDS_IN_THIS_SESSION")]
-        self._open_modal(
-            ModalState(
-                kind="commands",
-                title=t("LANCTL.UI.STATUS.COMMANDS"),
-                tabs=[t("LANCTL.UI.TEXT.HISTORY")],
-                pages=[list(entries)],
-                selected=max(0, len(entries) - 1),
-                footer=t("LANCTL.UI.SCREEN.SELECT_ENTER_RESTORE_ESC_CLOSE"),
-            )
-        )
+        self._open_modal(command_history_modal(self.command_history))
 
     def show_help_modal(self) -> None:
         entries = _help_command_entries()
@@ -1886,21 +1880,14 @@ class LanctlTui:
         )
 
     def _command_history_lines(self, width: int, height: int) -> list[str]:
-        if not self.command_history:
-            return [t("LANCTL.UI.SCREEN.NO_COMMANDS_IN_THIS_SESSION_E75794C2")]
-        height = max(1, height)
-        if self.command_history_index < self.command_history_scroll:
-            self.command_history_scroll = self.command_history_index
-        elif self.command_history_index >= self.command_history_scroll + height:
-            self.command_history_scroll = self.command_history_index - height + 1
-        maximum = max(0, len(self.command_history) - height)
-        self.command_history_scroll = max(0, min(self.command_history_scroll, maximum))
-        rows = []
-        end = min(len(self.command_history), self.command_history_scroll + height)
-        for index in range(self.command_history_scroll, end):
-            marker = "▶" if index == self.command_history_index else " "
-            rows.append(f"{marker} {index + 1:>4} | {self.command_history[index]}")
-        return [fit_text(row, width) for row in rows]
+        lines, self.command_history_scroll = command_history_lines(
+            self.command_history,
+            self.command_history_index,
+            self.command_history_scroll,
+            width,
+            height,
+        )
+        return lines
 
     def _history_lines(self, width: int, height: int) -> list[str]:
         rows = []

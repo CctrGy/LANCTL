@@ -70,7 +70,7 @@ def main(argv=None):
     except LanctlError as exc:
         print(exc.event.terminal_message(), file=sys.stderr)
         return exc.exit_code
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, InterruptedError):
         print(diagnostics.cancelled().terminal_message(), file=sys.stderr)
         return 130
     except Exception as exc:  # noqa: BLE001 - CLI last-resort boundary, never expose raw secrets

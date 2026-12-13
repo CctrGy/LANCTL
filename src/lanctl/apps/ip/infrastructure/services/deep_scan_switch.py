@@ -16,7 +16,9 @@ COMMANDS = {
 DRIVERS = ("cisco_ios", "cisco_nxos", "arista_eos")
 
 
-def collect_switch(address, driver, credential, timeout, connector=None):
+def collect_switch(address, driver, credential, timeout, connector=None, *, cancelled=None):
+    if cancelled and cancelled():
+        raise InterruptedError("scan_cancelled")
     tables, issues = {}, []
     result = {"address": address, "driver": driver, "tables": tables, "issues": issues}
     if connector is None:
@@ -46,6 +48,8 @@ def collect_switch(address, driver, credential, timeout, connector=None):
             banner_timeout=timeout,
         ) as session:
             for name, command in commands.items():
+                if cancelled and cancelled():
+                    raise InterruptedError("scan_cancelled")
                 try:
                     rows = session.send_command(command, use_textfsm=True, read_timeout=timeout)
                     if isinstance(rows, list) and all(isinstance(row, dict) for row in rows):
@@ -62,6 +66,8 @@ def collect_switch(address, driver, credential, timeout, connector=None):
                                 "reason": "unsupported_command_or_parser",
                             }
                         )
+                except InterruptedError:
+                    raise
                 except Exception as exc:  # noqa: BLE001 - vendor adapter boundary
                     issues.append(
                         {
@@ -72,6 +78,8 @@ def collect_switch(address, driver, credential, timeout, connector=None):
                             "reason": type(exc).__name__,
                         }
                     )
+    except InterruptedError:
+        raise
     except Exception as exc:  # noqa: BLE001 - connection lifecycle; retain tables already collected
         issues.append(
             diagnostics.connection(switch=address, exceptionType=type(exc).__name__).to_dict()

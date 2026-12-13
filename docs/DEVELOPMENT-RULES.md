@@ -110,6 +110,16 @@ python tools/generate_error_catalog.py --check
 - Al mover un contrato público se mantienen importaciones compatibles durante
   la transición y se añaden pruebas de regresión.
 
+La comparación de escaneos pertenece a `apps.ip.domain.scan_differences`.
+`core.differences` conserva el import histórico como adaptador, con identidad,
+anotaciones y ruta pickle compatibles; no contiene una segunda implementación.
+La implementación carga el namespace histórico después de definir los objetos,
+para que las anotaciones de clase resuelvan también al importar solo la ruta
+canónica. Ese enlace de compatibilidad requiere pruebas en ambos órdenes.
+
+Las utilidades puras de texto de terminal están en `core.terminal.text`;
+`core.layout` conserva dimensiones/viewport y sus imports históricos de texto.
+
 ## Archivos versionados, generados y locales
 
 - Se versionan fuentes, pruebas, documentación, scripts reproducibles,

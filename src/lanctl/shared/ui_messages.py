@@ -1,6 +1,46 @@
 """Bilingual CLI/TUI presentation messages; edit this source, then regenerate catalogs."""
 
 UI_MESSAGES = {
+    "LANCTL.SSH.ERROR.PIN_REQUIRED": (
+        "Pin the SSH host fingerprint before opening a saved-password session.",
+        "Fija la huella SSH del servidor antes de abrir una sesión con contraseña guardada.",
+    ),
+    "LANCTL.SSH.ERROR.INTERACTIVE_REQUIRED": (
+        "The SSH session requires an interactive input and output terminal.",
+        "La sesión SSH requiere una terminal de entrada y salida interactiva.",
+    ),
+    "LANCTL.SSH.ERROR.DEPENDENCY_REQUIRED": (
+        "Paramiko is required for the managed SSH terminal.",
+        "La terminal SSH gestionada requiere Paramiko.",
+    ),
+    "LANCTL.SSH.ERROR.HOST_KEY_CHANGED": (
+        "SSH host fingerprint changed (expected {expected}, presented {actual}); authentication was blocked.",
+        "La huella SSH ha cambiado (esperada {expected}, presentada {actual}); se bloqueó la autenticación.",
+    ),
+    "LANCTL.SSH.ERROR.AUTHENTICATION_FAILED": (
+        "SSH authentication failed; check the saved credential and the server authentication policy.",
+        "Falló la autenticación SSH; revisa la credencial guardada y la política del servidor.",
+    ),
+    "LANCTL.SSH.ERROR.CONNECTION_FAILED": (
+        "The managed SSH connection failed or was interrupted.",
+        "La conexión SSH gestionada falló o se interrumpió.",
+    ),
+    "LANCTL.SSH.TERMINAL.DISCONNECT": (
+        "SSH terminal: Ctrl+] disconnects locally; Ctrl+C is sent to the remote terminal.",
+        "Terminal SSH: Ctrl+] desconecta localmente; Ctrl+C se envía a la terminal remota.",
+    ),
+    "LANCTL.PLUGIN.RUNTIME.RESTART_REQUIRED": (
+        "{plugin}: previous Core access withdrawn; save your work and close this LANCTL process to stop legacy trusted code. Reloading the plugin does not replace closing the process.",
+        "{plugin}: acceso anterior al Core retirado; guarda el trabajo y cierra este proceso de LANCTL para detener el código trusted heredado. Recargar el plugin no sustituye ese cierre.",
+    ),
+    "LANCTL.PLUGIN.RUNTIME.CLEANUP_UNCONFIRMED": (
+        "{plugin}: runtime shutdown unconfirmed; check plugin info.",
+        "{plugin}: cierre del runtime sin confirmar; consulta plugin info.",
+    ),
+    "LANCTL.PLUGIN.RUNTIME.OWNER_LIMIT": (
+        "Local status: other owner processes must be checked separately. If they ran legacy trusted code, save their work and close them too; there is no global termination confirmation.",
+        "Estado local: los otros procesos propietarios deben comprobarse por separado. Si ejecutaban código trusted heredado, guarda su trabajo y ciérralos también; no hay confirmación global de terminación.",
+    ),
     "LANCTL.PLUGIN.HELP.PAGE": ("Result page (1-50).", "Página de resultados (1-50)."),
     "LANCTL.PLUGIN.HELP.LIMIT": ("Results per page (1-100).", "Resultados por página (1-100)."),
     "LANCTL.STORAGE.ERROR.CREDENTIAL_DEVICE_ID": (
@@ -555,6 +595,8 @@ UI_MESSAGES = {
         "Unsafe import path: {path}",
         "Ruta no segura en la importación: {path}",
     ),
+    "LANCTL.SUITE.HELP.APPLICATIONS": ("Applications and plugins", "Aplicaciones y plugins"),
+    "LANCTL.SUITE.HELP.OTHER_COMMANDS": ("Other management commands", "Otros comandos de gestión"),
     "LANCTL.SUITE.HELP.EXECUTION": ("Execution modes", "Modos de ejecución"),
     "LANCTL.SUITE.HELP.MANAGEMENT": ("Management and information", "Gestión e información"),
     "LANCTL.SUITE.GIT.HELP": (
@@ -4502,6 +4544,16 @@ UI_MESSAGES = {
 }
 
 UI_LOCATIONS = {
+    "LANCTL.SSH.ERROR.PIN_REQUIRED": ("LANIP", "CLI"),
+    "LANCTL.SSH.ERROR.INTERACTIVE_REQUIRED": ("LANIP", "CLI"),
+    "LANCTL.SSH.ERROR.DEPENDENCY_REQUIRED": ("LANIP", "CLI"),
+    "LANCTL.SSH.ERROR.HOST_KEY_CHANGED": ("LANIP", "CLI"),
+    "LANCTL.SSH.ERROR.AUTHENTICATION_FAILED": ("LANIP", "CLI"),
+    "LANCTL.SSH.ERROR.CONNECTION_FAILED": ("LANIP", "CLI"),
+    "LANCTL.SSH.TERMINAL.DISCONNECT": ("LANIP", "CLI"),
+    "LANCTL.PLUGIN.RUNTIME.RESTART_REQUIRED": ("LANIP", "CLI"),
+    "LANCTL.PLUGIN.RUNTIME.CLEANUP_UNCONFIRMED": ("LANIP", "CLI"),
+    "LANCTL.PLUGIN.RUNTIME.OWNER_LIMIT": ("LANIP", "CLI"),
     "LANCTL.ACCESS.CREDENTIAL.ACTION_HELP": ("LANACCESS", "SHARED"),
     "LANCTL.CLI.ELEMENT.LABEL": ("LANIP", "CLI"),
     "LANCTL.DEMO.REPORT.CONFIDENCE": ("LANIP", "CLI"),

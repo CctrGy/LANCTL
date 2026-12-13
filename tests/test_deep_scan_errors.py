@@ -12,6 +12,13 @@ from lanctl.core.errors import ErrorManager, make_error_id
 
 
 @pytest.fixture(autouse=True)
+def isolated_interfaces(monkeypatch):
+    monkeypatch.setattr(
+        "lanctl.core.network_interfaces.ipv4_interfaces", lambda: [{"network": "10.0.0.0/24"}]
+    )
+
+
+@pytest.fixture(autouse=True)
 def isolated_errors(monkeypatch):
     records = []
     monkeypatch.setattr(diagnostics, "errors", ErrorManager(logger=records.append))
@@ -20,7 +27,13 @@ def isolated_errors(monkeypatch):
 
 @pytest.fixture
 def scanner():
-    with patch("lanctl.apps.ip.infrastructure.services.lan_scanner.LanScanner") as scanner:
+    with (
+        patch("lanctl.apps.ip.infrastructure.services.lan_scanner.LanScanner") as scanner,
+        patch(
+            "lanctl.core.network_interfaces.ipv4_interfaces",
+            return_value=[{"network": "10.0.0.0/24"}],
+        ),
+    ):
         scanner.return_value.scan.return_value = []
         yield scanner
 

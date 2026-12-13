@@ -295,7 +295,13 @@ def test_deep_scan_echo_override_and_response(workspace):
     fake.discovery_for.return_value = "ECHO"
     fake.echo_responses = {"10.0.0.1": {"name": "pc"}}
     fake.echo_issues = []
-    with patch("lanctl.apps.ip.infrastructure.services.lan_scanner.LanScanner", return_value=fake):
+    with (
+        patch("lanctl.apps.ip.infrastructure.services.lan_scanner.LanScanner", return_value=fake),
+        patch(
+            "lanctl.core.network_interfaces.ipv4_interfaces",
+            return_value=[{"network": "10.0.0.0/24"}],
+        ),
+    ):
         report, _ = run(
             build_parser().parse_args(["--network", "10.0.0.0/30", "--echo-timeout", "1"])
         )
