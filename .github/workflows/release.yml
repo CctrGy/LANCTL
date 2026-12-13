@@ -62,6 +62,10 @@ jobs:
     needs: prepare
     uses: ./.github/workflows/cli-acceptance.yml
 
+  windows-tests:
+    needs: prepare
+    uses: ./.github/workflows/windows-regression.yml
+
   validate:
     needs: prepare
     runs-on: ubuntu-24.04
@@ -132,7 +136,7 @@ jobs:
         with: {name: coverage-report, path: coverage.xml, if-no-files-found: error}
 
   windows:
-    needs: [prepare, validate, cli-acceptance]
+    needs: [prepare, validate, cli-acceptance, windows-tests]
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
@@ -250,7 +254,7 @@ jobs:
           if-no-files-found: error
 
   linux:
-    needs: [prepare, validate, cli-acceptance]
+    needs: [prepare, validate, cli-acceptance, windows-tests]
     strategy:
       fail-fast: false
       matrix:
@@ -320,7 +324,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [prepare, validate, cli-acceptance, windows, linux]
+    needs: [prepare, validate, cli-acceptance, windows-tests, windows, linux]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -329,6 +333,7 @@ jobs:
       needs.prepare.result == 'success' &&
       needs.validate.result == 'success' &&
       needs.cli-acceptance.result == 'success' &&
+      needs.windows-tests.result == 'success' &&
       needs.windows.result == 'success' &&
       needs.linux.result == 'success'
     steps:

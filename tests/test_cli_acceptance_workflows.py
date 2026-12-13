@@ -57,10 +57,24 @@ def test_both_entrypoints_require_the_same_source_workflow(name):
     assert job.get("continue-on-error", "false") == "false"
 
 
+@pytest.mark.parametrize("name", ["ci.yml", "release.yml"])
+def test_both_entrypoints_require_native_windows_regressions(name):
+    job = load(name)["jobs"]["windows-tests"]
+    assert job["uses"] == "./.github/workflows/windows-regression.yml"
+    assert not job.get("if")
+    workflow = load("windows-regression.yml")
+    assert "workflow_call" in workflow["on"]
+    regression = workflow["jobs"]["regression"]
+    assert set(regression["strategy"]["matrix"]["python-version"]) == {"3.10", "3.11"}
+    step = next(s for s in regression["steps"] if "-m pytest" in s.get("run", ""))
+    assert not step.get("if") and not step.get("continue-on-error")
+    assert "||" not in step["run"]
+
+
 @pytest.mark.parametrize("platform", ["windows", "linux"])
 def test_native_build_cannot_bypass_source_or_frozen_acceptance(platform):
     job = load("release.yml")["jobs"][platform]
-    assert {"prepare", "validate", "cli-acceptance"} <= dependencies(job)
+    assert {"prepare", "validate", "cli-acceptance", "windows-tests"} <= dependencies(job)
     assert job.get("continue-on-error", "false") == "false"
     step = acceptance_step(job)
     assert "--executable" in step["run"]
@@ -88,7 +102,7 @@ def test_native_build_cannot_bypass_source_or_frozen_acceptance(platform):
 
 def test_publish_condition_rejects_failure_skip_and_cancelled_dependencies():
     job = load("release.yml")["jobs"]["release"]
-    required = {"prepare", "validate", "cli-acceptance", "windows", "linux"}
+    required = {"prepare", "validate", "cli-acceptance", "windows-tests", "windows", "linux"}
     assert required == dependencies(job)
     conditions = {condition.strip() for condition in job["if"].split("&&")}
     assert conditions == {"github.event_name == 'push'"} | {
