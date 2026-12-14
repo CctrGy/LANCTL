@@ -1,5 +1,74 @@
 # Trabajo pendiente de LANCTL
 
+## Seguimiento de fallos de CI — 14/12/2026
+
+Revisión de ejecuciones del 12–13/12. Los fallos siguientes son históricos
+observados en logs, no regresiones confirmadas en la revisión actual.
+La última CI de main ([49049411710](https://github.com/CctrGy/LANCTL/actions/runs/49049411710))
+y la última CI de la rama beta.5 ([49134836287](https://github.com/CctrGy/LANCTL/actions/runs/49134836287))
+terminaron correctamente. Mantener estas tareas como verificación, no como
+afirmación de que el producto sigue fallando. Prioridades propuestas por impacto.
+
+- [ ] **P142 · Alta · Verificación de limpieza del runtime de plugins.**
+  Windows Python 3.10: `tests/test_plugin_process_runtime.py::test_runtime_failure_never_reports_cleanup_success_or_allows_new_generation`
+  (línea 345), AssertionError: assert not True. Reproducir el fallo de
+  terminación simulado; comprobar que no se confirma limpieza ni se permite
+  una nueva generación prematuramente. Evidencia: [job 151130728755](https://github.com/CctrGy/LANCTL/actions/runs/49130023686/job/151130728755).
+  CI posterior de beta.5 verde; verificar integración en main y repetibilidad.
+
+- [ ] **P143 · Alta · Verificación de temporizador de sesión física.**
+  Windows Python 3.10 en main: `tests/test_physical_console_session.py::test_timer_retries_and_shuts_down_with_session`
+  (línea 232), assert False tras simular fallo temporal de disco.
+  Comprobar reintentos, persistencia y cierre del temporizador sin carreras.
+  [Job 150865803115](https://github.com/CctrGy/LANCTL/actions/runs/49046721192/job/150865803115).
+  CI posterior de main verde; comprobar estabilidad con repeticiones.
+
+- [ ] **P144 · Alta · Verificación de bloqueo transaccional de importación.**
+  `tests/test_persistence.py::test_import_acquires_all_targets_before_snapshot`
+  (línea 218), lista de locks observada distinta de la esperada
+  (transaction.lock frente a z.json.lock). Revisar contrato y orden de locks,
+  snapshot y concurrencia; no eliminar protecciones para satisfacer el test.
+  [Job 150866677785](https://github.com/CctrGy/LANCTL/actions/runs/49046944113/job/150866677785)
+  en rama Dependabot; confirmar estado al integrar la actualización.
+
+- [ ] **P145 · Alta · Verificación del desinstalador Windows.**
+  `tests/test_online_installers.py::test_windows_uninstall_preserves_native_exit_code[0]`
+  y variante [7], excepción en install.ps1:85 en Python 3.10/3.11.
+  Comprobar propagación de ambos códigos nativos y conservación de datos;
+  coordinar con P72. [Job 150856262886](https://github.com/CctrGy/LANCTL/actions/runs/49043820886/job/150856262886).
+
+- [ ] **P146 · Alta · Verificación de recuperación del servicio remoto.**
+  `tests/test_remote_settings_lifecycle.py::test_recovery_after_abrupt_parent_exit[True]`
+  y `test_program_write_failure_restores_old_running_endpoint`: proceso remoto
+  termina antes de confirmar listener o registrar identidad; recuperación
+  pendiente tras fallo simulado de escritura. Verificar restauración del
+  endpoint, journal, identidad y recuperación tras salida abrupta en Windows.
+  [Job 150856262886](https://github.com/CctrGy/LANCTL/actions/runs/49043820886/job/150856262886)
+  y [job 150851504706](https://github.com/CctrGy/LANCTL/actions/runs/49042336931/job/150851504706).
+
+- [ ] **P147 · Alta · Verificación de migración de datos interrumpida.**
+  `tests/test_data_migration.py::DataMigrationTests::test_interrupted_copy_does_not_import_the_source_completion_marker`
+  (línea 33), OSError esperado no lanzado en Windows 3.10/3.11.
+  Verificar que una copia interrumpida no importa el marcador de finalización,
+  conserva los datos y permite reintento. [Job 150843252782](https://github.com/CctrGy/LANCTL/actions/runs/49039784639/job/150843252782).
+
+- [ ] **P148 · Media · Verificación de accesos directos Linux en CI.**
+  `tests/test_shortcuts.py::test_gio_preserves_special_executable_path`
+  (línea 157), GLib.GError: Unable to find terminal required for application.
+  Revisar dependencia de terminal del runner y preservar rutas especiales;
+  distinguir fallo de entorno de defecto del launcher.
+  [Job 150843292895](https://github.com/CctrGy/LANCTL/actions/runs/49039784646/job/150843292895).
+
+- [ ] **P149 · Media · Verificación de ShellCheck en empaquetado.**
+  SC2034: ARCH appears unused, bloquea validación del build Linux.
+  No es un fallo pytest. Revisar uso/exportación de ARCH y comprobar ShellCheck
+  de los scripts de instalación y empaquetado sin silenciar avisos injustificadamente.
+  [Job 150847774196](https://github.com/CctrGy/LANCTL/actions/runs/49041188501/job/150847774196).
+
+Criterio transversal: revisar correcciones ya incorporadas, ejecutar regresiones
+en plataformas afectadas y adjuntar evidencia en BACKLOG-VERIFICATION.md antes
+de cerrar. No se han ejecutado pruebas nuevas en esta revisión documental.
+
 ## Escaneo automático al arrancar LANIP — 15/11/2026
 
 - [ ] **P141 · Media · Desarrollo pendiente.**
