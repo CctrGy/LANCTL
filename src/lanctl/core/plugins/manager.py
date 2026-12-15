@@ -413,6 +413,10 @@ class PluginManager:
     ) -> InstalledPlugin:
         plugin = self.get(plugin_id)
         self._ensure_current(plugin)
+        # Reject a retiring generation before activation's failure handler can
+        # schedule another cleanup or change its grants/state. Only an explicit
+        # disable retries failed teardown.
+        self._authorization.ensure_stopped(plugin.manifest.plugin_id)
         previous_grants = set(plugin.granted)
         if grant is not None:
             plugin.granted = {item.casefold() for item in grant}

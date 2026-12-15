@@ -207,3 +207,10 @@ Las limitaciones documentadas de herramientas opcionales, permisos de red y
 plugins heredados se conservan expresamente; no equivalen a funciones nuevas
 certificadas por esta estabilización. La evidencia oficial de una publicación
 es su tag, revisión, artefactos y sumas SHA-256 en GitHub Releases.
+
+
+## Identificación 0.3.5-beta.5
+
+Se corrige la numeración del checkpoint local a `0.3.5-beta.5`, dado que
+las betas 3 y 4 ya existían en el historial remoto. Este cambio de identificación
+no basta por sí mismo como certificación. Este candidato integra también las correcciones de main hasta 41d7872 y añade los gates completos de aceptación CLI. Conserva el README revisado y no sustituye la release 0.3.5 existente.

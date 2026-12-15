@@ -1,4 +1,4 @@
-LANCTL portable - CLI/TUI - 0.3.5
+LANCTL portable - CLI/TUI - 0.3.5-beta.5
 =================================================
 
 Run LANCTL.exe, lanip.exe, lanwire.exe, lanrack.exe, lanaccess.exe or lanmon.exe
@@ -9,13 +9,10 @@ The historical physical database remains
 separate until explicitly imported with project import-physical. LANIP keeps its
 logical and monitoring databases separate. The portable package does not modify PATH, ProgramData, the
 registry, services, firewall rules, or SSH/HTTPS settings merely by opening a launcher. Preserve data/lanctl
-when updating. Close all LANCTL tools, then replace all six executables together
-with the matching version from the new archive. Remove only the retired
-LANCTL-GUI.exe, lanctl-window.exe and landemo.exe helpers if they remain from an
-older package. Keep your projects and data/lanctl.
+when replacing the executable during an update.
 
 Without arguments LANCTL uses the saved startup preference (CLI by default).
-Keep independent backups of projects and data/lanctl before updating.
+This is a testing prototype. Use copies of projects and preserve data/lanctl.
 
 Optional Clink completion: run .\prepare.ps1 from a normal-user PowerShell,
 or LANCTL.exe completions install. This registers only this directory's clink

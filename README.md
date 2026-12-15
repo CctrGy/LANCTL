@@ -1,86 +1,19 @@
 # LANCTL
 
-La presentación pública de [LANCTL en Victor.dev](https://cctrgy.github.io/lanctl/)
-se prepara en [`.web/`](.web/README.md). Los paquetes oficiales se distribuyen en
-[GitHub Releases](https://github.com/CctrGy/LANCTL/releases). Cambiar `.web/`
-no publica automáticamente la web.
+**Descubre, inventaría y administra tu red LAN desde el terminal.**
 
-Suite CLI/TUI para descubrir, inventariar, diagnosticar y administrar
-infraestructuras LAN desde Windows, Linux y Raspberry Pi OS.
+Suite de seis aplicaciones CLI/TUI para Windows, Linux y Raspberry Pi OS:
+inventario IP/MAC, cableado, racks, credenciales y monitorización, con proyectos
+VLF y plugins LCP.
 
-## Versión 0.3.5
+[Instalación](#instalación) · [Inicio rápido](#inicio-rápido) ·
+[Documentación](#documentación) · [Desarrollo](#desarrollo-y-validación) ·
+[Releases](https://github.com/CctrGy/LANCTL/releases)
 
-Esta revisión está centrada en la línea de comandos (CLI) y las interfaces de
-terminal (TUI). Se han retirado las interfaces gráficas de escritorio y de
-administración web, junto con sus recursos y dependencias exclusivos. Se conservan
-los servicios del backend y los flujos de datos compartidos entre aplicaciones.
-
-La evolución desde `0.3.5-beta.1` hasta `0.3.5-beta.4`, sus correcciones y las
-pruebas ejecutadas están en [Estabilización 0.3.5](docs/STABILIZATION-0.3.5.md).
-La promoción sigue las comprobaciones de CI y el procedimiento de rama
-inmutable `stable/0.3.5`. Los instaladores de versiones anteriores conservan las funciones
-que tenían al publicarse. El punto de referencia anterior a esta retirada quedó
-publicado como `0.3.4-alpha.8` en el commit [`cbfecaa`](https://github.com/CctrGy/LANCTL/commit/cbfecaa11d8b5bb230929d174e47b700e363e841).
-
-Interfaces de los seis launchers: [CLI y TUI](docs/LAUNCHER-INTERFACES.md).
-
-Descubrimiento opcional de agentes: [LanEcho: escaneo, filtros y configuración](docs/LANECHO.md).
-El respondedor LanEcho es un programa independiente; LANCTL incluye el cliente
-del protocolo para consultar sus agentes.
-
-La [LANCTL Reference](reference/index.html) ofrece un índice web con búsqueda,
-sintaxis, opciones y ejemplos de todos los launchers y comandos, además de
-proyectos VLF, plugins LCP y el catálogo de documentación. Es documentación
-consultable en el navegador; no es una interfaz de administración del programa.
-
-### Cambios de esta revisión
-
-- Retirada de las GUI y adaptación de entradas, configuración y empaquetado a CLI/TUI.
-- Cliente LanEcho para descubrimiento opcional de agentes y filtros de inventario.
-- Descubrimiento profundo con informes JSON de hosts y switches declarados.
-- Conservación de proyectos VLF, credenciales, plugins, monitorización y coordinación
-  mediante los servicios compartidos del backend.
-
-### Antecedentes: 0.3.3
-
-- Sesiones y coordinación entre aplicaciones, consolas y seguimiento de registros.
-- Correcciones de seguridad de plugins, acceso remoto, SSH y autorización.
-- Correcciones de integridad de proyectos, escrituras concurrentes y monitorización.
-
-### Cambios previos de 0.3.2-beta.4
-
-- LANACCESS amplía la gestión CLI/TUI de credenciales y almacenes cifrados portables.
-- LANMON separa sus comandos y añade un visor de registros de programa y proyecto.
-- LANWIRE incorpora las mejoras de topología, paneles e interconexiones de experimental.
-- El guardado de proyectos compara semánticamente los miembros de grupos para evitar
-  restauraciones incorrectas por diferencias de orden.
-- Referencias, completado de terminal y controles de calidad actualizados.
-
-### Mejoras previas de 0.3.1-beta.3
-
-- LANCTL Reference reorganizada por categorías y por acciones, con guías paso a paso.
-- Cada entrada de Reference indica la versión en la que fue verificada y admite
-  límites de compatibilidad para comandos incorporados o retirados.
-- Diseño configurable del TUI: posición y altura del panel CLI y anchuras de columnas.
-- La columna `USERS` relaciona credenciales y protocolos sin mostrar secretos.
-- Políticas configurables para conservar, ocultar durante la sesión u olvidar dispositivos
-  desconectados, con protección de `GATEWAY` y `BRODCAST`.
-- Migración segura a documentos JSON versionados para automatización, monitorización y
-  perfiles Cisco, conservando compatibilidad con datos anteriores.
-- Lectura de teclas POSIX más robusta ante secuencias fragmentadas y teclas de función.
-- Presentación homogénea de los nombres de grupos en mayúsculas y confirmaciones del TUI
-  visibles incluso con el panel CLI configurado a su altura mínima.
-
-Los binarios publicados son autocontenidos y no requieren Python.
-
-Las normas de ramas, compatibilidad, errores, distribución del código y
-publicación de instaladores están centralizadas en
-[`docs/DEVELOPMENT-RULES.md`](docs/DEVELOPMENT-RULES.md).
-La [lista de verificaciones de desarrollo](docs/DEVELOPMENT-CHECKLIST.md) detalla
-qué implementar y comprobar al crear o modificar código, incluidos idiomas,
-errores, datos, interfaces y pruebas.
-Las herramientas externas de análisis y arquitectura se explican en
-[`docs/DEVELOPMENT-TOOLS.md`](docs/DEVELOPMENT-TOOLS.md).
+> **Estado del checkout: `0.3.5-beta.5`, en desarrollo.** La suite actual utiliza
+> CLI, consola y TUI. Para instalar una versión publicada, consulta Releases;
+> para probar este código, sigue [Desarrollo y validación](#desarrollo-y-validación).
+> El seguimiento está en [Estabilización 0.3.5](docs/STABILIZATION-0.3.5.md).
 
 ## Aplicaciones
 
@@ -108,8 +41,7 @@ lanmon status
 Los comandos de un dominio no se mezclan con los demás. `list`, `scan`,
 `element` y `project` pertenecen a `lanip`, no al ejecutable raíz.
 
-## Estado actual
-
+## Qué puedes hacer
 
 LANCTL incluye:
 
@@ -125,9 +57,10 @@ LANCTL incluye:
 ## Instalación
 
 Los comandos de esta sección descargan Releases publicadas; no instalan los cambios
-locales de esta revisión sin GUI. `0.3.3` es una referencia histórica y sí incluía
-GUI. Para ejecutar el código actual, sigue [Desarrollo y validación](#desarrollo-y-validación)
-o compílalo según [Compilación](#compilación).
+locales de esta revisión CLI/TUI. Los ejemplos fijados a `0.3.3` corresponden a
+una versión histórica anterior a la retirada de las GUI. Para ejecutar el código
+actual, sigue [Desarrollo y validación](#desarrollo-y-validación) o compílalo según
+[Compilación](#compilación).
 
 ### Windows
 
@@ -137,6 +70,9 @@ reciente publicada—:
 ```powershell
 irm https://raw.githubusercontent.com/CctrGy/LANCTL/main/install.ps1 | iex
 ```
+
+<details>
+<summary>Windows: alternativas de instalación y versión histórica 0.3.3</summary>
 
 Para ejecutar remotamente el instalador conservado en la Release y fijar
 exactamente `0.3.3` en una sola línea:
@@ -170,6 +106,8 @@ if ($actual -ne $expected) { throw 'El hash SHA-256 de install.ps1 no coincide' 
 Añade `-Portable` al último comando si prefieres el ZIP portable. El propio
 script vuelve a verificar mediante SHA-256 el Setup o ZIP antes de instalarlo.
 
+</details>
+
 La distribución ofrece un Setup x64 y un ZIP portable. La instalación estándar
 coloca los seis ejecutables en `C:\Program Files\LANCTL` y puede añadirlos al
 `PATH`. Los datos nunca se escriben dentro de Program Files.
@@ -181,6 +119,9 @@ Instalación remota en una sola línea de la versión estable más reciente publ
 ```sh
 curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/CctrGy/LANCTL/main/install.sh | sudo bash -s -- --channel stable
 ```
+
+<details>
+<summary>Linux: alternativas de instalación y versión histórica 0.3.3</summary>
 
 Para fijar exactamente `0.3.3` usando el script de esa Release:
 
@@ -210,6 +151,8 @@ sudo bash install.sh --version "$version"
 El script selecciona automáticamente `amd64` o `arm64` y verifica el paquete
 antes de instalarlo. Añade `--tarball` al último comando para una instalación
 portable en `/opt` que no instala el servicio de monitorización.
+
+</details>
 
 Se generan DEB y tarballs portables nativos para `amd64` y `arm64`.
 Raspberry Pi OS debe ser de 64 bits para el artefacto ARM64. El DEB instala en
@@ -298,6 +241,11 @@ lanip call NAS --json
 `--where` admite `and`, estados `active`/`inactive` y operadores `=`,
 `!=` y `~`; las expresiones no ejecutan código.
 
+## Guías de uso
+
+<details>
+<summary>Editar elementos</summary>
+
 ### Editar elementos
 
 Todas las modificaciones parten del comando raíz `element`:
@@ -315,6 +263,11 @@ grupos usan bloqueo conjunto, rollback y journal durable; cualquier journal
 pendiente se recupera al abrir las bases. `GATEWAY` y `BRODCAST` están
 protegidos frente a eliminación. Los estados CNF son `O`, `X`, `S`, `F`
 y `-`.
+
+</details>
+
+<details>
+<summary>Proyectos VLF</summary>
 
 ### Proyectos VLF
 
@@ -339,6 +292,11 @@ decisión explícita. Cada actualización crea copias de recuperación y verific
 el inventario guardado. `project update` solo actualiza el proyecto activo.
 Consulta [VLF.md](docs/VLF.md) y [STORAGE.md](docs/STORAGE.md).
 
+</details>
+
+<details>
+<summary>SSH y credenciales de dispositivos</summary>
+
 ### SSH y credenciales de dispositivos
 
 ```text
@@ -358,6 +316,11 @@ lanaccess list
 lanip credential NAS list
 ```
 
+</details>
+
+<details>
+<summary>Acceso remoto a LANCTL</summary>
+
 ### Acceso remoto a LANCTL
 
 SSH y HTTPS permanecen desactivados hasta configurarlos localmente:
@@ -373,6 +336,11 @@ No existen credenciales predeterminadas. Las sesiones remotas están limitadas
 al entorno LANCTL y aplican roles y permisos. El acceso remoto y sus servicios
 son independientes de las interfaces gráficas retiradas. Consulta
 [ACCESS.md](docs/ACCESS.md) para los comandos y las políticas de acceso.
+
+</details>
+
+<details>
+<summary>Plugins LCP</summary>
 
 ### Plugins LCP
 
@@ -528,6 +496,34 @@ límites, pero no sustituye un sandbox del sistema operativo frente a código
 hostil. Instala únicamente paquetes firmados y de confianza. Consulta
 [LCP.md](docs/LCP.md).
 
+</details>
+
+## Documentación
+
+- **Consultar comandos:** [LANCTL Reference](https://cctrgy.github.io/lanctl/reference/),
+  con búsqueda, sintaxis, opciones y ejemplos; también disponible en
+  [el repositorio](reference/index.html).
+- **Configurar la suite:** [ajustes por programa y proyecto](docs/CLI-SETTINGS.md).
+
+La referencia y la web pública son recursos informativos. La presentación en
+Victor.dev se prepara en `.web/`; modificar esa carpeta no publica la web.
+
+
+- [Referencia completa del CLI](docs/CLI-REFERENCE.md)
+- [Manual del TUI](docs/TUI.md)
+- [Interfaces de los seis launchers](docs/LAUNCHER-INTERFACES.md)
+- [Descubrimiento LanEcho](docs/LANECHO.md)
+- [Descubrimiento profundo](docs/DEEP-SCAN.md)
+- [Instalación](docs/INSTALL.md)
+- [Persistencia y recuperación](docs/STORAGE.md)
+- [Acceso remoto](docs/ACCESS.md)
+- [Seguridad](docs/SECURITY.md)
+- [Plugins](docs/LCP.md)
+- [Limitaciones conocidas](docs/KNOWN-ISSUES.md)
+- [Guía para beta testers](docs/BETA-TESTING.md)
+
+Todos los comandos admiten `-h`, `--help` y `/?`.
+
 ## Datos y persistencia
 
 | Entorno | Datos | Secretos |
@@ -583,6 +579,15 @@ python -m compileall -q src tests
 La integración de desarrollo con ProjectDock está documentada en
 [Gestión del repositorio con ProjectDock](repositoryTerminal/projectdock/README.md).
 
+Las normas de ramas, compatibilidad, errores, distribución del código y
+publicación de instaladores están centralizadas en
+[`docs/DEVELOPMENT-RULES.md`](docs/DEVELOPMENT-RULES.md).
+La [lista de verificaciones de desarrollo](docs/DEVELOPMENT-CHECKLIST.md) detalla
+qué implementar y comprobar al crear o modificar código, incluidos idiomas,
+errores, datos, interfaces y pruebas.
+Las herramientas externas de análisis y arquitectura se explican en
+[`docs/DEVELOPMENT-TOOLS.md`](docs/DEVELOPMENT-TOOLS.md).
+
 ## Compilación
 
 En Windows, desde el repositorio descargado, `install.cmd` compila la copia
@@ -592,11 +597,11 @@ plan sin ejecutar). Consulta [repositoryTerminal](repositoryTerminal/README.md)
 para requisitos y ejemplos. No cambia la versión ni realiza Git/push.
 
 ```powershell
-.\scripts\build-windows.ps1 -Version 0.3.5
+.\scripts\build-windows.ps1 -Version 0.3.5-beta.5
 ```
 
 ```sh
-./scripts/build-linux.sh 0.3.5
+./scripts/build-linux.sh 0.3.5-beta.5
 ```
 
 Los builds generan metadatos, `SHA256SUMS.txt` y verifican el conjunto final.
@@ -622,41 +627,10 @@ packaging/              Windows, Debian, systemd y portable
 bundled/                Complementos incluidos
 ```
 
-## Documentación
+## Utilidades de desarrollo
 
-- [Referencia completa del CLI](docs/CLI-REFERENCE.md)
-- [Manual del TUI](docs/TUI.md)
-- [Interfaces de los seis launchers](docs/LAUNCHER-INTERFACES.md)
-- [Descubrimiento LanEcho](docs/LANECHO.md)
-- [Descubrimiento profundo](docs/DEEP-SCAN.md)
-- [Instalación](docs/INSTALL.md)
-- [Persistencia y recuperación](docs/STORAGE.md)
-- [Acceso remoto](docs/ACCESS.md)
-- [Seguridad](docs/SECURITY.md)
-- [Plugins](docs/LCP.md)
-- [Limitaciones conocidas](docs/KNOWN-ISSUES.md)
-- [Guía para beta testers](docs/BETA-TESTING.md)
-
-Todos los comandos admiten `-h`, `--help` y `/?`.
-
-## Licencia
-
-El repositorio todavía no incluye una licencia explícita. Hasta que se añada,
-se mantienen todos los derechos sobre el código.
-
-## Ayuda y referencia
-
-Accede a **[LANCTL Reference](https://cctrgy.github.io/lanctl/reference/)** para consultar la ayuda
-interactiva de launchers, comandos, grupos, proyectos, plugins, expansiones y
-archivos de documentación.
-
-## Apoya el proyecto
-
-Si LANCTL te resulta útil, puedes seguir y apoyar su desarrollo en
-[CctrGy Donations](https://cctrgy.github.io/donations.html).
-
-Configuración CLI completa, agrupada por programa y proyecto: [guía de ajustes](docs/CLI-SETTINGS.md).
-
+<details>
+<summary>Cierre de emergencia en Linux</summary>
 
 ### Cierre de emergencia en Linux
 
@@ -686,6 +660,11 @@ El comando afecta también a otras copias de LANCTL del mismo usuario.
 Los procesos ejecutados por otros usuarios o como servicios de root quedan
 fuera de su alcance. Si mueves el checkout, vuelve a crear el lanzador personal.
 
+</details>
+
+<details>
+<summary>Completado de run en Bash</summary>
+
 ### Completado de `run` en Bash
 
 El archivo `packaging/clink/lanctl.lua` corresponde a Clink en Windows.
@@ -705,3 +684,83 @@ con la ruta absoluta del checkout. Permite completar `run`, `run.sh` y
 con alternativas declaradas. Por ejemplo: `run lanip scan --p<Tab>` completa
 `--ports`. Si no hay candidatos, se conserva el completado habitual de archivos.
 El árbol se consulta en los parsers de la versión actual sin ejecutar comandos.
+
+</details>
+
+## Versión en desarrollo: 0.3.5-beta.5
+
+Esta revisión está centrada en la línea de comandos (CLI) y las interfaces de
+terminal (TUI). Las interfaces gráficas de escritorio y de administración web han sido
+retiradas. Se conservan los servicios del backend y los flujos de datos
+compartidos entre aplicaciones.
+
+La estabilización continúa en `0.3.5-beta.5`; las siguientes revisiones usarán
+`0.3.5-beta.6`, `0.3.5-beta.7`, etc., hasta satisfacer las comprobaciones de
+la versión `0.3.5`. Este README describe el checkout actual, no una nueva
+Release estable. El seguimiento está en [Estabilización 0.3.5](docs/STABILIZATION-0.3.5.md). Los instaladores de versiones anteriores conservan las funciones
+que tenían al publicarse. El punto de referencia anterior a esta retirada quedó
+publicado como `0.3.4-alpha.8` en el commit [`cbfecaa`](https://github.com/CctrGy/LANCTL/commit/cbfecaa11d8b5bb230929d174e47b700e363e841).
+
+Interfaces de los seis launchers: [CLI y TUI](docs/LAUNCHER-INTERFACES.md).
+
+Descubrimiento opcional de agentes: [LanEcho: escaneo, filtros y configuración](docs/LANECHO.md).
+El respondedor LanEcho es un programa independiente; LANCTL incluye el cliente
+del protocolo para consultar sus agentes.
+
+La [LANCTL Reference](reference/index.html) ofrece un índice web con búsqueda,
+sintaxis, opciones y ejemplos de todos los launchers y comandos, además de
+proyectos VLF, plugins LCP y el catálogo de documentación. Es documentación
+consultable en el navegador; no es una interfaz de administración del programa.
+
+<details>
+<summary>Cambios de esta revisión y antecedentes</summary>
+
+### Cambios de esta revisión
+
+- Retirada de las GUI y adaptación de entradas, configuración y empaquetado a CLI/TUI.
+- Cliente LanEcho para descubrimiento opcional de agentes y filtros de inventario.
+- Descubrimiento profundo con informes JSON de hosts y switches declarados.
+- Conservación de proyectos VLF, credenciales, plugins, monitorización y coordinación
+  mediante los servicios compartidos del backend.
+
+### Antecedentes: 0.3.3
+
+- Sesiones y coordinación entre aplicaciones, consolas y seguimiento de registros.
+- Correcciones de seguridad de plugins, acceso remoto, SSH y autorización.
+- Correcciones de integridad de proyectos, escrituras concurrentes y monitorización.
+
+### Cambios previos de 0.3.2-beta.4
+
+- LANACCESS amplía la gestión CLI/TUI de credenciales y almacenes cifrados portables.
+- LANMON separa sus comandos y añade un visor de registros de programa y proyecto.
+- LANWIRE incorpora las mejoras de topología, paneles e interconexiones de experimental.
+- El guardado de proyectos compara semánticamente los miembros de grupos para evitar
+  restauraciones incorrectas por diferencias de orden.
+- Referencias, completado de terminal y controles de calidad actualizados.
+
+### Mejoras previas de 0.3.1-beta.3
+
+- LANCTL Reference reorganizada por categorías y por acciones, con guías paso a paso.
+- Cada entrada de Reference indica la versión en la que fue verificada y admite
+  límites de compatibilidad para comandos incorporados o retirados.
+- Diseño configurable del TUI: posición y altura del panel CLI y anchuras de columnas.
+- La columna `USERS` relaciona credenciales y protocolos sin mostrar secretos.
+- Políticas configurables para conservar, ocultar durante la sesión u olvidar dispositivos
+  desconectados, con protección de `GATEWAY` y `BRODCAST`.
+- Migración segura a documentos JSON versionados para automatización, monitorización y
+  perfiles Cisco, conservando compatibilidad con datos anteriores.
+- Lectura de teclas POSIX más robusta ante secuencias fragmentadas y teclas de función.
+- Presentación homogénea de los nombres de grupos en mayúsculas y confirmaciones del TUI
+  visibles incluso con el panel CLI configurado a su altura mínima.
+
+</details>
+
+## Licencia
+
+El repositorio todavía no incluye una licencia explícita. Hasta que se añada,
+se mantienen todos los derechos sobre el código.
+
+## Apoya el proyecto
+
+Si LANCTL te resulta útil, puedes seguir y apoyar su desarrollo en
+[CctrGy Donations](https://cctrgy.github.io/donations.html).
