@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
 from contextlib import contextmanager
 from copy import deepcopy
 from types import SimpleNamespace
@@ -301,6 +302,10 @@ def test_deep_scan_uses_one_project_snapshot(tmp_path):
         patch("lanctl.core.database.DeviceDatabase") as database,
         patch("lanctl.core.credentials.CredentialStore") as store,
         patch("lanctl.apps.ip.infrastructure.services.lan_scanner.LanScanner") as scanner,
+        patch(
+            "lanctl.core.network_interfaces.ipv4_interfaces",
+            return_value=[{"network": "192.0.2.0/30"}],
+        ) as interfaces,
         patch.object(
             deep_scan,
             "collect_switch",
@@ -321,6 +326,120 @@ def test_deep_scan_uses_one_project_snapshot(tmp_path):
         report, code = deep_scan.run(args)
     assert code == 0 and report["status"] == "completed"
     assert load.call_count == 1
+    interfaces.assert_called_once_with()
     assert operation_config() is None
     database.assert_called_once_with(settings["database"])
     store.assert_called_once_with(settings["credentials"])
+
+
+def test_deep_scan_snapshot_survives_interface_timeout_and_logging(tmp_path):
+    from lanctl.apps.ip.infrastructure.services import deep_scan
+    from lanctl.core.project_context import operation_config
+
+    args = build_parser().parse_args(["--network", "192.0.2.0/30", "--switch", "192.0.2.1"])
+    settings = {
+        "database": str(tmp_path / "first.json"),
+        "credentials": str(tmp_path / "first.vault"),
+    }
+    later_settings = {
+        "database": str(tmp_path / "other.json"),
+        "credentials": str(tmp_path / "other.vault"),
+        "errorLogLevel": 1,
+    }
+    snapshots = []
+    logged = []
+
+    def load_config():
+        snapshots.append(operation_config())
+        if len(snapshots) == 1:
+            return settings
+        if len(snapshots) == 2:
+            return later_settings
+        raise AssertionError("unexpected additional configuration read")
+
+    manager = ErrorManager(logger=logged.append)
+    with (
+        patch("lanctl.core.config.load_config", side_effect=load_config) as load,
+        patch.object(deep_scan.diagnostics, "errors", manager),
+        patch(
+            "lanctl.core.network_interfaces.ipv4_interfaces",
+            side_effect=subprocess.TimeoutExpired("synthetic-interface-sentinel", 10),
+        ) as interfaces,
+        patch("lanctl.core.database.DeviceDatabase") as database,
+        patch("lanctl.core.credentials.CredentialStore") as store,
+        patch("lanctl.apps.ip.infrastructure.services.lan_scanner.LanScanner") as scanner,
+        patch.object(
+            deep_scan,
+            "collect_switch",
+            return_value={"address": "192.0.2.1", "tables": {}, "issues": []},
+        ),
+    ):
+        database.return_value.resolve.return_value = SimpleNamespace(
+            device_id="device", credentials={"ssh": "ref"}
+        )
+        store.return_value.get.return_value = {
+            "deviceId": "device",
+            "protocol": "ssh",
+            "username": "u",
+            "password": "hidden",
+        }
+        scanner.return_value.scan.return_value = []
+        scanner.return_value.echo_issues = []
+        report, code = deep_scan.run(args)
+    assert code == 1 and report["status"] == "partial"
+    # The second configuration read is for logging, inside the original project snapshot.
+    assert load.call_count == 2 and snapshots == [None, settings]
+    assert operation_config() is None
+    interfaces.assert_called_once_with()
+    database.assert_called_once_with(settings["database"])
+    store.assert_called_once_with(settings["credentials"])
+    assert report["issues"][0]["code"] == "DEEP_SCAN.INTERFACES"
+    assert report["issues"][0]["details"]["exceptionType"] == "TimeoutExpired"
+    assert report["scope"] == ["192.0.2.0/30"] and report["devices"] == []
+    assert report["scan_modes"][0]["link_local"] is False
+    assert report["scan_modes"][0]["echo_broadcast"] is False
+    scanner.return_value.scan.assert_called_once()
+    assert scanner.return_value.scan.call_args.kwargs["discovery"] == "icmp"
+    assert scanner.return_value.scan.call_args.kwargs["link_local"] is False
+    assert scanner.return_value.scan.call_args.kwargs["include_arp_cache"] is False
+    assert scanner.return_value.scan.call_args.kwargs["resolve_names"] is False
+    assert len(logged) == 1 and "DEEP_SCAN.INTERFACES" in logged[0]
+    assert "synthetic-interface-sentinel" not in json.dumps(report) + "".join(logged)
+
+
+def test_deep_scan_interface_timeout_without_explicit_scope_aborts():
+    from lanctl.apps.ip.infrastructure.services import deep_scan
+    from lanctl.core.project_context import operation_config
+
+    args = build_parser().parse_args([])
+    snapshots = []
+    logged = []
+
+    def logging_config():
+        snapshots.append(operation_config())
+        return {"errorLogLevel": 1}
+
+    manager = ErrorManager(logger=logged.append)
+    with (
+        patch("lanctl.core.config.load_config", side_effect=logging_config) as load,
+        patch.object(deep_scan.diagnostics, "errors", manager),
+        patch(
+            "lanctl.core.network_interfaces.ipv4_interfaces",
+            side_effect=subprocess.TimeoutExpired("synthetic-interface-sentinel", 10),
+        ) as interfaces,
+        patch("lanctl.core.database.DeviceDatabase") as database,
+        patch("lanctl.core.credentials.CredentialStore") as store,
+        patch("lanctl.apps.ip.infrastructure.services.lan_scanner.LanScanner") as scanner,
+        pytest.raises(LanctlError) as caught,
+    ):
+        deep_scan.run(args)
+    assert caught.value.event.code == "DEEP_SCAN.INTERFACES"
+    assert caught.value.event.details["exceptionType"] == "TimeoutExpired"
+    assert load.call_count == 1 and snapshots == [None]
+    assert operation_config() is None
+    interfaces.assert_called_once_with()
+    database.assert_not_called()
+    store.assert_not_called()
+    scanner.assert_not_called()
+    assert len(logged) == 1 and "DEEP_SCAN.INTERFACES" in logged[0]
+    assert "synthetic-interface-sentinel" not in str(caught.value) + "".join(logged)
