@@ -9,13 +9,14 @@ from lanctl.shared.i18n import t
 
 def plugin_detail(plugin: Any) -> list[str]:
     manifest = plugin.manifest
-    return [
+    lines = [
         t("LANCTL.UI.DETAIL.NAME_VALUE", value0=f"{manifest.name}"),
         f"ID           : {manifest.plugin_id}",
         t("LANCTL.UI.MESSAGE.VERSION_VALUE", value0=f"{manifest.version}"),
         t("LANCTL.UI.DETAIL.STATE_VALUE", value0=f"{plugin.state.value}"),
         t("LANCTL.UI.DETAIL.AUTHOR_VALUE", value0=f"{manifest.author or '-'}"),
         t("LANCTL.UI.DETAIL.RUNTIME_VALUE", value0=f"{manifest.runtime}"),
+        t("LANCTL.UI.DETAIL.SIGNATURE_VALUE", value0=plugin.signature),
         t("LANCTL.UI.MESSAGE.DESCRIPTION_VALUE", value0=f"{manifest.description or '-'}"),
         t(
             "LANCTL.UI.DETAIL.CAPABILITIES_VALUE",
@@ -26,6 +27,17 @@ def plugin_detail(plugin: Any) -> list[str]:
         t("LANCTL.UI.DETAIL.PATH_VALUE", value0=f"{plugin.path}"),
         t("LANCTL.UI.DETAIL.ERROR_VALUE_33EFAEFA", value0=f"{plugin.error or '-'}"),
     ]
+    if manifest.runtime == "trusted":
+        lines.extend(
+            [
+                t(
+                    "LANCTL.PLUGIN.TRUSTED.CONFIRMATION",
+                    value=t("LANCTL.UI.TEXT.YES" if plugin.trusted else "LANCTL.UI.TEXT.NO"),
+                ),
+                t("LANCTL.PLUGIN.TRUSTED.REQUIREMENTS"),
+            ]
+        )
+    return lines
 
 
 def project_detail(project: Any, active: str) -> list[str]:

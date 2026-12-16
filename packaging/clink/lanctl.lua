@@ -1,5 +1,5 @@
 -- Autocompletado de LANCTL para Clink 1.3.23 o posterior.
--- Compatible con LANCTL 0.3.5-beta.7.
+-- Compatible con LANCTL 0.3.5-beta.8.
 -- Desarrollo: clink installscripts <ruta>\packaging\clink
 -- Instalación: <directorio-de-instalación>\clink\lanctl.lua
 
@@ -679,6 +679,8 @@ local deep_scan = clink.argmatcher():addflags(echo_flags):addflags({
     "-h", "--help", "/?",
     "--network" .. history_value("Red CIDR"),
     "--switch" .. history_value("IP=cisco_ios|cisco_nxos|arista_eos"),
+    "--discover-networks",
+    "--allow-discovered-network" .. history_value("Red CIDR autorizada"),
     "--timeout" .. history_value("Segundos"),
     "--workers" .. history_value("Workers"),
     "--max-hosts" .. history_value("Máximo"),

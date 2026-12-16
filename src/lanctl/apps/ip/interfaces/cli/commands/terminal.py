@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import argparse
 
-from lanctl.apps.ip.domain.models import normalize_protocol
 from lanctl.apps.ip.infrastructure.terminals import available_terminals, open_terminal
 from lanctl.core.config import load_config
 from lanctl.core.credentials import CredentialStore
 from lanctl.core.database import DeviceDatabase
 from lanctl.shared.i18n import t
+from lanctl.shared.protocol_names import normalize_protocol
 
 
 def register_terminal_command(commands: argparse._SubParsersAction) -> None:
@@ -62,6 +62,10 @@ def run_terminal(args: argparse.Namespace) -> int:
 
     require_real_target(device)
     protocol = choose_terminal(device, args.protocol)
+    if protocol == "ssh" and getattr(args, "native", False):
+        from lanctl.apps.ip.infrastructure.protocols.ssh import _reject_native_ssh
+
+        _reject_native_ssh()
     reference = device.credentials.get(protocol)
     if not reference:
         raise ValueError(

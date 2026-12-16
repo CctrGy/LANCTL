@@ -209,3 +209,19 @@ def test_interrupted_error_has_cancel_exit_code(monkeypatch, capsys):
     monkeypatch.setattr("lanctl.core.deep_scan.run", Mock(side_effect=InterruptedError))
     assert main([]) == 130
     assert "DEEP_SCAN" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("phase", ["scope", "configuration"])
+def test_cancel_during_setup_is_not_mislabeled_as_configuration_failure(monkeypatch, phase):
+    scanner = Mock()
+    monkeypatch.setattr(scanner_module, "LanScanner", scanner)
+    if phase == "scope":
+        monkeypatch.setattr(
+            "lanctl.core.network_interfaces.ipv4_interfaces", Mock(side_effect=InterruptedError)
+        )
+        arguments = []
+    else:
+        monkeypatch.setattr("lanctl.core.config.load_config", Mock(side_effect=InterruptedError))
+        arguments = ["--network", "198.51.100.0/30"]
+    assert main(arguments) == 130
+    scanner.assert_not_called()

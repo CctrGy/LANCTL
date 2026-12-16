@@ -5,8 +5,8 @@
 Windows x64 dispone de instalador y ZIP portable; Linux amd64 y arm64 dispone
 de paquetes DEB y tarballs. Raspberry Pi OS requiere un sistema de 64 bits.
 Los binarios publicados son autocontenidos y no necesitan Python instalado.
-La GUI de LANIP de v0.3.3 necesita WebView2 Runtime en Windows. Linux mantiene
-CLI/TUI; esta entrega no incluye un paquete gráfico Linux.
+Las seis aplicaciones utilizan CLI, consola y TUI. La ejecución actual no
+requiere WebView2, PyWebView ni Qt.
 
 ## Datos y servicios
 

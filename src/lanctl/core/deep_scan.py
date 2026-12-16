@@ -56,6 +56,16 @@ def build_parser():
     parser.add_argument("--timeout", type=float, default=10, help=t("LANCTL.DEEP_SCAN.TIMEOUT"))
     parser.add_argument("--workers", type=int, default=16, help=t("LANCTL.DEEP_SCAN.WORKERS"))
     parser.add_argument("--max-hosts", type=int, default=1024, help=t("LANCTL.DEEP_SCAN.MAX_HOSTS"))
+    parser.add_argument(
+        "--discover-networks", action="store_true", help=t("LANCTL.DEEP_SCAN.DISCOVER_NETWORKS")
+    )
+    parser.add_argument(
+        "--allow-discovered-network",
+        action="append",
+        default=[],
+        metavar="CIDR",
+        help=t("LANCTL.DEEP_SCAN.ALLOW_DISCOVERED_NETWORK"),
+    )
     parser.add_argument("--output", help=t("LANCTL.DEEP_SCAN.OUTPUT"))
     # Compatibility CLI adapter: the application service owns discovery behavior.
     from lanctl.shared.echo_options import add_echo_options

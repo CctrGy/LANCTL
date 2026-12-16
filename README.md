@@ -10,10 +10,20 @@ VLF y plugins LCP.
 [Documentación](#documentación) · [Desarrollo](#desarrollo-y-validación) ·
 [Releases](https://github.com/CctrGy/LANCTL/releases)
 
-> **Estado del checkout: `0.3.5-beta.7`, en desarrollo.** La suite actual utiliza
+| Web del proyecto | Referencia técnica | Plugins oficiales |
+| --- | --- | --- |
+| [Presentación y descargas](https://cctrgy.github.io/lanctl/) | [Comandos, opciones y guías](https://cctrgy.github.io/lanctl/reference) | [Versiones, compatibilidad y fuentes](https://cctrgy.github.io/lanctl/plugins.html) |
+
+> **Estado del checkout: `0.3.5-beta.8`, en desarrollo.** La suite actual utiliza
 > CLI, consola y TUI. Para instalar una versión publicada, consulta Releases;
 > para probar este código, sigue [Desarrollo y validación](#desarrollo-y-validación).
 > El seguimiento está en [Estabilización 0.3.5](docs/STABILIZATION-0.3.5.md).
+
+La [release estable publicada `v0.3.5`](https://github.com/CctrGy/LANCTL/releases/tag/v0.3.5)
+es una entrega anterior. Este checkout identifica un candidato posterior de
+trabajo, `0.3.5-beta.8`, pendiente de validación final; no sustituye sus paquetes.
+Por el orden de versiones, `0.3.5-beta.N` es anterior a `0.3.5` estable: no se
+selecciona como una actualización superior del canal estable.
 
 ## Aplicaciones
 
@@ -511,7 +521,7 @@ hostil. Instala únicamente paquetes firmados y de confianza. Consulta
 
 ## Documentación
 
-- **Consultar comandos:** [LANCTL Reference](https://cctrgy.github.io/lanctl/reference/),
+- **Consultar comandos:** [LANCTL Reference](https://cctrgy.github.io/lanctl/reference),
   con búsqueda, sintaxis, opciones y ejemplos; también disponible en
   [el repositorio](reference/index.html).
 - **Configurar la suite:** [ajustes por programa y proyecto](docs/CLI-SETTINGS.md).
@@ -550,6 +560,11 @@ configuración, métricas y secretos al desinstalar. Consulta
 [CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ## Desarrollo y validación
+
+Las comprobaciones de fuente, CI y paquetes se registran por revisión y
+plataforma. Las aprobaciones parciales de integración no certifican los binarios
+de este candidato. Consulta el [estado y los límites de validación](docs/STABILIZATION-0.3.5.md#candidato-local-035-beta8--16122026)
+y las [limitaciones conocidas](docs/KNOWN-ISSUES.md) antes de evaluar una entrega.
 
 Requiere Python 3.10 o posterior:
 
@@ -608,11 +623,11 @@ plan sin ejecutar). Consulta [repositoryTerminal](repositoryTerminal/README.md)
 para requisitos y ejemplos. No cambia la versión ni realiza Git/push.
 
 ```powershell
-.\scripts\build-windows.ps1 -Version 0.3.5-beta.7
+.\scripts\build-windows.ps1 -Version 0.3.5-beta.8
 ```
 
 ```sh
-./scripts/build-linux.sh 0.3.5-beta.7
+./scripts/build-linux.sh 0.3.5-beta.8
 ```
 
 Los builds generan metadatos, `SHA256SUMS.txt` y verifican el conjunto final.
@@ -698,17 +713,17 @@ El árbol se consulta en los parsers de la versión actual sin ejecutar comandos
 
 </details>
 
-## Versión en desarrollo: 0.3.5-beta.7
+## Versión en desarrollo: 0.3.5-beta.8
 
 Esta revisión está centrada en la línea de comandos (CLI) y las interfaces de
 terminal (TUI). Las interfaces gráficas de escritorio y de administración web han sido
 retiradas. Se conservan los servicios del backend y los flujos de datos
 compartidos entre aplicaciones.
 
-La estabilización continúa en `0.3.5-beta.7`; las siguientes revisiones usarán
-`0.3.5-beta.8`, `0.3.5-beta.9`, etc., hasta satisfacer las comprobaciones de
-la versión `0.3.5`. Este README describe el checkout actual, no una nueva
-Release estable. El seguimiento está en [Estabilización 0.3.5](docs/STABILIZATION-0.3.5.md). Los instaladores de versiones anteriores conservan las funciones
+La estabilización continúa con el candidato `0.3.5-beta.8`. Las revisiones
+siguientes y la futura versión estable se decidirán tras revisar sus fuentes y
+verificaciones; la release `v0.3.5` existente conserva su identidad. Este README
+describe el checkout actual, no una nueva release estable. El seguimiento está en [Estabilización 0.3.5](docs/STABILIZATION-0.3.5.md). Los instaladores de versiones anteriores conservan las funciones
 que tenían al publicarse. El punto de referencia anterior a esta retirada quedó
 publicado como `0.3.4-alpha.8` en el commit [`cbfecaa`](https://github.com/CctrGy/LANCTL/commit/cbfecaa11d8b5bb230929d174e47b700e363e841).
 

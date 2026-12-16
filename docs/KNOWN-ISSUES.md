@@ -14,13 +14,14 @@
   `/etc/lanctl/access`; no comparte automáticamente el proyecto del usuario.
 - El acceso remoto SSH/HTTPS permanece desactivado hasta configurarlo de forma
   local y explícita.
-- `ssh ELEMENTO open` usa la contraseña vinculada de LANACCESS en una terminal
+- `lanip ssh ELEMENTO open` usa la contraseña vinculada de LANACCESS en una terminal
   gestionada, con huella fijada verificada de nuevo en la conexión autenticada.
   Requiere entrada/salida interactivas; `Ctrl+]` desconecta localmente y `Ctrl+C`
   se envía al servidor. Desbloquear un almacén portable puede pedir su contraseña
   maestra; no es una nueva petición de la contraseña SSH del equipo.
-  La opción explícita `--native` de las terminales sigue usando OpenSSH externo:
-  no recibe contraseñas guardadas en argumentos ni archivos y puede pedirlas.
+  La opción `--native` para SSH está temporalmente deshabilitada porque LANCTL
+  no puede exigir la huella guardada en la conexión OpenSSH separada. Usa
+  `lanip ssh ELEMENTO open` para la sesión gestionada con huella fijada.
   Claves/agente y la certificación de terminales/servidores reales quedan aparte.
 - Los instaladores conservan los datos al desinstalar. Su eliminación requiere
   una acción administrativa independiente.

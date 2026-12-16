@@ -311,7 +311,10 @@ def _install(args) -> int:
             value1=f"{plugin.manifest.version}",
         ),
     )
-    print(t("LANCTL.UI.PROMPT.ENABLE_IT_WITH_LANCTL_PLUGIN_ENABLE_ID_GRANT_ALL"))
+    if plugin.manifest.runtime == "trusted":
+        print(t("LANCTL.PLUGIN.TRUSTED.REQUIREMENTS"))
+    else:
+        print(t("LANCTL.UI.PROMPT.ENABLE_IT_WITH_LANCTL_PLUGIN_ENABLE_ID_GRANT_ALL"))
     return 0
 
 

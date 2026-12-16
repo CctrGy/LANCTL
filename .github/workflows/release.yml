@@ -11,7 +11,7 @@ on:
       version:
         description: Version without v prefix
         required: true
-        default: 0.3.5-beta.7
+        default: 0.3.5-beta.8
 
 permissions:
   contents: read
@@ -125,10 +125,10 @@ jobs:
         run: python -m pip_audit . --strict
       - run: python -m compileall -q src tests
       - run: |
-          for script in install.sh scripts/build-linux.sh scripts/package-linux.sh tests/linux_tarball_smoke.sh packaging/debian/postinst packaging/debian/prerm packaging/debian/postrm; do
+          for script in install.sh scripts/build-linux.sh scripts/package-linux.sh tests/linux_tarball_smoke.sh packaging/debian/postinst packaging/debian/prerm packaging/debian/postrm finish.sh; do
             bash -n "$script"
           done
-      - run: shellcheck install.sh scripts/build-linux.sh scripts/package-linux.sh tests/linux_tarball_smoke.sh packaging/debian/postinst packaging/debian/prerm packaging/debian/postrm
+      - run: shellcheck install.sh scripts/build-linux.sh scripts/package-linux.sh tests/linux_tarball_smoke.sh packaging/debian/postinst packaging/debian/prerm packaging/debian/postrm finish.sh
       - name: Repository hygiene and secret guard
         run: python tools/check_repository_hygiene.py
       - run: git diff --check

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import argparse
 import io
 import ipaddress
 import json
@@ -27,10 +26,25 @@ from lanctl.apps.ip.interfaces.tui.command_history import (
     command_history_modal,
 )
 from lanctl.apps.ip.interfaces.tui.controllers import ManagerController, SettingsEditor
+from lanctl.apps.ip.interfaces.tui.device_history import history_detail_lines, history_lines
+from lanctl.apps.ip.interfaces.tui.help_controller import handle_help_key, prepare_help_command
+from lanctl.apps.ip.interfaces.tui.help_panel import _command_tree_lines as _command_tree_lines
+from lanctl.apps.ip.interfaces.tui.help_panel import _help_action_label as _help_action_label
+from lanctl.apps.ip.interfaces.tui.help_panel import _help_command_detail as _help_command_detail
+from lanctl.apps.ip.interfaces.tui.help_panel import _help_command_entries as _help_command_entries
+from lanctl.apps.ip.interfaces.tui.help_panel import (
+    help_command_lines,
+    help_modal,
+)
+from lanctl.apps.ip.interfaces.tui.info_editor import handle_info_edit
+from lanctl.apps.ip.interfaces.tui.info_identity import info_identity_fields
+from lanctl.apps.ip.interfaces.tui.info_ports import handle_info_ports, info_ports_page
+from lanctl.apps.ip.interfaces.tui.info_summary import info_summary_pages
+from lanctl.apps.ip.interfaces.tui.inventory_panel import inventory_lines
 from lanctl.apps.ip.interfaces.tui.keyboard import (
     CONFIGURABLE_TUI_KEYS,
     DEFAULT_TUI_KEY_BINDINGS,
-    FOOTER_ACTIONS,
+    FOOTER_ACTIONS,  # noqa: F401 - deferred footer binding
     normalize_footer_actions,
     normalize_key_bindings,
     posix_key_available,
@@ -39,10 +53,10 @@ from lanctl.apps.ip.interfaces.tui.keyboard import (
 )
 from lanctl.apps.ip.interfaces.tui.keyboard import read_windows_key as _read_windows_key
 from lanctl.apps.ip.interfaces.tui.layout import (
-    DEFAULT_COLUMN_SPECS,
+    DEFAULT_COLUMN_SPECS,  # noqa: F401 - deferred settings and inventory binding
     adaptive_layout,
-    allocate_column_widths,
-    minimum_terminal_width,
+    allocate_column_widths,  # noqa: F401 - deferred inventory binding
+    minimum_terminal_width,  # noqa: F401 - deferred inventory binding
     normalize_cli_percent,
     normalize_column_specs,
     normalize_panel_layout,
@@ -58,8 +72,33 @@ from lanctl.apps.ip.interfaces.tui.managers import (
 from lanctl.apps.ip.interfaces.tui.managers import (
     project_detail as _project_detail,
 )
-from lanctl.apps.ip.interfaces.tui.modal import HelpCommand, ModalState, SettingField
+from lanctl.apps.ip.interfaces.tui.modal import HelpCommand as HelpCommand
+from lanctl.apps.ip.interfaces.tui.modal import ModalState, SettingField
+from lanctl.apps.ip.interfaces.tui.project_close import handle_project_close, project_close_modal
+from lanctl.apps.ip.interfaces.tui.project_form import project_create_fields, project_form_lines
+from lanctl.apps.ip.interfaces.tui.project_form_controller import handle_project_form_key
+from lanctl.apps.ip.interfaces.tui.project_switch import handle_project_switch, project_switch_modal
+from lanctl.apps.ip.interfaces.tui.remote_users_controller import handle_remote_users_key
+from lanctl.apps.ip.interfaces.tui.remote_users_view import remote_users_rows
 from lanctl.apps.ip.interfaces.tui.render import RichTuiRenderer
+from lanctl.apps.ip.interfaces.tui.settings_catalog_view import (
+    settings_appearance_definitions,
+    settings_echo_definitions,
+    settings_fields,
+    settings_footer_definitions,
+    settings_keyboard_definitions,
+    settings_management_definitions,
+    settings_network_scan_definitions,
+    settings_remote_definitions,
+)
+from lanctl.apps.ip.interfaces.tui.settings_controller import handle_settings_key
+from lanctl.apps.ip.interfaces.tui.settings_exit import settings_exit_lines
+from lanctl.apps.ip.interfaces.tui.settings_exit_controller import (
+    handle_settings_exit_key,
+    leave_settings_exit,
+    open_settings_exit,
+)
+from lanctl.apps.ip.interfaces.tui.theme import configured_theme
 from lanctl.core.config import load_config
 from lanctl.core.database import DeviceDatabase
 from lanctl.core.layout import fit_text, terminal_columns, terminal_rows
@@ -70,6 +109,7 @@ from lanctl.core.output import (
     FIELD_COLORS,
 )
 from lanctl.core.projects import active_project_info
+from lanctl.core.terminal.text import wrapped_lines
 from lanctl.shared.i18n import t, translate_label
 
 RESET = Style.RESET_ALL
@@ -147,7 +187,7 @@ class LanctlTui:
     def __init__(self, startup_modal: str | None = None) -> None:
         config = load_config()
         self.screen = sys.stdout
-        self.renderer = RichTuiRenderer(self.screen)
+        self.renderer = RichTuiRenderer(self.screen, theme=configured_theme(config.get("tuiTheme")))
         self.database = DeviceDatabase(config["database"])
         self.project_info = active_project_info(config)
         self.dhcp_range = config.get("dhcpRange")
@@ -218,6 +258,9 @@ class LanctlTui:
         # `project use` puede cambiar el JSON que respalda el inventario.
         # Reconstruir el acceso evita conservar en memoria el proyecto anterior.
         config = load_config()
+        renderer = getattr(self, "renderer", None)
+        if renderer is not None:
+            renderer.theme = configured_theme(config.get("tuiTheme"))
         from lanctl.core.project_context import project_identity
 
         previous = getattr(self, "_project_config", None)
@@ -360,127 +403,7 @@ class LanctlTui:
         )
 
     def _inventory_lines(self, width: int, height: int) -> list[str]:
-        first_dhcp, last_dhcp = _dhcp_boundary_indexes(self.devices, self.dhcp_range)
-        # Reserva espacio para delimitar el bloque DHCP sin desplazar el panel.
-        reserved = (2 if first_dhcp is not None else 0) + (1 if self.scan_total else 0)
-        rows = max(1, height - reserved)
-        if self.index < self.scroll:
-            self.scroll = self.index
-        elif self.index >= self.scroll + rows:
-            self.scroll = self.index - rows + 1
-        self.scroll = max(0, min(self.scroll, max(0, len(self.devices) - rows)))
-
-        fields = ["IP", "responseMs", "cnf", "ALIAS", "MAC", "NAME", "GROUP", "description"]
-        if width >= 170:
-            fields.append("manufacturer")
-        if width >= 205:
-            fields.append("users")
-        gap = 1 if width < 100 else 2
-        for optional in (
-            "users",
-            "manufacturer",
-            "description",
-            "GROUP",
-            "NAME",
-            "ALIAS",
-            "responseMs",
-            "cnf",
-        ):
-            if minimum_terminal_width(fields, gap) <= width:
-                break
-            if optional in fields:
-                fields.remove(optional)
-        fields = tuple(fields)
-        labels = {
-            "IP": "IP",
-            "responseMs": "ms",
-            "cnf": "cnf",
-            "ALIAS": "ALIAS",
-            "MAC": "MAC",
-            "NAME": "NAME",
-            "GROUP": "GROUP",
-            "description": "DESCRIPTION",
-            "manufacturer": "MANUFACTURER",
-            "users": "USERS",
-        }
-        widths = allocate_column_widths(
-            fields,
-            max(20, width - 2),
-            gap,
-            getattr(self, "column_widths", DEFAULT_COLUMN_SPECS),
-        )
-
-        def header_cell(field: str) -> str:
-            value = fit_text(labels[field], widths[field])
-            if field == "responseMs":
-                value = value.rjust(widths[field])
-            else:
-                value = value.ljust(widths[field])
-            return f"{Style.BRIGHT}{Fore.CYAN}{value}{RESET}"
-
-        joiner = " " * gap
-        header = "  " + joiner.join(header_cell(field) for field in fields)
-        separator = "  " + joiner.join("─" * widths[field] for field in fields)
-        output = [header, f"{Style.DIM}{Fore.CYAN}{separator}{RESET}"]
-        dhcp_separator = "  " + "-" * max(5, width - 2)
-        visible = self.devices[self.scroll : self.scroll + rows]
-        for offset, device in enumerate(visible):
-            absolute = self.scroll + offset
-            if absolute == first_dhcp:
-                output.append(f"{Style.DIM}{Fore.YELLOW}{dhcp_separator}{RESET}")
-            active = _device_key(device.mac, device.ip) in self.active_devices
-            selected = absolute == self.index and not self.output_focus
-            ms = self.response_ms.get(device.mac or device.ip)
-            values = {
-                "IP": device.ip or "-",
-                "responseMs": "-" if ms is None else f"{ms:.1f}",
-                "cnf": "@" if device.ip == self.local_ip else device.cnf,
-                "ALIAS": device.alias or "-",
-                "MAC": device.mac or "-",
-                "NAME": device.name or "-",
-                "GROUP": ",".join(str(group).upper() for group in device.groups) or "-",
-                "description": device.description or "-",
-                "discoveryMethods": "+".join(device.discovery_methods)
-                or device.last_discovery
-                or "-",
-                "lastSeen": _compact_timestamp(device.last_seen),
-                "manufacturer": device.manufacturer or "-",
-                "users": _device_user_labels(
-                    device,
-                    getattr(self, "credential_users", {}),
-                ),
-            }
-
-            marker = f"{Style.BRIGHT}{Fore.WHITE}{'▶' if selected else ' '}{RESET} "
-            output.append(
-                marker
-                + joiner.join(
-                    _inventory_cell(
-                        field,
-                        values,
-                        widths,
-                        active=active,
-                        selected=selected,
-                    )
-                    for field in fields
-                )
-            )
-            if absolute == last_dhcp:
-                output.append(f"{Style.DIM}{Fore.YELLOW}{dhcp_separator}{RESET}")
-        # ``height`` representa las filas de datos; cabecera y subrayado
-        # completan el tamaño real del panel ListElement. Si hay un escaneo,
-        # su progreso ocupa siempre la última fila interna, no la primera fila
-        # libre situada justo después del último dispositivo encontrado.
-        panel_height = height + 2
-        progress = self._progress_line(width) if self.scan_total else None
-        content_height = panel_height - (1 if progress else 0)
-        if len(output) > content_height:
-            output = output[:content_height]
-        while len(output) < content_height:
-            output.append("")
-        if progress:
-            output.append(progress)
-        return output
+        return inventory_lines(self, width, height, lambda name: globals()[name])
 
     def _progress_line(self, width: int) -> str:
         return RichTuiRenderer.progress_line(
@@ -757,6 +680,13 @@ class LanctlTui:
             selected_row = next((index for index, row in enumerate(page) if row.startswith("◆")), 0)
             if selected_row < modal.scroll or selected_row >= modal.scroll + max(1, body_rows - 1):
                 modal.scroll = max(0, selected_row - max(0, body_rows - 2))
+        if (
+            modal.kind == "help"
+            and modal.tab_index == 0
+            and modal.items
+            and (modal.selected < modal.scroll or modal.selected >= modal.scroll + body_rows)
+        ):
+            modal.scroll = max(0, modal.selected - body_rows + 1)
         maximum = max(0, len(page) - body_rows)
         modal.scroll = max(0, min(modal.scroll, maximum))
         visible = page[modal.scroll : modal.scroll + body_rows]
@@ -779,6 +709,8 @@ class LanctlTui:
         )
 
     def _modal_page(self, modal: ModalState, content_width: int | None = None) -> list[str]:
+        if modal.kind == "plugins" and modal.tab_index == 1:
+            return [row for line in modal.page for row in wrapped_lines(line, content_width or 88)]
         if modal.kind == "settings":
             if modal.tabs and modal.tabs[modal.tab_index] == "EXIT":
                 return self._settings_exit_page(modal)
@@ -803,12 +735,9 @@ class LanctlTui:
                 *modal.page,
             ]
         if modal.kind == "help" and modal.tab_index == 0:
-            lines = []
-            for index, entry in enumerate(modal.items):
-                marker = "▶" if index == modal.selected else " "
-                aliases = f" ({', '.join(entry.aliases)})" if entry.aliases else ""
-                lines.append(f"{marker} {entry.name:<22}{aliases:<24} {entry.description}")
-            return lines
+            return help_command_lines(modal)
+        if modal.kind == "help":
+            return [row for line in modal.page for row in wrapped_lines(line, content_width or 88)]
         if (
             modal.kind in {"plugins", "projects", "commands", "remote_users", "project_close"}
             and modal.tab_index == 0
@@ -847,55 +776,7 @@ class LanctlTui:
 
     def show_help_modal(self) -> None:
         entries = _help_command_entries()
-        self._open_modal(
-            ModalState(
-                kind="help",
-                title=t("LANCTL.UI.PRESENTATION.HELP_TITLE"),
-                tabs=[
-                    t("LANCTL.UI.TEXT.COMMANDS"),
-                    t("LANCTL.UI.TEXT.DETAILS_426234E7"),
-                    t("LANCTL.UI.TEXT.KEYS"),
-                ],
-                pages=[
-                    [],
-                    _help_command_detail(entries[0])
-                    if entries
-                    else [t("LANCTL.UI.SCREEN.NO_COMMANDS_RECORDED")],
-                    [
-                        "NAVEGACIÓN",
-                        t("LANCTL.UI.SCREEN.SWITCH_BETWEEN_COMMANDS_DETAILS_AND_KEYS"),
-                        t("LANCTL.UI.SCREEN.SELECT_A_COMMAND_OR_SCROLL_CONTENT"),
-                        t("LANCTL.UI.SCREEN.PGUP_PGDN_JUMP_TEN_COMMANDS_OR_LINES"),
-                        t("LANCTL.UI.SCREEN.HOME_END_GO_TO_THE_FIRST_OR_LAST_COMMAND"),
-                        t("LANCTL.UI.SCREEN.ENTER_OPEN_DETAILS_FOR_THE_SELECTED_COMMAND"),
-                        t("LANCTL.UI.SCREEN.TAB_PREPARE_THE_SELECTED_COMMAND_AT_THE_PROMPT"),
-                        t("LANCTL.UI.SCREEN.F1_ESC_CLOSE_THIS_WINDOW"),
-                        "",
-                        "ACCESOS RÁPIDOS DEL TUI",
-                        t("LANCTL.UI.SCREEN.F2_COMPLETE_ELEMENT_INFORMATION"),
-                        t("LANCTL.UI.SCREEN.F3_PING_THE_SELECTED_ELEMENT"),
-                        t("LANCTL.UI.SCREEN.F5_REFRESH_AND_DISCOVER_THE_NETWORK"),
-                        t("LANCTL.UI.SCREEN.F7_PLUGIN_MANAGER"),
-                        t("LANCTL.UI.SCREEN.F9_PROJECT_MANAGER"),
-                        t("LANCTL.UI.SCREEN.F12_SETTINGS_EDITOR"),
-                        t("LANCTL.UI.SCREEN.CTRL_H_COMMAND_HISTORY"),
-                        t("LANCTL.UI.SCREEN.CTRL_F_SEARCH_OR_FILTER_ELEMENTS"),
-                        t("LANCTL.UI.SCREEN.CTRL_R_RELOAD_INVENTORY_WITHOUT_SCANNING"),
-                        t("LANCTL.UI.SCREEN.CTRL_E_EDIT_THE_SELECTED_ELEMENT"),
-                        t("LANCTL.UI.SCREEN.CTRL_G_MANAGE_GROUPS"),
-                        t("LANCTL.UI.SCREEN.CTRL_P_OPEN_THE_PORTS_SECTION"),
-                        t("LANCTL.UI.SCREEN.CTRL_O_OPEN_SSH_HTTP_TELNET_ACCESS"),
-                        t("LANCTL.UI.SCREEN.CTRL_S_MANUALLY_SAVE_THE_PROJECT"),
-                        t("LANCTL.UI.SCREEN.CTRL_D_QUERY_PENDING_CHANGES"),
-                        t("LANCTL.UI.SCREEN.CTRL_X_J_COPY_LINE_OR_JSON"),
-                        t("LANCTL.UI.SCREEN.CTRL_L_CLEAR_AND_FOCUS_THE_CONSOLE"),
-                        t("LANCTL.UI.SCREEN.CTRL_Q_BEGIN_SAFE_CLOSE"),
-                    ],
-                ],
-                items=entries,
-                footer=t("LANCTL.UI.SCREEN.SELECT_ENTER_DETAILS_TAB_PREPARE_SECTION_F1_ESC_CLOSE"),
-            )
-        )
+        self._open_modal(help_modal(entries))
 
     def show_plugin_manager(self) -> None:
         try:
@@ -943,715 +824,18 @@ class LanctlTui:
         key_bindings = normalize_key_bindings(config.get("tuiKeyBindings"))
         footer_buttons = normalize_footer_actions(config.get("tuiFooterButtons"))
 
-        def text(key: str, fallback="") -> str:
-            if key.startswith("tuiKey."):
-                assigned = key_bindings[key.removeprefix("tuiKey.")]
-                return assigned.replace("_", "+") if assigned else "None"
-            if key == "tuiFooterButtons":
-                return ",".join(footer_buttons)
-            if key.startswith("tuiFooter."):
-                return "on" if key.removeprefix("tuiFooter.") in footer_buttons else "off"
-            if key.startswith("tuiColumn."):
-                name = key.removeprefix("tuiColumn.")
-                return str(config.get("tuiColumnWidths", DEFAULT_COLUMN_SPECS).get(name, ""))
-            value = config.get(key, fallback)
-            if isinstance(value, bool):
-                return "on" if value else "off"
-            if isinstance(value, list):
-                return ",".join(str(item) for item in value)
-            return "" if value is None else str(value)
-
         definitions = (
-            (
-                "GENERAL",
-                "listColumns",
-                t("LANCTL.UI.SCREEN.LIST_COLUMNS"),
-                "--list-fields",
-                "separadas por comas",
-                t(
-                    "LANCTL.UI.SCREEN.DEFINE_THE_COLUMNS_SHOWN_IN_THE_REGULAR_LIST_AND_TUI_INVENTORY_RESPECTING_THEIR_ORDER"
-                ),
-            ),
-            (
-                "GENERAL",
-                "startupInterface",
-                t("LANCTL.UI.SCREEN.LANCTL_STARTUP_INTERFACE"),
-                "--startup-interface",
-                "cli | tui",
-                t("LANCTL.UI.SCREEN.PREFERRED_INTERFACE_WHEN_STARTING_LANCTL_WITHOUT_ARGUMENTS"),
-            ),
-            (
-                "APARIENCIA",
-                "tuiPanelLayout",
-                t("LANCTL.UI.SCREEN.CLI_POSITION"),
-                "--tui-layout",
-                "cli.top | cli.bottom",
-                t(
-                    "LANCTL.UI.SCREEN.PLACE_THE_CLI_PROMPT_AND_OUTPUT_ABOVE_OR_BELOW_THE_LISTELEMENT_WINDOW"
-                ),
-            ),
-            (
-                "APARIENCIA",
-                "tuiCliHeightPercent",
-                t("LANCTL.UI.SCREEN.CLI_PROPORTION"),
-                "--tui-cli-percent",
-                "15-75 %",
-                t(
-                    "LANCTL.UI.SCREEN.VERTICAL_PERCENTAGE_RESERVED_FOR_CLI_LISTELEMENT_ALWAYS_RETAINS_AT_LEAST_25_OF_ROWS"
-                ),
-            ),
-            *tuple(
-                (
-                    "COLUMNAS",
-                    f"tuiColumn.{name}",
-                    name,
-                    "--tui-column",
-                    "caracteres" if name in {"IP", "MAC"} else "peso %",
-                    (
-                        t(
-                            "LANCTL.UI.MESSAGE.FIXED_WIDTH_OF_VALUE_THIS_COLUMN_RETAINS_ALL_ITS_CHARACTERS",
-                            value0=f"{name}",
-                        )
-                        if name in {"IP", "MAC"}
-                        else t(
-                            "LANCTL.UI.MESSAGE.RELATIVE_WEIGHT_OF_VALUE_LANCTL_APPLIES_ITS_MINIMUM_AND_MAXIMUM_BOUNDS_AUTOMATICALLY",
-                            value0=f"{name}",
-                        )
-                    ),
-                )
-                for name in DEFAULT_COLUMN_SPECS
-            ),
-            (
-                "RED",
-                "range",
-                t("LANCTL.UI.TEXT.NETWORK_RANGE"),
-                "-range",
-                t("LANCTL.UI.SCREEN.CIDR_OR_EMPTY"),
-                t(
-                    "LANCTL.UI.SCREEN.IPV4_NETWORK_LANCTL_WILL_ANALYZE_BY_DEFAULT_LEAVE_EMPTY_TO_DETECT_THE_NETWORK_FROM_THE_LOCAL_IN"
-                ),
-            ),
-            (
-                "RED",
-                "dhcpRange",
-                t("LANCTL.UI.TEXT.DHCP_RANGE"),
-                "--dhcp-range",
-                "INICIO-FIN u off",
-                t(
-                    "LANCTL.UI.SCREEN.ADDRESS_BOUNDS_DYNAMICALLY_ASSIGNED_BY_THE_DHCP_SERVER_USED_TO_VISUALLY_SEPARATE_THE_INVENTORY"
-                ),
-            ),
-            (
-                "RED",
-                "discovery",
-                "Descubrimiento",
-                "--discovery",
-                "icmp | arp | hybrid",
-                t(
-                    "LANCTL.UI.SCREEN.BASE_DISCOVERY_METHOD_ICMP_CHECKS_RESPONSES_ARP_QUERIES_NEIGHBORS_AND_HYBRID_COMBINES_BOTH"
-                ),
-            ),
-            (
-                "ESCANEO",
-                "scanProfile",
-                t("LANCTL.UI.TEXT.SCAN_PROFILE"),
-                "--scan-profile",
-                "fast | normal | accurate",
-                t(
-                    "LANCTL.UI.SCREEN.BALANCE_SPEED_AND_DEPTH_ACCURATE_PERFORMS_MORE_CHECKS_AND_MAY_TAKE_CONSIDERABLY_LONGER"
-                ),
-            ),
-            (
-                "ESCANEO",
-                "scanOrder",
-                t("LANCTL.UI.TEXT.SCAN_ORDER"),
-                "--scan-order",
-                "ascending | descending | random",
-                t("LANCTL.UI.SCREEN.ORDER_IN_WHICH_RANGE_ADDRESSES_ARE_PROBED_DURING_DISCOVERY"),
-            ),
-            (
-                "ESCANEO",
-                "workers",
-                "Workers",
-                "--workers",
-                "entero positivo",
-                t(
-                    "LANCTL.UI.SCREEN.MAXIMUM_CONCURRENT_OPERATIONS_HIGHER_VALUES_SPEED_UP_SCANNING_BUT_CONSUME_MORE_RESOURCES"
-                ),
-            ),
-            (
-                "ESCANEO",
-                "timeout",
-                "Timeout",
-                "--timeout",
-                "segundos",
-                t(
-                    "LANCTL.UI.SCREEN.MAXIMUM_TIMEOUT_PER_NETWORK_OPERATION_BEFORE_CONSIDERING_IT_UNANSWERED"
-                ),
-            ),
-            (
-                "ESCANEO",
-                "maxHosts",
-                t("LANCTL.UI.SCREEN.MAXIMUM_HOSTS"),
-                "--max-hosts",
-                "entero positivo",
-                t(
-                    "LANCTL.UI.SCREEN.SAFETY_LIMIT_TO_PREVENT_ACCIDENTAL_SCANS_OF_EXCESSIVELY_LARGE_NETWORKS"
-                ),
-            ),
-            (
-                "ESCANEO",
-                "progress",
-                t("LANCTL.UI.SCREEN.SHOW_PROGRESS"),
-                "--progress",
-                "on | off",
-                t("LANCTL.UI.SCREEN.SHOW_OR_HIDE_THE_PROGRESS_BAR_DURING_INTERACTIVE_SCANS"),
-            ),
-            (
-                "ESCANEO",
-                "serviceIdentification",
-                t("LANCTL.UI.TEXT.IDENTIFY_SERVICES"),
-                "--service-identification",
-                "on | off",
-                t(
-                    "LANCTL.UI.SCREEN.TRY_TO_RECOGNIZE_SERVICES_AND_PROTOCOLS_EXPOSED_BY_DISCOVERED_DEVICES"
-                ),
-            ),
-            (
-                "ESCANEO",
-                "disconnectedRetention",
-                t("LANCTL.UI.SCREEN.DISCONNECTED_RETENTION"),
-                "--disconnected-retention",
-                "permanent | session | forget",
-                t(
-                    "LANCTL.UI.SCREEN.DECIDE_WHETHER_ABSENT_ELEMENTS_ARE_ALWAYS_RETAINED_RETAINED_ONLY_DURING_THE_SESSION_OR_FORGOTTE"
-                ),
-            ),
-            (
-                "ESCANEO",
-                "disconnectedRetentionTarget",
-                t("LANCTL.UI.SCREEN.RETENTION_TARGET"),
-                "--disconnected-target",
-                "unconfirmed | all",
-                t(
-                    "LANCTL.UI.SCREEN.LIMIT_THE_RULE_TO_UNRECOGNIZED_CNF_X_ELEMENTS_OR_APPLY_IT_TO_ANY_DISCONNECTED_ELEMENT"
-                ),
-            ),
-            (
-                "ESCANEO",
-                "disconnectedRetentionScope",
-                t("LANCTL.UI.SCREEN.RETENTION_RANGE"),
-                "--disconnected-scope",
-                "all | dhcp",
-                t(
-                    "LANCTL.UI.SCREEN.APPLY_THE_RULE_TO_THE_ENTIRE_NETWORK_OR_ONLY_ADDRESSES_WITHIN_THE_CONFIGURED_DHCP_RANGE"
-                ),
-            ),
-            (
-                "PROYECTOS",
-                "projectsDirectory",
-                t("LANCTL.UI.TEXT.PROJECT_DIRECTORY"),
-                "--projects-directory",
-                "ruta | auto",
-                t(
-                    "LANCTL.UI.SCREEN.DEFAULT_FOLDER_FOR_VLF_PROJECTS_AUTO_USES_THE_CURRENT_USER_S_DOCUMENTS_LANCTL"
-                ),
-            ),
-            (
-                "PROYECTOS",
-                "projectSaveMode",
-                t("LANCTL.UI.TEXT.SAVE_MODE"),
-                "--save-mode",
-                "SaveMode | list",
-                t(
-                    "LANCTL.UI.SCREEN.POLICY_DECIDING_WHEN_THE_ACTIVE_WORKSPACE_SYNCHRONIZES_WITH_ITS_VLF_PROJECT_FILE"
-                ),
-            ),
-            (
-                "PROYECTOS",
-                "projectSaveIntervalMinutes",
-                t("LANCTL.UI.SCREEN.SAVE_INTERVAL"),
-                "--save-interval",
-                "minutos",
-                t("LANCTL.UI.SCREEN.MINUTES_BETWEEN_SAVES_WHEN_SAVEMODE_IS_AUTOMATIC_TIMETOSAVE"),
-            ),
-            (
-                "AVANZADO",
-                "cliPromptSaveOnCommandExit",
-                t("LANCTL.UI.SCREEN.ASK_TO_SAVE_PER_COMMAND"),
-                "--cli-exit-save-prompt",
-                "on | off",
-                t(
-                    "LANCTL.UI.SCREEN.ASK_WHETHER_TO_SAVE_AFTER_EACH_CMD_COMMAND_DISABLING_AVOIDS_BLOCKING_SCRIPTS_AND_SEQUENTIAL_COM"
-                ),
-            ),
-            (
-                "AVANZADO",
-                "cliCommandChaining",
-                t("LANCTL.UI.SCREEN.CHAIN_CLI_COMMANDS"),
-                "--cli-command-chaining",
-                "on | off",
-                t(
-                    "LANCTL.UI.SCREEN.ALLOW_MULTIPLE_COMMANDS_ON_ONE_INTERACTIVE_CLI_LINE_SEPARATED_BY_SEMICOLONS"
-                ),
-            ),
-            (
-                "ALMACENAMIENTO",
-                "database",
-                t("LANCTL.UI.SCREEN.ELEMENT_DATABASE"),
-                "--database",
-                "ruta",
-                "Archivo JSON que conserva el inventario de dispositivos, identidades, estados y datos descubiertos.",
-            ),
-            (
-                "ALMACENAMIENTO",
-                "physicalDatabase",
-                t("LANCTL.UI.SCREEN.LANWIRE_PHYSICAL_DATABASE"),
-                "--physical-database",
-                "ruta SQLite",
-                t(
-                    "LANCTL.UI.SCREEN.PHYSICAL_PHYSICAL_IDF_DB_DATABASE_MANAGED_BY_LANWIRE_NEVER_MIXED_WITH_OR_OPENED_AS_A_JSON_INVEN"
-                ),
-            ),
-            (
-                "ALMACENAMIENTO",
-                "groups",
-                t("LANCTL.UI.SCREEN.GROUP_DATABASE"),
-                "--groups",
-                "ruta",
-                t(
-                    "LANCTL.UI.SCREEN.FILE_CONTAINING_GROUPS_AND_THEIR_RELATIONSHIPS_WITH_INVENTORY_ELEMENTS"
-                ),
-            ),
-            (
-                "LOGS",
-                "log",
-                t("LANCTL.UI.SCREEN.LOG_DIRECTORY"),
-                "--log",
-                "ruta",
-                t(
-                    "LANCTL.UI.SCREEN.DIRECTORY_WHERE_LANCTL_RECORDS_COMMANDS_SCANS_CHANGES_PLUGINS_RESULTS_AND_ERRORS"
-                ),
-            ),
-            (
-                "LOGS",
-                "logCleanupEnabled",
-                t("LANCTL.UI.SCREEN.LOG_CLEANUP"),
-                "--log-cleanup",
-                "on | off",
-                t(
-                    "LANCTL.UI.SCREEN.ENABLE_AUTOMATIC_DELETION_OF_LOGS_OLDER_THAN_THE_CONFIGURED_RETENTION_PERIOD"
-                ),
-            ),
-            (
-                "LOGS",
-                "logRetentionDays",
-                t("LANCTL.UI.SCREEN.LOG_RETENTION"),
-                "--log-retention-days",
-                t("LANCTL.UI.SCREEN.DAYS"),
-                t(
-                    "LANCTL.UI.SCREEN.NUMBER_OF_DAYS_LOG_FILES_ARE_RETAINED_BEFORE_THEY_MAY_BE_DELETED"
-                ),
-            ),
-            (
-                "LOGS",
-                "errorLogLevel",
-                t("LANCTL.UI.SCREEN.MINIMUM_ERROR_LEVEL"),
-                "--error-log-level",
-                "entero 1-59",
-                t(
-                    "LANCTL.UI.SCREEN.RECORD_EVENTS_AT_THIS_LEVEL_OR_ABOVE_USE_VALUES_BELOW_20_FOR_DETAILED_DIAGNOSTICS"
-                ),
-            ),
-            (
-                "REMOTE ACCESS",
-                "remoteAccessEnabled",
-                "Acceso SSH remoto",
-                "--remote-access",
-                "on | off",
-                t(
-                    "LANCTL.UI.SCREEN.ENABLE_LANCTL_S_RESTRICTED_SSH_BACKEND_DOES_NOT_GRANT_AN_OPERATING_SYSTEM_SHELL"
-                ),
-            ),
-            (
-                "REMOTE ACCESS",
-                "remoteAccessBind",
-                "IP de enlace",
-                "--remote-bind",
-                "IPv4 local",
-                t("LANCTL.UI.SCREEN.LAN_INTERFACE_ADDRESS_WHERE_THE_REMOTE_SSH_SERVER_LISTENS"),
-            ),
-            (
-                "REMOTE ACCESS",
-                "remoteAccessCidr",
-                t("LANCTL.UI.SCREEN.ALLOWED_NETWORK"),
-                "--remote-cidr",
-                "CIDR",
-                "Única red de origen autorizada para establecer conexiones con el backend.",
-            ),
-            (
-                "REMOTE ACCESS",
-                "remoteAccessPort",
-                "Puerto SSH",
-                "--remote-port",
-                "1-65535",
-                t(
-                    "LANCTL.UI.SCREEN.RESTRICTED_SSH_SERVER_TCP_PORT_RECOMMENDED_VALUE_IS_2222_TO_AVOID_CONFLICTING_WITH_OPENSSH"
-                ),
-            ),
-            (
-                "REMOTE ACCESS",
-                "remoteAccessPasswordAuthentication",
-                t("LANCTL.UI.SCREEN.PASSWORD_AUTHENTICATION"),
-                "--remote-password-auth",
-                "on | off",
-                t(
-                    "LANCTL.UI.SCREEN.ALLOW_PASSWORDS_IN_ADDITION_TO_PUBLIC_KEYS_KEEPING_THIS_DISABLED_IS_RECOMMENDED_FOR_SECURITY"
-                ),
-            ),
-            (
-                "REMOTE ACCESS",
-                "remoteAccessBackend",
-                t("LANCTL.UI.SCREEN.PERSISTENT_BACKEND"),
-                "--remote-backend",
-                "service | user",
-                t(
-                    "LANCTL.UI.SCREEN.SERVICE_STAYS_ACTIVE_WITHOUT_OPENING_LANCTL_USER_ALLOWS_VISIBLE_WINDOWS_IN_THE_ADMINISTRATOR_S_"
-                ),
-            ),
-            (
-                "REMOTE ACCESS",
-                "remoteAccessForcedView",
-                t("LANCTL.UI.SCREEN.DEFAULT_FORCED_VIEW"),
-                "--remote-forced-view",
-                t("LANCTL.UI.SCREEN.OFF_TUI_MENU"),
-                t(
-                    "LANCTL.UI.SCREEN.VIEW_THE_REMOTE_ADMINISTRATOR_MAY_REQUEST_THROUGH_ROOT_FORCED_VIEW"
-                ),
-            ),
-            (
-                "REMOTE ACCESS",
-                "remoteAccessUsers",
-                t("LANCTL.UI.SCREEN.REMOTE_USERS"),
-                "",
-                t("LANCTL.UI.SCREEN.ENTER_MANAGE"),
-                t(
-                    "LANCTL.UI.SCREEN.OPEN_THE_SECURE_SSH_USER_LIST_CREATE_ACCOUNTS_CHANGE_PASSWORDS_ACCESS_LEVELS_ENABLE_OR_DELETE_U"
-                ),
-            ),
-            *(
-                (
-                    "TECLADO",
-                    f"tuiKey.{action}",
-                    label,
-                    "--tui-key",
-                    "tecla disponible",
-                    description,
-                )
-                for action, label, description in (
-                    (
-                        "help",
-                        t("LANCTL.UI.TEXT.HELP"),
-                        t("LANCTL.UI.SCREEN.SHORTCUT_OPENING_THE_HIERARCHICAL_TUI_HELP"),
-                    ),
-                    (
-                        "info",
-                        t("LANCTL.COMMON.ACTION.INFO"),
-                        t("LANCTL.UI.SCREEN.SHORTCUT_OPENING_SELECTED_ELEMENT_INFORMATION"),
-                    ),
-                    ("ping", "Ping", t("LANCTL.UI.SCREEN.SHORTCUT_PINGING_THE_SELECTED_ELEMENT")),
-                    (
-                        "refresh",
-                        t("LANCTL.UI.TEXT.REFRESH"),
-                        t("LANCTL.UI.SCREEN.SHORTCUT_REDISCOVERING_NETWORK_ELEMENTS"),
-                    ),
-                    (
-                        "plugins",
-                        "Plugins",
-                        t("LANCTL.UI.SCREEN.SHORTCUT_OPENING_THE_PLUGIN_MANAGER"),
-                    ),
-                    (
-                        "projects",
-                        t("LANCTL.UI.TEXT.PROJECTS"),
-                        t("LANCTL.UI.SCREEN.SHORTCUT_OPENING_THE_PROJECT_MANAGER"),
-                    ),
-                    (
-                        "settings",
-                        t("LANCTL.UI.TEXT.SETTINGS_74A883A0"),
-                        t("LANCTL.UI.SCREEN.SHORTCUT_OPENING_THIS_SETTINGS_WINDOW"),
-                    ),
-                    (
-                        "history",
-                        t("LANCTL.UI.TEXT.HISTORY"),
-                        t("LANCTL.UI.SCREEN.SHORTCUT_OPENING_COMMAND_HISTORY"),
-                    ),
-                    (
-                        "search",
-                        t("LANCTL.INVENTORY.MANUAL.SEARCH"),
-                        t("LANCTL.UI.SCREEN.PREPARE_ELEMENT_SEARCH_OR_FILTERING"),
-                    ),
-                    (
-                        "reload",
-                        t("LANCTL.COMMON.ACTION.RELOAD"),
-                        t(
-                            "LANCTL.UI.SCREEN.RELOAD_THE_SAVED_INVENTORY_WITHOUT_SCANNING_THE_NETWORK"
-                        ),
-                    ),
-                    (
-                        "edit",
-                        t("LANCTL.UI.TEXT.EDIT_ELEMENT"),
-                        t("LANCTL.UI.SCREEN.PREPARE_EDITING_THE_SELECTED_ELEMENT"),
-                    ),
-                    (
-                        "groups",
-                        t("LANCTL.UI.TEXT.MANAGE_GROUPS"),
-                        t("LANCTL.UI.SCREEN.PREPARE_INVENTORY_GROUP_MANAGEMENT"),
-                    ),
-                    (
-                        "ports",
-                        t("LANCTL.UI.TEXT.PORTS"),
-                        t("LANCTL.UI.SCREEN.OPEN_SELECTED_ELEMENT_PORTS_DIRECTLY"),
-                    ),
-                    (
-                        "open",
-                        t("LANCTL.UI.TEXT.OPEN_ACCESS"),
-                        t("LANCTL.UI.SCREEN.PREPARE_SSH_HTTP_OR_ANOTHER_PROTOCOL_CONNECTION"),
-                    ),
-                    (
-                        "save",
-                        t("LANCTL.UI.TEXT.SAVE_PROJECT"),
-                        t("LANCTL.UI.SCREEN.MANUALLY_SAVE_THE_ACTIVE_PROJECT"),
-                    ),
-                    (
-                        "differences",
-                        t("LANCTL.UI.TEXT.PENDING_CHANGES"),
-                        t(
-                            "LANCTL.UI.SCREEN.INDICATE_WHETHER_THE_ACTIVE_PROJECT_HAS_UNSAVED_CHANGES"
-                        ),
-                    ),
-                    (
-                        "copyLine",
-                        t("LANCTL.UI.TEXT.COPY_LINE"),
-                        t("LANCTL.UI.SCREEN.COPY_THE_ENTIRE_SELECTED_ROW_AS_TAB_SEPARATED_TEXT"),
-                    ),
-                    (
-                        "copyJson",
-                        t("LANCTL.UI.TEXT.COPY_JSON"),
-                        t("LANCTL.UI.SCREEN.COPY_THE_MAIN_SELECTION_FIELDS_AS_JSON"),
-                    ),
-                    (
-                        "console",
-                        t("LANCTL.UI.TEXT.CONSOLE"),
-                        t("LANCTL.UI.SCREEN.CLEAR_OUTPUT_AND_RETURN_FOCUS_TO_THE_TUI_PROMPT"),
-                    ),
-                    (
-                        "quit",
-                        t("LANCTL.UI.TEXT.SAFE_CLOSE"),
-                        t("LANCTL.UI.SCREEN.BEGIN_SAFE_LANIP_CLOSE"),
-                    ),
-                    (
-                        "deviceHistory",
-                        t("LANCTL.UI.TEXT.DEVICE_HISTORY"),
-                        t("LANCTL.UI.SCREEN.OPEN_EVENTS_FOR_THE_SELECTED_ELEMENT"),
-                    ),
-                    (
-                        "scanSelected",
-                        t("LANCTL.UI.TEXT.SCAN_DEVICE"),
-                        t(
-                            "LANCTL.UI.SCREEN.PREPARE_AN_INDIVIDUAL_ANALYSIS_OF_THE_SELECTED_ELEMENT"
-                        ),
-                    ),
-                    (
-                        "filterActive",
-                        t("LANCTL.UI.TEXT.FILTER_ACTIVE"),
-                        t("LANCTL.UI.SCREEN.SHOW_ONLY_ACTIVE_ELEMENTS_FROM_THE_LAST_SCAN"),
-                    ),
-                    (
-                        "filterDisconnected",
-                        t("LANCTL.UI.TEXT.FILTER_DISCONNECTED"),
-                        t("LANCTL.UI.SCREEN.SHOW_UNDETECTED_ELEMENTS_FROM_THE_LAST_SCAN"),
-                    ),
-                    (
-                        "filterAll",
-                        t("LANCTL.UI.TEXT.SHOW_ALL"),
-                        t("LANCTL.UI.SCREEN.CLEAR_THE_CURRENT_INVENTORY_FILTER"),
-                    ),
-                    (
-                        "ssh",
-                        "SSH",
-                        t("LANCTL.UI.SCREEN.PREPARE_AN_SSH_CONNECTION_TO_THE_SELECTED_ELEMENT"),
-                    ),
-                    (
-                        "terminal",
-                        t("LANCTL.UI.TEXT.DEVICE_TERMINAL"),
-                        t(
-                            "LANCTL.UI.SCREEN.PREPARE_THE_CONFIGURED_TERMINAL_FOR_THE_SELECTED_ELEMENT"
-                        ),
-                    ),
-                    (
-                        "credentials",
-                        t("LANCTL.UI.TEXT.CREDENTIALS"),
-                        t(
-                            "LANCTL.UI.SCREEN.PREPARE_CREDENTIAL_MANAGEMENT_FOR_THE_SELECTED_ELEMENT"
-                        ),
-                    ),
-                    (
-                        "wakeOnLan",
-                        "Wake-on-LAN",
-                        t("LANCTL.UI.SCREEN.PREPARE_A_WAKE_ON_LAN_ACTION_FOR_THE_SELECTED_ELEMENT"),
-                    ),
-                    (
-                        "copyIp",
-                        t("LANCTL.UI.TEXT.COPY_IP"),
-                        t("LANCTL.UI.SCREEN.COPY_ONLY_THE_SELECTED_IP_ADDRESS"),
-                    ),
-                    (
-                        "copyMac",
-                        t("LANCTL.UI.TEXT.COPY_MAC"),
-                        t("LANCTL.UI.SCREEN.COPY_ONLY_THE_SELECTED_MAC_ADDRESS"),
-                    ),
-                    (
-                        "projectStatus",
-                        t("LANCTL.UI.TEXT.PROJECT_STATUS"),
-                        t("LANCTL.UI.SCREEN.SHOW_ACTIVE_PROJECT_STATE_AND_POLICY"),
-                    ),
-                )
-            ),
-            *(
-                (
-                    "TECLADO",
-                    f"tuiFooter.{action}",
-                    t("LANCTL.UI.DETAIL.SHOW_VALUE", value0=f"{label}"),
-                    "--tui-footer-button",
-                    "on | off",
-                    t(
-                        "LANCTL.UI.SCREEN.SHOW_OR_HIDE_THIS_HELP_BUTTON_ON_THE_LAST_TUI_LINE_ITS_ACTION_REMAINS_AVAILABLE"
-                    ),
-                )
-                for action, label in (
-                    ("help", t("LANCTL.UI.TEXT.HELP")),
-                    ("info", t("LANCTL.COMMON.ACTION.INFO")),
-                    ("ping", "Ping"),
-                    ("refresh", t("LANCTL.UI.TEXT.REFRESH")),
-                    ("plugins", "Plugins"),
-                    ("projects", t("LANCTL.UI.TEXT.PROJECTS")),
-                    ("settings", t("LANCTL.UI.TEXT.SETTINGS_74A883A0")),
-                    ("history", t("LANCTL.UI.TEXT.HISTORY")),
-                    ("search", t("LANCTL.INVENTORY.MANUAL.SEARCH")),
-                    ("reload", t("LANCTL.COMMON.ACTION.RELOAD")),
-                    ("edit", t("LANCTL.UI.TEXT.EDIT")),
-                    ("groups", t("LANCTL.UI.TEXT.GROUPS")),
-                    ("ports", t("LANCTL.UI.TEXT.PORTS")),
-                    ("open", t("LANCTL.UI.TEXT.OPEN_ACCESS")),
-                    ("save", t("LANCTL.UI.TEXT.SAVE")),
-                    ("differences", t("LANCTL.UI.TEXT.CHANGES")),
-                    ("copyLine", t("LANCTL.UI.TEXT.COPY_LINE")),
-                    ("copyJson", t("LANCTL.UI.TEXT.COPY_JSON")),
-                    ("console", t("LANCTL.UI.TEXT.CONSOLE")),
-                    ("quit", t("LANCTL.UI.TEXT.SAFE_CLOSE")),
-                    ("deviceHistory", t("LANCTL.UI.SCREEN.ELEMENT_HISTORY")),
-                    ("scanSelected", t("LANCTL.UI.TEXT.SCAN_DEVICE")),
-                    ("filterActive", t("LANCTL.UI.SCREEN.ACTIVE_ONLY")),
-                    ("filterDisconnected", "Desconectados"),
-                    ("filterAll", t("LANCTL.UI.TEXT.SHOW_ALL")),
-                    ("ssh", "SSH"),
-                    ("terminal", "Terminal"),
-                    ("credentials", t("LANCTL.UI.TEXT.CREDENTIALS")),
-                    ("wakeOnLan", "Wake-on-LAN"),
-                    ("copyIp", t("LANCTL.UI.TEXT.COPY_IP")),
-                    ("copyMac", t("LANCTL.UI.TEXT.COPY_MAC")),
-                    ("projectStatus", t("LANCTL.UI.SCREEN.PROJECT_STATE")),
-                    ("select", t("LANCTL.UI.TEXT.SELECT")),
-                    ("execute", t("LANCTL.UI.TEXT.EXECUTE")),
-                    ("exit", t("LANCTL.UI.TEXT.QUIT")),
-                )
-                if action in FOOTER_ACTIONS
-            ),
-            *tuple(
-                ("ESCANEO", key, t(label), option, hint, t(description))
-                for key, label, option, hint, description in (
-                    (
-                        "echoScan",
-                        "LANCTL.ECHO.SETTINGS.ENABLED",
-                        "--echo-scan",
-                        "on | off",
-                        "LANCTL.ECHO.HELP.ENABLED",
-                    ),
-                    (
-                        "echoBroadcast",
-                        "LANCTL.ECHO.SETTINGS.BROADCAST",
-                        "--echo-broadcast",
-                        "on | off",
-                        "LANCTL.ECHO.HELP.BROADCAST",
-                    ),
-                    (
-                        "echoPort",
-                        "LANCTL.ECHO.SETTINGS.PORT",
-                        "--echo-port",
-                        "1-65535",
-                        "LANCTL.ECHO.HELP.PORT",
-                    ),
-                    (
-                        "echoTimeout",
-                        "LANCTL.ECHO.SETTINGS.TIMEOUT",
-                        "--echo-timeout",
-                        "0.1-10",
-                        "LANCTL.ECHO.HELP.TIMEOUT",
-                    ),
-                    (
-                        "echoAttempts",
-                        "LANCTL.ECHO.SETTINGS.ATTEMPTS",
-                        "--echo-attempts",
-                        "1-5",
-                        "LANCTL.ECHO.HELP.ATTEMPTS",
-                    ),
-                )
-            ),
+            *settings_appearance_definitions(lambda name: globals()[name]),
+            *settings_network_scan_definitions(lambda: t),
+            *settings_management_definitions(lambda: t),
+            *settings_remote_definitions(lambda: t),
+            *settings_keyboard_definitions(lambda: t),
+            *settings_footer_definitions(lambda name: globals()[name]),
+            *settings_echo_definitions(lambda: t),
         )
-        fields = []
-        for section, key, label, option, hint, description in definitions:
-            # En TECLADO la asignación y la visibilidad son dos columnas de una
-            # misma acción, no dos variables visuales independientes.
-            if key.startswith("tuiFooter."):
-                action = key.removeprefix("tuiFooter.")
-                fixed_keys = {"select": "↑/↓", "execute": "Enter", "exit": "Esc"}
-                if action not in fixed_keys:
-                    continue
-                visible = "ON" if action in footer_buttons else "OFF"
-                fields.append(
-                    SettingField(
-                        f"tuiFixed.{action}",
-                        label.removeprefix("Mostrar "),
-                        "--tui-footer-button",
-                        fixed_keys[action],
-                        fixed_keys[action],
-                        "tecla fija",
-                        section,
-                        description,
-                        visible=visible,
-                        original_visible=visible,
-                    )
-                )
-                continue
-            value = t("LANCTL.UI.SCREEN.OPEN_LIST") if key == "remoteAccessUsers" else text(key)
-            visible = None
-            if key.startswith("tuiKey."):
-                action = key.removeprefix("tuiKey.")
-                visible = "ON" if action in footer_buttons else "OFF"
-            fields.append(
-                SettingField(
-                    key,
-                    label,
-                    option,
-                    value,
-                    value,
-                    hint,
-                    section,
-                    description,
-                    visible=visible,
-                    original_visible=visible,
-                )
-            )
+        fields = settings_fields(
+            definitions, config, key_bindings, footer_buttons, lambda name: globals()[name]
+        )
         from lanctl.apps.suite.settings import form_preference_visible
         from lanctl.core.settings_policy import SettingsContext
 
@@ -1682,6 +866,7 @@ class LanctlTui:
             "remoteAccessBackend": ("service", "user"),
             "remoteAccessForcedView": ("off", "tui", "plugins", "projects", "settings"),
             "tuiPanelLayout": ("cli.bottom", "cli.top"),
+            "tuiTheme": ("cyan", "green", "magenta"),
         }
         for field in fields:
             field.choices = choices.get(field.key, ())
@@ -1718,58 +903,16 @@ class LanctlTui:
 
     @staticmethod
     def _settings_exit_page(modal: ModalState) -> list[str]:
-        changed = sum(
-            field.value != field.original or field.visible != field.original_visible
-            for field in modal.items
-        )
-        options = (
-            t("LANCTL.UI.SCREEN.EXIT_AND_SAVE"),
-            t("LANCTL.UI.SCREEN.EXIT_WITHOUT_SAVING"),
-            t("LANCTL.UI.SCREEN.RETURN_TO_SETTINGS"),
-        )
-        return [
-            "",
-            t("LANCTL.UI.MESSAGE.PENDING_CHANGES_VALUE", value0=f"{changed}"),
-            "",
-            *(
-                f"  {'▶' if index == modal.selected else ' '} {label}"
-                for index, label in enumerate(options)
-            ),
-            "",
-            t("LANCTL.UI.SCREEN.SELECT_HOW_TO_CLOSE_THE_SETTINGS_WINDOW"),
-        ]
+        return settings_exit_lines(modal, t=t)
 
     def _open_settings_exit(self, modal: ModalState) -> None:
-        if modal.editing:
-            return
-        modal.tab_selections[-1] = modal.tab_index
-        modal.tab_index = modal.tabs.index("EXIT")
-        modal.selected = 0
-        modal.scroll = 0
-        modal.footer = t("LANCTL.UI.SCREEN.SELECT_ENTER_CONFIRM_ESC_BACK")
+        return open_settings_exit(self, modal, get_t=lambda: t)
 
     def _leave_settings_exit(self, modal: ModalState) -> None:
-        previous = modal.tab_selections.get(-1, max(0, modal.tab_index - 1))
-        modal.tab_index = min(previous, max(0, len(modal.tabs) - 2))
-        indices = self._settings_field_indices(modal)
-        remembered = modal.tab_selections.get(modal.tab_index)
-        modal.selected = remembered if remembered in indices else (indices[0] if indices else 0)
-        modal.scroll = 0
-        modal.footer = t("LANCTL.UI.SCREEN.MENU_SETTING_TAB_EDIT_ESC_EXIT")
+        return leave_settings_exit(self, modal, get_t=lambda: t)
 
     def _handle_settings_exit_key(self, modal: ModalState, key: str) -> None:
-        if key in ("UP", "DOWN"):
-            modal.selected = (modal.selected + (-1 if key == "UP" else 1)) % 3
-        elif key in ("LEFT", "RIGHT", "ESC"):
-            self._leave_settings_exit(modal)
-        elif key == "ENTER":
-            if modal.selected == 0:
-                self._save_settings(modal)
-            elif modal.selected == 1:
-                self.modal = None
-                self.messages = ["SETTINGS: cambios descartados."]
-            else:
-                self._leave_settings_exit(modal)
+        return handle_settings_exit_key(self, modal, key)
 
     def _remote_access_capture(self, arguments: list[str]) -> tuple[int, str]:
         """Ejecuta una acción de acceso sin dejar cambiado el ámbito del proceso TUI."""
@@ -1795,14 +938,7 @@ class LanctlTui:
             users = json.loads(output)
         except json.JSONDecodeError:
             users = []
-        rows = [
-            f"{user['username']:<24} {','.join(user.get('roles', [])):<18} "
-            f"{'ACTIVO' if user.get('enabled') else 'DESACTIVADO':<12} "
-            f"{'CONFIGURADA' if user.get('passwordConfigured') else 'CLAVE/OTRO'}"
-            for user in users
-        ]
-        if not rows:
-            rows = [t("LANCTL.UI.SCREEN.NO_REMOTE_USERS_PRESS_N_TO_CREATE_THE_FIRST_ONE")]
+        rows = remote_users_rows(users, get_t=lambda: t)
         self._open_modal(
             ModalState(
                 kind="remote_users",
@@ -1863,21 +999,7 @@ class LanctlTui:
         ):
             self.running = False
             return
-        self._open_modal(
-            ModalState(
-                kind="project_close",
-                title=t("LANCTL.UI.STATUS.UNSAVED_CHANGES"),
-                tabs=[t("LANCTL.UI.SCREEN.CLOSE_PROJECT")],
-                pages=[
-                    [
-                        t("LANCTL.UI.SCREEN.SAVE_MODIFICATIONS_AND_CLOSE"),
-                        t("LANCTL.UI.SCREEN.DISCARD_MODIFICATIONS_AND_CLOSE"),
-                    ]
-                ],
-                items=["save", "discard"],
-                footer=t("LANCTL.UI.SCREEN.OR_SELECT_ENTER_CONFIRM_ESC_CANCEL"),
-            )
-        )
+        self._open_modal(project_close_modal(get_modal_type=lambda: ModalState, get_t=lambda: t))
 
     def _command_history_lines(self, width: int, height: int) -> list[str]:
         lines, self.command_history_scroll = command_history_lines(
@@ -1890,45 +1012,12 @@ class LanctlTui:
         return lines
 
     def _history_lines(self, width: int, height: int) -> list[str]:
-        rows = []
-        for index, event in enumerate(self.history_events[:height]):
-            marker = "▶" if index == self.history_index else " "
-            label = event.device.label if event.device else "LAN"
-            rows.append(
-                f"{marker} {event.timestamp[:19]} | {label} | {event.type} | {event.summary}"
-            )
-        return [fit_text(line, width) for line in rows] or [t("LANCTL.UI.SCREEN.NO_EVENTS")]
+        return history_lines(self.history_events, self.history_index, width, height)
 
     def show_history_detail(self) -> None:
         if not self.history_events:
             return
-        event = self.history_events[self.history_index]
-        device = event.device
-        self.detail_lines = [
-            t("LANCTL.UI.DETAIL.TYPE_VALUE", value0=f"{event.type}"),
-            t("LANCTL.UI.DETAIL.DATE_VALUE", value0=f"{event.timestamp}"),
-            t("LANCTL.UI.DETAIL.ELEMENT_VALUE", value0=f"{(device.label if device else '-')}"),
-            t("LANCTL.UI.DETAIL.SOURCE_VALUE", value0=f"{event.source}"),
-            t("LANCTL.UI.DETAIL.RESULT_VALUE", value0=f"{event.result}"),
-            f"CorrelationId: {event.correlationId or '-'}",
-            f"RunId: {event.runId or '-'}",
-            f"TaskId: {event.taskId or '-'}",
-            f"OperationId: {event.operationId or '-'}",
-            t("LANCTL.UI.DETAIL.SUMMARY_VALUE", value0=f"{event.summary}"),
-            "Cambios:",
-            *[f"  {x.get('field')}: {x.get('before')} => {x.get('after')}" for x in event.changes],
-        ]
-        if event.error:
-            self.detail_lines.extend(
-                (
-                    t("LANCTL.UI.DETAIL.ERROR_VALUE", value0=f"{event.error.get('code', '-')}"),
-                    t("LANCTL.UI.DETAIL.ORIGIN_VALUE", value0=f"{event.error.get('origin', '-')}"),
-                    t(
-                        "LANCTL.UI.DETAIL.MESSAGE_VALUE",
-                        value0=f"{event.error.get('message', '-')}",
-                    ),
-                )
-            )
+        self.detail_lines = history_detail_lines(self.history_events[self.history_index])
 
     def _render_detail(self, width: int, height: int) -> None:
         rows = max(1, height - 4)
@@ -2226,193 +1315,13 @@ class LanctlTui:
         def shown(value) -> str:
             return "-" if value in (None, "", [], {}) else str(value)
 
-        identity = [
-            t(
-                "LANCTL.UI.DETAIL.STATE_VALUE_8CDCFAEE",
-                value0=f"{('ACTIVO' if observation.get('reachable') else 'NO DETECTADO')}",
-            ),
-            f"  ID estable: {shown(device.device_id)}",
-            t("LANCTL.UI.SUMMARY.REGISTERED_IP_VALUE", value0=f"{shown(device.ip)}"),
-            t("LANCTL.UI.SUMMARY.REGISTERED_MAC_VALUE", value0=f"{shown(device.mac)}"),
-            t(
-                "LANCTL.UI.SUMMARY.OBSERVED_MAC_VALUE",
-                value0=f"{shown(observation.get('observed_mac'))}",
-            ),
-            t(
-                "LANCTL.UI.DETAIL.MATCH_VALUE",
-                value0=f"{('Si' if match is True else 'NO' if match is False else '-')}",
-            ),
-        ]
-        identity_fields = [
-            SettingField(
-                "cnf",
-                "CNF",
-                "-cnf",
-                device.cnf,
-                device.cnf,
-                "O, X, -, S o F",
-                t("LANCTL.UI.TEXT.IDENTITY"),
-                t("LANCTL.UI.SCREEN.ELEMENT_RECOGNITION_STATE"),
-                ("O", "X", "-", "S", "F"),
-            ),
-            SettingField(
-                "alias",
-                "ALIAS",
-                "-alias",
-                device.alias,
-                device.alias,
-                t("LANCTL.UI.SCREEN.UNIQUE_TEXT"),
-                t("LANCTL.UI.TEXT.IDENTITY"),
-                t("LANCTL.UI.SCREEN.SHORT_USER_ASSIGNED_ALIAS"),
-            ),
-            SettingField(
-                "name",
-                "NAME",
-                "-name",
-                device.name,
-                device.name,
-                "texto",
-                t("LANCTL.UI.TEXT.IDENTITY"),
-                t("LANCTL.UI.SCREEN.HUMAN_READABLE_ELEMENT_NAME"),
-            ),
-            SettingField(
-                "description",
-                "DESCRIPTION",
-                "-description",
-                device.description,
-                device.description,
-                t("LANCTL.UI.SCREEN.MAXIMUM_42"),
-                t("LANCTL.UI.TEXT.IDENTITY"),
-                t("LANCTL.UI.SCREEN.SHORT_ELEMENT_DESCRIPTION"),
-            ),
-            SettingField(
-                "idf",
-                "IDF",
-                "-idf",
-                getattr(device, "idf", ""),
-                getattr(device, "idf", ""),
-                "AB-12 a ABCDE-12345",
-                t("LANCTL.UI.TEXT.IDENTITY"),
-                t(
-                    "LANCTL.UI.SCREEN.MANUAL_UNIQUE_PHYSICAL_IDENTIFIER_CONCEPTUALLY_SHARED_WITH_LANWIRE"
-                ),
-            ),
-            SettingField(
-                "group",
-                "AÑADIR GRUPO",
-                "-group",
-                "",
-                "",
-                "nombre de grupo",
-                t("LANCTL.UI.VIEW.CLASSIFICATION"),
-                t("LANCTL.UI.SCREEN.ADD_THE_ELEMENT_TO_A_GROUP_EXISTING_GROUPS_ARE_SHOWN_BELOW"),
-            ),
-            SettingField(
-                "ip",
-                "IP",
-                "-ip",
-                device.ip,
-                device.ip,
-                t("LANCTL.UI.SCREEN.UNIQUE_IPV4"),
-                t("LANCTL.UI.TEXT.NETWORK"),
-                t("LANCTL.UI.SCREEN.IPV4_ADDRESS_REGISTERED_FOR_THIS_ELEMENT"),
-            ),
-            SettingField(
-                "protocol",
-                t("LANCTL.UI.STATUS.PROTOCOL"),
-                "-protocol",
-                "",
-                "",
-                "ssh o del ssh",
-                "Accesos",
-                t("LANCTL.UI.SCREEN.ENABLE_A_PROTOCOL_ENTER_DEL_NAME_TO_DISABLE_IT"),
-            ),
-        ]
-        classification = [
-            t("LANCTL.UI.DETAIL.ALIAS_VALUE", value0=f"{shown(device.alias)}"),
-            t("LANCTL.UI.MESSAGE.DETECTED_ALIAS_VALUE", value0=f"{shown(device.default_alias)}"),
-            t("LANCTL.UI.DETAIL.NAME_VALUE_7ED60808", value0=f"{shown(device.name)}"),
-            t(
-                "LANCTL.UI.MESSAGE.DETECTED_HOSTNAME_VALUE",
-                value0=f"{shown(observation.get('hostname') or device.default_name)}",
-            ),
-            t("LANCTL.UI.DETAIL.DESCRIPTION_VALUE", value0=f"{shown(device.description)}"),
-            t(
-                "LANCTL.UI.DETAIL.MANUFACTURER_VALUE",
-                value0=f"{shown(element.get('manufacturer') or device.manufacturer)}",
-            ),
-            t(
-                "LANCTL.UI.MESSAGE.PROBABLE_TYPE_VALUE",
-                value0=f"{shown(identification.get('device_type'))}",
-            ),
-            t(
-                "LANCTL.UI.DETAIL.CONFIDENCE_VALUE",
-                value0=f"{shown(identification.get('confidence'))}",
-            ),
-            t(
-                "LANCTL.UI.DETAIL.EVIDENCE_VALUE",
-                value0=f"{shown('; '.join(identification.get('evidence', [])))}",
-            ),
-            t(
-                "LANCTL.UI.DETAIL.GROUPS_VALUE_B8E12681",
-                value0=f"{shown(', '.join(device.groups))}",
-            ),
-        ]
-        network = [
-            t(
-                "LANCTL.UI.DETAIL.LATENCY_VALUE_MS",
-                value0=f"{shown(observation.get('latency_ms'))}",
-            ),
-            f"  TTL: {shown(observation.get('ttl'))}",
-            t(
-                "LANCTL.UI.MESSAGE.DETECTED_BY_VALUE",
-                value0=f"{shown('+'.join(device.discovery_methods) or device.last_discovery)}",
-            ),
-            t("LANCTL.UI.MESSAGE.LAST_DETECTION_VALUE", value0=f"{shown(device.last_discovery)}"),
-            t("LANCTL.UI.MESSAGE.LAST_SEEN_VALUE", value0=f"{shown(device.last_seen)}"),
-        ]
-        access = [
-            t("LANCTL.UI.DETAIL.PROTOCOLS_VALUE", value0=f"{shown(', '.join(device.protocols))}"),
-            t(
-                "LANCTL.UI.MESSAGE.REFERENCED_CREDENTIALS_VALUE",
-                value0=f"{shown(', '.join((f'{key}={value}' for key, value in device.credentials.items())))}",
-            ),
-            t(
-                "LANCTL.UI.MESSAGE.PROTOCOL_OPTIONS_VALUE",
-                value0=f"{shown(json.dumps(device.protocol_options, ensure_ascii=False, sort_keys=True))}",
-            ),
-        ]
-        open_ports = observation.get("open_ports", []) or []
-        ports = [
-            t(
-                "LANCTL.UI.MESSAGE.OPEN_PORTS_VALUE",
-                value0=f"{len(observation.get('open_ports', []))}",
-            ),
-            t(
-                "LANCTL.UI.MESSAGE.EXAMINED_PORTS_VALUE",
-                value0=f"{shown(observation.get('scanned_ports'))}",
-            ),
-            t(
-                "LANCTL.UI.MESSAGE.ANALYSIS_DURATION_VALUE_S",
-                value0=f"{shown(observation.get('duration'))}",
-            ),
-        ]
-        if open_ports:
-            ports.extend(["", "  PUERTO  SERVICIO       PRODUCTO / BANNER"])
-            for item in open_ports:
-                if isinstance(item, dict):
-                    port = shown(item.get("port"))
-                    service = shown(item.get("service"))
-                    product = shown(item.get("product") or item.get("banner"))
-                else:
-                    port, service, product = (
-                        shown(item),
-                        "-",
-                        "-",
-                    )
-                ports.append(f"  {port:<7} {service:<14} {product}")
-        else:
-            ports.extend(["", t("LANCTL.UI.SCREEN.NO_OPEN_PORTS_DETECTED")])
+        identity, identity_fields = info_identity_fields(
+            device, observation, match, shown, lambda name: globals()[name]
+        )
+        classification, network, access = info_summary_pages(
+            device, element, observation, identification, shown, lambda name: globals()[name]
+        )
+        ports = info_ports_page(observation, shown, lambda: t)
         self._open_modal(
             ModalState(
                 kind="info",
@@ -3166,95 +2075,12 @@ class LanctlTui:
             self.modal = None
             return
         if modal.tabs[modal.tab_index] == "Puertos":
-            if key in ("ESC", "F2"):
-                self.modal = None
-            elif key == "LEFT":
-                modal.change_tab(-1)
-            elif key == "RIGHT":
-                modal.change_tab(1)
-            elif key == "UP":
-                modal.scroll -= 1
-            elif key == "DOWN":
-                modal.scroll += 1
-            elif key == "PGUP":
-                modal.scroll -= 10
-            elif key == "PGDN":
-                modal.scroll += 10
-            return
+            return handle_info_ports(self, modal, key)
 
         # F2 durante una edición equivale a cancelar el valor en curso; evita
         # cerrar la ficha y perder de forma silenciosa lo que se estaba tecleando.
-        effective_key = "ESC" if key == "F2" and modal.editing else key
-        field = modal.items[modal.selected]
-        was_editing = modal.editing
-        previous_value = field.value
-        SettingsEditor.handle_key(
-            modal,
-            effective_key,
-            close=lambda: setattr(self, "modal", None),
-            open_remote_users=lambda: None,
-        )
-        if not (was_editing and effective_key in ("TAB", "SHIFT_TAB") and not modal.editing):
-            return
-        if field.value == field.original:
-            return
-
-        device = self.selected
-        selector = device.device_id or device.mac or device.ip
-        try:
-            if field.key == "group":
-                from lanctl.core.config import load_config
-                from lanctl.core.group_database import GroupDatabase
-
-                _, updated = GroupDatabase(load_config()["groups"], self.database).add(
-                    field.value, selector
-                )
-            elif field.key == "protocol":
-                parts = field.value.split()
-                if not parts:
-                    raise ValueError("indica un protocolo")
-                remove = len(parts) == 2 and parts[0].casefold() in {"del", "delete", "remove"}
-                if len(parts) > 2 or (len(parts) == 2 and not remove):
-                    raise ValueError("usa NOMBRE o del NOMBRE")
-                updated = self.database.set_protocol(selector, parts[-1], not remove)
-            else:
-                updated = self.database.edit_device(selector, field.key, field.value)
-        except (KeyError, OSError, ValueError) as error:
-            field.value = previous_value
-            modal.footer = t(
-                "LANCTL.UI.MESSAGE.COULD_NOT_SAVE_VALUE_TAB_EDIT_F2_ESC_CLOSE", value0=f"{error}"
-            )
-            return
-        if field.key == "group":
-            modal.pages[1] = [
-                t(
-                    "LANCTL.UI.DETAIL.GROUPS_VALUE_B8E12681",
-                    value0=f"{', '.join(updated.groups) or '-'}",
-                )
-                if line.startswith("  Grupos:")
-                else line
-                for line in modal.pages[1]
-            ]
-        elif field.key == "protocol":
-            modal.pages[3] = [
-                t(
-                    "LANCTL.UI.DETAIL.PROTOCOLS_VALUE",
-                    value0=f"{', '.join(updated.protocols) or '-'}",
-                )
-                if line.startswith("  Protocolos:")
-                else line
-                for line in modal.pages[3]
-            ]
-        if field.key in {"group", "protocol"}:
-            field.value = field.original = ""
-            device.groups = updated.groups
-            device.protocols = updated.protocols
-        else:
-            field.original = field.value
-            setattr(device, field.key, getattr(updated, field.key))
-        modal.footer = t(
-            "LANCTL.UI.MESSAGE.VALUE_SAVED_SECTION_FIELD_TAB_EDIT_F2_ESC_CLOSE",
-            value0=f"{field.label}",
+        return handle_info_edit(
+            self, modal, key, get_editor=lambda: SettingsEditor, get_t=lambda: t
         )
 
     def _create_project_from_manager(self) -> None:
@@ -3280,44 +2106,7 @@ class LanctlTui:
             if configured
             else default_project_directory()
         )
-        fields = [
-            SettingField(
-                "name",
-                t("LANCTL.INVENTORY.MANUAL.NAME"),
-                "",
-                "",
-                "",
-                t("LANCTL.UI.SCREEN.PROJECT_AND_VLF_FILE_NAME"),
-                "PROJECT",
-            ),
-            SettingField(
-                "path",
-                t("LANCTL.UI.TEXT.PATH"),
-                "",
-                str(default_root),
-                str(default_root),
-                t("LANCTL.UI.SCREEN.DIRECTORY_WHERE_THE_PROJECT_WILL_BE_SAVED"),
-                "PROJECT",
-            ),
-            SettingField(
-                "description",
-                t("LANCTL.INVENTORY.MANUAL.DESCRIPTION"),
-                "",
-                "",
-                "",
-                t("LANCTL.UI.SCREEN.OPTIONAL_PROJECT_DESCRIPTION"),
-                "PROJECT",
-            ),
-        ]
-        from lanctl.core.projects.metadata import FIELDS
-
-        fields.extend(
-            SettingField(
-                key, label, "", "", "", t("LANCTL.UI.SCREEN.OPTIONAL_DESCRIPTIVE_DATA"), "PROJECT"
-            )
-            for key, label, *_ in FIELDS
-            if key not in {"name", "description"}
-        )
+        fields = project_create_fields(default_root, lambda name: globals()[name])
         self._open_modal(
             ModalState(
                 kind="project_create",
@@ -3336,60 +2125,10 @@ class LanctlTui:
 
     @staticmethod
     def _project_create_page(modal: ModalState, width=100) -> list[str]:
-        compact = width < 54
-        rows = ["  CAMPO / VALOR" if compact else "  CAMPO                      VALOR", "─" * width]
-        for index, field in enumerate(modal.items):
-            marker = "◆" if index == modal.selected else " "
-            changed = "*" if field.value != field.original else " "
-            placeholder = {
-                "name": "(escribe un nombre)",
-                "path": "(indica una ruta)",
-            }.get(field.key, "(opcional)")
-            if compact:
-                rows.extend(
-                    (f"{marker}{changed} {field.label}", f"   {field.value or placeholder}")
-                )
-            else:
-                rows.append(f"{marker}{changed} {field.label:<25} {field.value or placeholder}")
-        selected = modal.items[modal.selected]
-        rows.extend(("", "  DESCRIPCIÓN", f"  {translate_label(selected.description)}"))
-        return [fit_text(row, width) for row in rows]
+        return project_form_lines(modal, width, fit_text=fit_text, translate_label=translate_label)
 
     def _handle_project_create_key(self, modal: ModalState, key: str) -> None:
-        if key == "ESC":
-            if any(
-                field.value != field.original for field in modal.items
-            ) and not modal.tab_selections.get(-2):
-                modal.tab_selections[-2] = 1
-                modal.footer = t(
-                    "LANCTL.UI.SCREEN.UNSAVED_CHANGES_ESC_AGAIN_TO_DISCARD_ANY_OTHER_KEY_TO_CONTINUE"
-                )
-                return
-            self.show_project_manager()
-            return
-        modal.tab_selections.pop(-2, None)
-        if key in ("UP", "DOWN", "TAB", "SHIFT_TAB"):
-            backwards = key in ("UP", "SHIFT_TAB")
-            modal.selected = (modal.selected + (-1 if backwards else 1)) % len(modal.items)
-            modal.editor_fresh = True
-            return
-        field = modal.items[modal.selected]
-        if key == "ENTER":
-            if modal.selected < len(modal.items) - 1:
-                modal.selected += 1
-                modal.editor_fresh = True
-            else:
-                self._submit_project_form(modal)
-            return
-        if key == "BACKSPACE":
-            field.value = field.value[:-1]
-            modal.editor_fresh = False
-        elif key == "DELETE":
-            field.value = ""
-            modal.editor_fresh = False
-        elif len(key) == 1 and key.isprintable():
-            field.value = key if modal.editor_fresh else field.value + key
-            modal.editor_fresh = False
+        return handle_project_form_key(self, modal, key, get_t=lambda: t)
 
     def _edit_project_from_manager(self, path) -> None:
         from lanctl.core.projects.metadata import FIELDS, read_metadata
@@ -3585,146 +2324,26 @@ class LanctlTui:
             ]
 
     def _handle_help_key(self, modal: ModalState, key: str) -> None:
-        if key in ("ESC", "F1"):
-            self.modal = None
-            return
-        if key in ("LEFT", "RIGHT"):
-            modal.change_tab(-1 if key == "LEFT" else 1)
-            return
-        if modal.tab_index != 0:
-            if key == "UP":
-                modal.scroll -= 1
-            elif key == "DOWN":
-                modal.scroll += 1
-            elif key == "PGUP":
-                modal.scroll -= 10
-            elif key == "PGDN":
-                modal.scroll += 10
-            elif key == "HOME":
-                modal.scroll = 0
-            elif key == "TAB" and modal.items:
-                self._prepare_help_command(modal)
-            return
-        if not modal.items:
-            return
-        if key in ("UP", "DOWN", "PGUP", "PGDN", "HOME", "END"):
-            if key == "HOME":
-                modal.selected = 0
-            elif key == "END":
-                modal.selected = len(modal.items) - 1
-            else:
-                step = 10 if key in ("PGUP", "PGDN") else 1
-                delta = -step if key in ("UP", "PGUP") else step
-                modal.selected = max(0, min(len(modal.items) - 1, modal.selected + delta))
-            modal.pages[1] = _help_command_detail(modal.items[modal.selected])
-            modal.scroll = max(0, modal.selected - 5)
-        elif key == "ENTER":
-            modal.pages[1] = _help_command_detail(modal.items[modal.selected])
-            modal.tab_index = 1
-            modal.scroll = 0
-        elif key == "TAB":
-            self._prepare_help_command(modal)
+        return handle_help_key(self, modal, key, get_detail=lambda: _help_command_detail)
 
     def _prepare_help_command(self, modal: ModalState) -> None:
-        entry = modal.items[modal.selected]
-        self.command = f"{entry.name} "
-        self.cursor = len(self.command)
-        self.modal = None
-        self.messages = [
-            t(
-                "LANCTL.UI.MESSAGE.COMMAND_PREPARED_VALUE_COMPLETE_ITS_ARGUMENTS_AND_PRESS_ENTER",
-                value0=f"{entry.name}",
-            )
-        ]
+        return prepare_help_command(self, modal, get_t=lambda: t)
 
     def _handle_settings_key(self, modal: ModalState, key: str) -> None:
-        if modal.tabs and modal.tabs[modal.tab_index] == "EXIT":
-            self._handle_settings_exit_key(modal, key)
-            return
-        previous_tab = modal.tab_index
-        SettingsEditor.handle_key(
-            modal,
-            key,
-            close=lambda: self._open_settings_exit(modal),
-            open_remote_users=self.show_remote_users,
+        return handle_settings_key(
+            self, modal, key, get_editor=lambda: SettingsEditor, get_t=lambda: t
         )
-        if modal.tabs and modal.tabs[modal.tab_index] == "EXIT":
-            modal.tab_selections[-1] = previous_tab
-            modal.selected = 0
-            modal.footer = t("LANCTL.UI.SCREEN.SELECT_ENTER_CONFIRM_ESC_BACK")
 
     def _handle_remote_users_key(self, modal: ModalState, key: str) -> None:
-        if key == "ESC":
-            self.show_settings()
-            settings = self.modal
-            if settings:
-                settings.tab_index = settings.tabs.index("REMOTE ACCESS")
-                indices = self._settings_field_indices(settings)
-                settings.selected = indices[-1]
-            return
-        if key in ("UP", "DOWN") and modal.items:
-            delta = -1 if key == "UP" else 1
-            modal.selected = (modal.selected + delta) % len(modal.items)
-            modal.scroll = max(0, modal.selected - 4)
-            return
-        if key.casefold() == "n":
-            username = self._read_text(t("LANCTL.UI.SCREEN.NEW_USER"))
-            if not username:
-                return
-            role = self._read_text("Nivel [viewer/operator/manager/administrator]:") or "operator"
-            result, output = self._remote_access_capture(
-                ["user", "add", username, "--role", role, "--password-auth", "on"]
-            )
-            self._finish_remote_user_action(result, output)
-            return
-        if not modal.items:
-            return
-        username = modal.items[modal.selected]["username"]
-        if key.casefold() == "p" or key == "ENTER":
-            result, output = self._remote_access_capture(["user", "rotate-password", username])
-        elif key.casefold() == "r":
-            role = self._read_text(
-                t("LANCTL.UI.SCREEN.NEW_LEVEL_VIEWER_OPERATOR_MANAGER_ADMINISTRATOR")
-            )
-            if not role:
-                return
-            result, output = self._remote_access_capture(
-                ["user", "set-role", username, "--role", role]
-            )
-        elif key.casefold() == "e":
-            action = "disable" if modal.items[modal.selected].get("enabled") else "enable"
-            result, output = self._remote_access_capture(["user", action, username])
-        elif key == "DELETE":
-            confirmation = self._read_text(
-                t("LANCTL.UI.DETAIL.TYPE_ELIMINAR_TO_DELETE_VALUE", value0=f"{username}")
-            )
-            if confirmation != "ELIMINAR":
-                return
-            result, output = self._remote_access_capture(["user", "delete", username])
-        else:
-            return
-        self._finish_remote_user_action(result, output)
+        return handle_remote_users_key(self, modal, key, get_t=lambda: t)
 
     def _handle_project_close_key(self, modal: ModalState, key: str) -> None:
-        if key == "ESC":
-            self.modal = None
-            self.messages = [t("LANCTL.UI.SCREEN.CLOSE_CANCELLED_THE_PROJECT_REMAINS_OPEN")]
-            return
-        if key in ("LEFT", "UP", "RIGHT", "DOWN"):
-            modal.selected = 1 - modal.selected
-            return
-        normalized = key.casefold()
-        if normalized in {"s", "y"}:
-            modal.selected = 0
-        elif normalized == "n":
-            modal.selected = 1
-        elif key != "ENTER":
-            return
-        from lanctl.core.projects.save_policy import remember_close_answer
+        def get_remember():
+            from lanctl.core.projects.save_policy import remember_close_answer
 
-        remember_close_answer(str(modal.items[modal.selected]))
-        self.modal = None
-        self.running = False
+            return remember_close_answer
+
+        return handle_project_close(self, modal, key, get_t=lambda: t, get_remember=get_remember)
 
     def _request_project_activation(self, path: Path) -> None:
         from lanctl.core.projects.save_policy import workspace_is_dirty
@@ -3744,22 +2363,7 @@ class LanctlTui:
         if current and Path(current).resolve() != Path(target) and workspace_is_dirty(settings):
             self.pending_project_path = target
             self._open_modal(
-                ModalState(
-                    kind="project_switch",
-                    title=t("LANCTL.UI.STATUS.UNSAVED_CHANGES"),
-                    tabs=[t("LANCTL.UI.VIEW.CHANGE_PROJECT")],
-                    pages=[
-                        [
-                            t("LANCTL.UI.SCREEN.SAVE_CHANGES_AND_OPEN_THE_SELECTED_PROJECT"),
-                            t("LANCTL.UI.SCREEN.DISCARD_CHANGES_AND_OPEN_THE_SELECTED_PROJECT"),
-                            t("LANCTL.UI.SCREEN.CANCEL_AND_KEEP_THE_CURRENT_PROJECT"),
-                        ]
-                    ],
-                    items=["save", "discard", "cancel"],
-                    footer=t("LANCTL.UI.SCREEN.SELECT_ENTER_CONFIRM_ESC_CANCEL"),
-                    max_width=90,
-                    max_height=14,
-                )
+                project_switch_modal(get_modal_type=lambda: ModalState, get_t=lambda: t)
             )
             return
         self._activate_project_path(target)
@@ -3783,35 +2387,19 @@ class LanctlTui:
                 self.modal.footer = t("LANCTL.UI.MESSAGE.ERROR_VALUE_ESC_CLOSE", value0=f"{error}")
 
     def _handle_project_switch_key(self, modal: ModalState, key: str) -> None:
-        if key == "ESC":
-            self.pending_project_path = None
-            self.show_project_manager()
-            return
-        if key in ("UP", "LEFT"):
-            modal.selected = (modal.selected - 1) % len(modal.items)
-            return
-        if key in ("DOWN", "RIGHT"):
-            modal.selected = (modal.selected + 1) % len(modal.items)
-            return
-        if key != "ENTER":
-            return
-        action = str(modal.items[modal.selected])
-        target, self.pending_project_path = self.pending_project_path, None
-        if action == "cancel" or not target:
-            self.show_project_manager()
-            return
-        if action == "save":
+        def get_save():
             from lanctl.core.projects.save_policy import SaveTrigger, save_active_project
 
-            try:
-                save_active_project(SaveTrigger.CHANGE, force=True)
-            except (OSError, RuntimeError, ValueError, sqlite3.DatabaseError) as error:
-                modal.footer = t(
-                    "LANCTL.UI.MESSAGE.ERROR_SAVING_VALUE_ESC_CANCEL", value0=f"{error}"
-                )
-                self.pending_project_path = target
-                return
-        self._activate_project_path(target, discard_changes=action == "discard")
+            return SaveTrigger, save_active_project
+
+        return handle_project_switch(
+            self,
+            modal,
+            key,
+            get_save=get_save,
+            get_database_error=lambda: sqlite3.DatabaseError,
+            get_t=lambda: t,
+        )
 
     def _finish_remote_user_action(self, result: int, output: str) -> None:
         cleaned = _clean_tui_output(output)
@@ -4312,136 +2900,6 @@ def _parse_list_filter(parts: list[str]) -> tuple[str, str]:
 
 def _last_meaningful_line(value: str) -> str:
     return next((line.strip() for line in reversed(value.splitlines()) if line.strip()), "")
-
-
-def _command_tree_lines() -> list[str]:
-    """Genera el árbol desde argparse para que F1 no quede desactualizado."""
-    from lanctl.apps.ip.interfaces.cli.main import build_parser
-
-    root = build_parser(include_plugin_commands=True)
-    command_action = next(
-        (action for action in root._actions if isinstance(action, argparse._SubParsersAction)),
-        None,
-    )
-    if not command_action:
-        return ["LANCTL", "└── (sin comandos registrados)"]
-    unique: list[tuple[str, argparse.ArgumentParser]] = []
-    seen: set[int] = set()
-    for name, parser in command_action.choices.items():
-        if id(parser) not in seen:
-            seen.add(id(parser))
-            unique.append((name, parser))
-    lines = ["LANCTL"]
-    for index, (name, parser) in enumerate(unique):
-        last = index == len(unique) - 1
-        lines.append(f"{'└──' if last else '├──'} {name}")
-        nested = next(
-            (
-                action
-                for action in parser._actions
-                if isinstance(action, argparse._SubParsersAction)
-            ),
-            None,
-        )
-        if nested:
-            names, nested_seen = [], set()
-            for child, child_parser in nested.choices.items():
-                if id(child_parser) not in nested_seen:
-                    nested_seen.add(id(child_parser))
-                    names.append(child)
-            branch = "    " if last else "│   "
-            for child_index, child in enumerate(names):
-                lines.append(f"{branch}{'└──' if child_index == len(names) - 1 else '├──'} {child}")
-    return lines
-
-
-def _help_command_entries() -> list[HelpCommand]:
-    """Construye un catálogo navegable desde el parser real de LANCTL."""
-    from lanctl.apps.ip.interfaces.cli.main import build_parser
-
-    root = build_parser(include_plugin_commands=True)
-    command_action = next(
-        (action for action in root._actions if isinstance(action, argparse._SubParsersAction)),
-        None,
-    )
-    if command_action is None:
-        return []
-    descriptions = {
-        action.dest: str(action.help or t("LANCTL.UI.TEXT.NO_DESCRIPTION"))
-        for action in command_action._choices_actions
-    }
-    names_by_parser: dict[int, list[str]] = {}
-    parsers: dict[int, argparse.ArgumentParser] = {}
-    for name, parser in command_action.choices.items():
-        names_by_parser.setdefault(id(parser), []).append(name)
-        parsers[id(parser)] = parser
-
-    entries = []
-    for parser_id, names in names_by_parser.items():
-        parser = parsers[parser_id]
-        canonical, *aliases = names
-        nested = next(
-            (
-                action
-                for action in parser._actions
-                if isinstance(action, argparse._SubParsersAction)
-            ),
-            None,
-        )
-        subcommands: list[str] = []
-        if nested:
-            seen: set[int] = set()
-            for name, child_parser in nested.choices.items():
-                if id(child_parser) not in seen:
-                    seen.add(id(child_parser))
-                    subcommands.append(name)
-        options = []
-        for action in parser._actions:
-            if isinstance(action, argparse._SubParsersAction):
-                continue
-            label = _help_action_label(action)
-            if label:
-                options.append(f"{label:<30} {action.help or '-'}")
-        usage = ANSI_ESCAPE.sub("", parser.format_usage()).strip()
-        entries.append(
-            HelpCommand(
-                name=canonical,
-                description=descriptions.get(
-                    canonical, parser.description or t("LANCTL.UI.TEXT.NO_DESCRIPTION")
-                ),
-                usage=usage,
-                aliases=tuple(aliases),
-                subcommands=tuple(subcommands),
-                options=tuple(options),
-            )
-        )
-    return entries
-
-
-def _help_action_label(action: argparse.Action) -> str:
-    if action.option_strings:
-        label = ", ".join(action.option_strings)
-    elif action.dest not in (argparse.SUPPRESS, "==SUPPRESS=="):
-        label = str(action.metavar or action.dest).upper()
-    else:
-        return ""
-    if action.nargs != 0 and action.option_strings:
-        label += f" {action.metavar or action.dest.upper()}"
-    return label
-
-
-def _help_command_detail(entry: HelpCommand) -> list[str]:
-    lines = [f"COMANDO  LANCTL {entry.name}", ""]
-    lines.extend(textwrap.wrap(entry.description, width=92) or [t("LANCTL.UI.TEXT.NO_DESCRIPTION")])
-    lines.extend(("", t("LANCTL.UI.TEXT.USAGE"), f"  {entry.usage}"))
-    if entry.aliases:
-        lines.extend(("", "ALIAS", f"  {', '.join(entry.aliases)}"))
-    if entry.subcommands:
-        lines.extend(("", "SUBCOMANDOS", f"  {', '.join(entry.subcommands)}"))
-    if entry.options:
-        lines.extend(("", "OPCIONES", *(f"  {option}" for option in entry.options)))
-    lines.extend(("", t("LANCTL.UI.SCREEN.TAB_PREPARES_THIS_COMMAND_AT_THE_TUI_PROMPT")))
-    return lines
 
 
 def _function_bar(

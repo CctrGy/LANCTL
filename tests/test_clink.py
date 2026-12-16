@@ -68,6 +68,11 @@ class ClinkCompletionTests(unittest.TestCase):
         self.assertIn("clink installscripts", readme)
         self.assertIn("clink uninstallscripts", readme)
 
+    def test_deep_scan_discovery_flags_use_their_own_matcher(self):
+        matcher = self.script.split("local deep_scan =", 1)[1].split("):nofiles()", 1)[0]
+        self.assertIn('"--discover-networks"', matcher)
+        self.assertIn('"--allow-discovered-network" .. history_value(', matcher)
+
     def test_all_published_parser_options_and_commands_are_represented(self):
         roots = (
             build_suite_parser(),

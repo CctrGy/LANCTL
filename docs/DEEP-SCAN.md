@@ -12,7 +12,64 @@ Se pueden repetir `--network` y `--switch`. Los drivers iniciales son `cisco_ios
 `cisco_nxos` y `arista_eos`; los comandos no disponibles o sin plantilla TextFSM
 se identifican como cobertura incompleta. Requiere Netmiko y sus plantillas NTC.
 
-## Secuencia
+## Expansión opt-in de prefijos observados
+
+El modo predeterminado no amplía destinos. Para habilitar una planificación
+acotada de rutas conectadas se requieren **ambas** opciones nuevas, además de
+semillas y switches explícitos:
+
+```console
+lanctl --deep-scan --network 192.0.2.1/32 --switch 192.0.2.1=cisco_nxos --discover-networks --allow-discovered-network 198.51.100.0/24 --max-hosts 256
+```
+
+`--allow-discovered-network` es repetible y no crea destinos por sí misma. Exige
+CIDR IPv4 canónico sin hostbits, máscara decimal alternativa ni `/0` (tampoco
+una unión equivalente a `/0`). Sin `--discover-networks`, usar esa allowlist es
+un error. Con el modo activo se exige `--network` y `--switch`; se rechazan
+opciones incompletas antes de configurar la operación o consultar equipos.
+
+Solo se consideran prefijos conectados con VRF observada literalmente `default`
+y cubiertos **completamente** por la unión de la allowlist. No se recortan rutas
+parcialmente permitidas. Una VRF vacía/desconocida, con otro nombre o casing no
+se convierte a `default`: en particular, IOS puede dejar la VRF global vacía.
+El cliente usa su tabla de rutas actual; el nombre remoto no demuestra que dos
+routers compartan dominio ni que el destino sea accesible. No se modifican
+rutas/VRF/ACL del host o del equipo ni se eluden permisos.
+
+Por política de esta opción se excluyen candidatos que solapen `0.0.0.0/8`,
+`127.0.0.0/8`, `169.254.0.0/16`, `224.0.0.0/4` o `240.0.0.0/4`. No es una lista
+universal de rangos especiales; las semillas manuales conservan su semántica.
+No se deduce autorización de que un rango sea privado ni se prohíbe uno público
+que el operador haya incluido expresamente.
+
+En este modo cada switch semilla se consulta una vez **antes** de las sondas.
+Después se planifica la unión completa de semillas y candidatos aceptados y se
+comprueba el límite global antes de crear cualquier `LanScanner`. Si se supera,
+las consultas de lectura ya habrán ocurrido, pero no se emite un escaneo parcial
+ni se recorta al presupuesto. No se siguen nuevos switches ni se repiten sus
+consultas. Se refresca la cobertura NIC antes de sondear; si falla o cambia,
+se registra la incidencia y se usa L3 conservador, sin ARP basado en datos viejos.
+
+Se utiliza el mismo colapso CIDR que al pasar redes explícitas. El conteo de hosts
+y las direcciones network/broadcast se calculan sobre la unión final: dos `/30`
+adyacentes pueden convertirse en un `/29` de seis hosts; `/31` y `/32` mantienen
+la semántica del motor sobre el prefijo resultante. No se conservan fronteras de
+host de cada argumento antes del colapso. Este conteo ocurre antes de sondear.
+
+Solo el modo activo añade `seed_scope` y `discovery_plan`; `scope` y `scan_modes`
+describen los destinos finales reales. El plan conserva allowlist, contexto del
+cliente, procedencia de aceptadas/excluidas, `host_count`, estado y `expanded`.
+Este último indica que el alcance efectivo cambió, no que exista una observación
+ya contenida en las semillas. La evidencia `route_observations.expands_scope`
+sigue en `false`: la autoridad reside en las opciones y el plan validado.
+
+Contexto no admitido o evidencia inválida se señalan como planificación parcial;
+filtrar rutas no conectadas, fuera de allowlist o rangos especiales es política,
+no un fallo operativo. Una tabla genuinamente vacía puede completar con cero
+destinos añadidos. Incidencias del collector permanecen visibles; cancelación
+devuelve 130 y opciones/presupuesto inválidos devuelven 2 sin sondas.
+
+## Secuencia predeterminada
 
 1. Validar redes, número de hosts y switches antes de emitir sondas.
 2. Ejecutar ARP/ICMP solo si todo el destino está cubierto por redes de interfaces
@@ -28,7 +85,7 @@ se identifican como cobertura incompleta. Requiere Netmiko y sus plantillas NTC.
    aprendizaje MAC y candidatos IP obtenidos de ARP. Conservar tablas L3 para revisión.
 6. Emitir JSON con fechas UTC, alcance, evidencia, incidencias y cobertura.
 
-No se amplía el alcance siguiendo rutas o vecinos. No se descubren automáticamente
+Sin el opt-in anterior no se amplía el alcance siguiendo rutas o vecinos. No se descubren automáticamente
 credenciales ni drivers de switches. Las credenciales se configuran previamente
 con LANACCESS; nunca se incluyen contraseñas en argumentos o informes.
 
@@ -117,6 +174,41 @@ conserva las tablas obtenidas. Si falla la escritura del archivo, se entrega el
 informe con la incidencia por stdout y se devuelve 2.
 
 ## Límites de la revisión
+
+### Observaciones informativas de rutas conectadas
+
+El campo aditivo `route_observations` normaliza evidencia de la tabla `routes`
+ya consultada. `expands_scope` es siempre `false`: ninguna observación añade
+destinos, consultas, sondas, permisos o cambia el límite de hosts. El estado y
+código de salida siguen representando las operaciones existentes; `excluded`
+describe evidencia no normalizada, no un nuevo fallo operativo.
+
+Se admiten los schemas contrastados de IOS (`C`/`nexthop_if`), NX-OS
+(`direct`/`nexthop_if`, con nexthop IP válido permitido) y EOS
+(`C`/`directly`/listas `next_hop=connected` e `interface` coherentes). No se
+aceptan marcas contradictorias, rutas aprendidas/locales ni un siguiente salto
+en otro dominio VRF. Las plantillas offline de ntc-templates 9.4.1 prueban esos
+schemas; no certifican cada versión OEM o permiso físico.
+
+Los prefijos requieren `network` IPv4 canónica y `prefix_length` decimal
+canónico de 0 a 32; `/0` se excluye, y no se infieren máscaras ni hostbits.
+Una VRF vacía/ausente/null sigue siendo `null`, diferente de `default` y de
+cualquier nombre, respetando mayúsculas. Gramática finita de VRF:
+`[A-Za-z0-9_.:-]{1,64}`; interfaz: `[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}`.
+Datos fuera de esas formas quedan excluidos, sin copiar filas o mensajes crudos.
+Un nombre como `Vlan10` se conserva como interfaz, sin inventar una VLAN o LAN.
+
+Cada observación conserva `source`, `driver`, `network`, `vrf`, `interfaces`,
+`route_protocol` e `evidence_rows`. El campo adicional `evidence` contiene pares
+`snapshot_index`/`row_index` para desambiguar tablas repetidas del mismo origen.
+Solo se deduplican hechos exactos; interfaces o VRF distintas no se mezclan ni
+se coalescen CIDR. `excluded` incluye procedencia y un motivo de conjunto finito,
+sin credenciales ni valores arbitrarios de excepción.
+
+Esta evidencia por sí sola no expande destinos: solo el plan opt-in descrito arriba
+puede hacerlo tras validar allowlist y presupuesto. No autoriza recorrer rutas
+recursivamente ni evitar ACL y no valida conectividad. VRF no-default o desconocida,
+versiones OEM y permisos físicos continúan pendientes de validación separada.
 
 La estructura queda separada y cubierta con pruebas simuladas. El soporte real de
 comandos y plantillas depende de fabricante, versión y permisos. Sigue pendiente

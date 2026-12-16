@@ -39,48 +39,48 @@
   "distribution": {
     "releases_url": "https://github.com/CctrGy/LANCTL/releases",
     "selected_release": {
-      "tag": "v0.3.3",
-      "url": "https://github.com/CctrGy/LANCTL/releases/tag/v0.3.3",
+      "tag": "v0.3.5",
+      "url": "https://github.com/CctrGy/LANCTL/releases/tag/v0.3.5",
       "prerelease": false,
       "assets": [
         {
-          "name": "LANCTL-0.3.3-linux-amd64.tar.gz",
-          "url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.3/LANCTL-0.3.3-linux-amd64.tar.gz",
+          "name": "LANCTL-0.3.5-linux-amd64.tar.gz",
+          "url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.5/LANCTL-0.3.5-linux-amd64.tar.gz",
           "platform": "Linux",
           "architecture": "amd64"
         },
         {
-          "name": "LANCTL-0.3.3-linux-arm64.tar.gz",
-          "url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.3/LANCTL-0.3.3-linux-arm64.tar.gz",
+          "name": "LANCTL-0.3.5-linux-arm64.tar.gz",
+          "url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.5/LANCTL-0.3.5-linux-arm64.tar.gz",
           "platform": "Linux",
           "architecture": "arm64"
         },
         {
-          "name": "LANCTL-0.3.3-windows-x64-portable.zip",
-          "url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.3/LANCTL-0.3.3-windows-x64-portable.zip",
+          "name": "LANCTL-0.3.5-windows-x64-portable.zip",
+          "url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.5/LANCTL-0.3.5-windows-x64-portable.zip",
           "platform": "Windows",
           "architecture": "x64"
         },
         {
-          "name": "LANCTL-0.3.3-windows-x64-setup.exe",
-          "url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.3/LANCTL-0.3.3-windows-x64-setup.exe",
+          "name": "LANCTL-0.3.5-windows-x64-setup.exe",
+          "url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.5/LANCTL-0.3.5-windows-x64-setup.exe",
           "platform": "Windows",
           "architecture": "x64"
         },
         {
-          "name": "lanctl_0.3.3_amd64.deb",
-          "url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.3/lanctl_0.3.3_amd64.deb",
+          "name": "lanctl_0.3.5_amd64.deb",
+          "url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.5/lanctl_0.3.5_amd64.deb",
           "platform": "Linux",
           "architecture": "amd64"
         },
         {
-          "name": "lanctl_0.3.3_arm64.deb",
-          "url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.3/lanctl_0.3.3_arm64.deb",
+          "name": "lanctl_0.3.5_arm64.deb",
+          "url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.5/lanctl_0.3.5_arm64.deb",
           "platform": "Linux",
           "architecture": "arm64"
         }
       ],
-      "hashes_url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.3/SHA256SUMS.txt"
+      "hashes_url": "https://github.com/CctrGy/LANCTL/releases/download/v0.3.5/SHA256SUMS.txt"
     }
   },
   "placement": {

@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 from unittest.mock import patch
@@ -7,11 +8,23 @@ from lanctl.bootstrap.lanctl import main
 from lanctl.core.git_info import checkout_info, git_info
 
 
-def test_real_checkout_identifies_commit_branch_and_dirty_state(tmp_path):
+def test_real_checkout_identifies_commit_branch_and_dirty_state(tmp_path, monkeypatch):
+    # This fixture owns its Git settings: inherited command-line config can be
+    # incomplete after Windows environment restoration, and may contain helpers.
+    for key in tuple(os.environ):
+        if key.startswith("GIT_"):
+            monkeypatch.delenv(key)
+    git_config = tmp_path.parent / f"{tmp_path.name}.gitconfig"
+    git_config.write_text("", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(git_config))
+
     def git(*args):
-        return subprocess.run(
-            ["git", "-C", str(tmp_path), *args], check=True, capture_output=True, text=True
-        ).stdout.strip()
+        result = subprocess.run(
+            ["git", "-C", str(tmp_path), *args], check=False, capture_output=True, text=True
+        )
+        assert result.returncode == 0, result.stderr
+        return result.stdout.strip()
 
     git("init", "-b", "test-provenance")
     git(

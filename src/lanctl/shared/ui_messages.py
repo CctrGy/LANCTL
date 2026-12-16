@@ -1,6 +1,50 @@
 """Bilingual CLI/TUI presentation messages; edit this source, then regenerate catalogs."""
 
 UI_MESSAGES = {
+    "LANCTL.SSH.ERROR.NATIVE_UNAVAILABLE": (
+        "Native SSH is temporarily unavailable because the saved host fingerprint cannot be enforced on that connection. Use 'lanip ssh ELEMENT open' for a managed session.",
+        "SSH nativo no está disponible temporalmente porque no se puede exigir la huella guardada en esa conexión. Usa 'lanip ssh ELEMENTO open' para una sesión gestionada.",
+    ),
+    "LANCTL.DEEP_SCAN.DISCOVER_NETWORKS": (
+        "Opt in to connected prefixes with explicit default VRF; requires --network, --switch and --allow-discovered-network. Queries precede the global host-budget check and probes.",
+        "Activa prefijos conectados con VRF default explícita; requiere --network, --switch y --allow-discovered-network. Las consultas preceden al control global de hosts y a las sondas.",
+    ),
+    "LANCTL.DEEP_SCAN.ALLOW_DISCOVERED_NETWORK": (
+        "Allow a whole discovered IPv4 CIDR (repeatable); not itself a target. Requires --discover-networks; canonical CIDR, no /0.",
+        "Permite un CIDR IPv4 descubierto completo (repetible); no es un destino por sí mismo. Requiere --discover-networks; CIDR canónico, sin /0.",
+    ),
+    "LANCTL.UI.HELP.COMMAND_TITLE": ("COMMAND  LANCTL {name}", "COMANDO  LANCTL {name}"),
+    "LANCTL.UI.HELP.ALIASES": ("ALIASES", "ALIAS"),
+    "LANCTL.UI.HELP.SUBCOMMANDS": ("SUBCOMMANDS", "SUBCOMANDOS"),
+    "LANCTL.UI.HELP.OPTIONS": ("OPTIONS", "OPCIONES"),
+    "LANCTL.UI.HELP.NAVIGATION": ("NAVIGATION", "NAVEGACIÓN"),
+    "LANCTL.UI.HELP.SHORTCUTS": ("TUI SHORTCUTS", "ACCESOS RÁPIDOS DEL TUI"),
+    "LANCTL.SSH.TERMINAL.LINE_MODE": (
+        "This terminal reads one command at a time; output updates between commands. Use ssh ELEMENT open for a fully interactive terminal.",
+        "Esta terminal lee un comando cada vez; la salida se actualiza entre comandos. Usa ssh ELEMENTO open para una terminal completamente interactiva.",
+    ),
+    "LANCTL.SSH.ERROR.RECEIVE_LIMITS": (
+        "Invalid SSH receive limits.",
+        "Límites de recepción SSH no válidos.",
+    ),
+    "LANCTL.TUI.HISTORY.CHANGES": ("Changes:", "Cambios:"),
+    "LANCTL.TUI.THEME.LABEL": ("TUI accent palette", "Paleta de acento TUI"),
+    "LANCTL.TUI.THEME.DESCRIPTION": (
+        "Colors of TUI modal borders and selections; applied on save or reload. Inventory and SSH colors are independent.",
+        "Colores de bordes y selección de modales TUI; se aplican al guardar o recargar. Inventario y SSH tienen colores independientes.",
+    ),
+    "LANCTL.TUI.THEME.INVALID": (
+        "TUI palette must be cyan, green or magenta.",
+        "La paleta TUI debe ser cyan, green o magenta.",
+    ),
+    "LANCTL.PLUGIN.TRUSTED.CONFIRMATION": (
+        "In-process code confirmation (--trust): {value}",
+        "Confirmación de código en proceso (--trust): {value}",
+    ),
+    "LANCTL.PLUGIN.TRUSTED.REQUIREMENTS": (
+        "trusted: requires a signed LCP, an explicitly authorized publisher (plugin publisher trust FILE.lcp), requested permission grants and in-process code confirmation (--trust). Permission grants do not authorize a publisher or replace a missing signature.",
+        "trusted: requiere un LCP firmado, editor autorizado explícitamente (plugin publisher trust ARCHIVO.lcp), permisos solicitados concedidos y confirmación de código en proceso (--trust). Conceder permisos no autoriza al editor ni sustituye una firma ausente.",
+    ),
     "LANCTL.SSH.ERROR.PIN_REQUIRED": (
         "Pin the SSH host fingerprint before opening a saved-password session.",
         "Fija la huella SSH del servidor antes de abrir una sesión con contraseña guardada.",
@@ -2033,8 +2077,8 @@ UI_MESSAGES = {
         "Usa únicamente una solicitud ICMP.",
     ),
     "LANCTL.UI.HELP.USE_THE_NATIVE_SSH_CLIENT_WITHOUT_LANCTL_S_COLOR_LAYER": (
-        "Use the native SSH client without LANCTL's color layer.",
-        "Usa el cliente SSH nativo sin la capa de color de LANCTL.",
+        "Native SSH is temporarily unavailable; use 'lanip ssh ELEMENT open'.",
+        "SSH nativo no está disponible temporalmente; usa 'lanip ssh ELEMENTO open'.",
     ),
     "LANCTL.UI.HELP.VALIDATE_A_SCENARIO": ("Validate a scenario.", "Valida un escenario."),
     "LANCTL.UI.HELP.VALIDATE_CONFIGURED_STORES": (
@@ -2578,8 +2622,8 @@ UI_MESSAGES = {
         "acción de sesión no válida",
     ),
     "LANCTL.UI.PROMPT.LANCTL_COLOR_LAYER_ACTIVE_USE_NATIVE_FOR_DIRECT_OPENSSH": (
-        "LANCTL color layer active | use --native for direct OpenSSH",
-        "Capa de color LANCTL activa | usa --native para OpenSSH directo",
+        "LANCTL color layer active",
+        "Capa de color LANCTL activa",
     ),
     "LANCTL.UI.PROMPT.LANCTL_REMOTE_ACCESS_SSH_HTTPS_REMAIN_OFF_UNTIL_FINAL_CONFIRMATION": (
         "LANCTL REMOTE ACCESS (SSH/HTTPS remain off until final confirmation)",
@@ -4544,6 +4588,23 @@ UI_MESSAGES = {
 }
 
 UI_LOCATIONS = {
+    "LANCTL.SSH.ERROR.NATIVE_UNAVAILABLE": ("LANIP", "CLI"),
+    "LANCTL.DEEP_SCAN.DISCOVER_NETWORKS": ("LANCTL", "CLI"),
+    "LANCTL.DEEP_SCAN.ALLOW_DISCOVERED_NETWORK": ("LANCTL", "CLI"),
+    "LANCTL.UI.HELP.COMMAND_TITLE": ("LANIP", "TUI"),
+    "LANCTL.UI.HELP.ALIASES": ("LANIP", "TUI"),
+    "LANCTL.UI.HELP.SUBCOMMANDS": ("LANIP", "TUI"),
+    "LANCTL.UI.HELP.OPTIONS": ("LANIP", "TUI"),
+    "LANCTL.UI.HELP.NAVIGATION": ("LANIP", "TUI"),
+    "LANCTL.UI.HELP.SHORTCUTS": ("LANIP", "TUI"),
+    "LANCTL.SSH.TERMINAL.LINE_MODE": ("LANIP", "CLI"),
+    "LANCTL.SSH.ERROR.RECEIVE_LIMITS": ("LANIP", "CLI"),
+    "LANCTL.TUI.HISTORY.CHANGES": ("LANIP", "TUI"),
+    "LANCTL.TUI.THEME.LABEL": ("LANIP", "TUI"),
+    "LANCTL.TUI.THEME.DESCRIPTION": ("LANIP", "TUI"),
+    "LANCTL.TUI.THEME.INVALID": ("LANIP", "TUI"),
+    "LANCTL.PLUGIN.TRUSTED.CONFIRMATION": ("LANIP", "TUI"),
+    "LANCTL.PLUGIN.TRUSTED.REQUIREMENTS": ("LANIP", "CLI"),
     "LANCTL.SSH.ERROR.PIN_REQUIRED": ("LANIP", "CLI"),
     "LANCTL.SSH.ERROR.INTERACTIVE_REQUIRED": ("LANIP", "CLI"),
     "LANCTL.SSH.ERROR.DEPENDENCY_REQUIRED": ("LANIP", "CLI"),

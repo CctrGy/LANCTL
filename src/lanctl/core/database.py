@@ -642,7 +642,7 @@ class DeviceDatabase:
         *,
         devices: list[Device] | None = None,
     ) -> tuple[list[Device], Device]:
-        from lanctl.apps.ip.domain.models import normalize_protocol
+        from lanctl.shared.protocol_names import normalize_protocol
 
         devices, device = self._find(selector, devices=devices)
         normalized = normalize_protocol(protocol)
@@ -732,7 +732,7 @@ class DeviceDatabase:
 
     @transactional_method
     def bind_credential(self, selector: str, protocol: str, credential_id: str) -> Device:
-        from lanctl.apps.ip.domain.models import normalize_protocol
+        from lanctl.shared.protocol_names import normalize_protocol
 
         devices, device = self._find(selector)
         normalized = normalize_protocol(protocol)
@@ -744,7 +744,7 @@ class DeviceDatabase:
 
     @transactional_method
     def unbind_credential(self, selector: str, protocol: str) -> Device:
-        from lanctl.apps.ip.domain.models import normalize_protocol
+        from lanctl.shared.protocol_names import normalize_protocol
 
         devices, device = self._find(selector)
         normalized = normalize_protocol(protocol)
@@ -762,7 +762,7 @@ class DeviceDatabase:
     def configure_protocol(
         self, selector: str, protocol: str, options: Mapping[str, object]
     ) -> Device:
-        from lanctl.apps.ip.domain.models import normalize_protocol
+        from lanctl.shared.protocol_names import normalize_protocol
 
         devices, device = self._find(selector)
         normalized = normalize_protocol(protocol)

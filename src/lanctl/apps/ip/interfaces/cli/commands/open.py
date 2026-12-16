@@ -5,7 +5,6 @@ import os
 import platform
 import subprocess
 
-from lanctl.apps.ip.domain.models import normalize_protocol
 from lanctl.apps.ip.infrastructure.protocols.radmin import (
     COLOR_DEPTHS,
     validate_mode,
@@ -24,6 +23,7 @@ from lanctl.core.config import load_config
 from lanctl.core.database import DeviceDatabase
 from lanctl.core.logger import write_log
 from lanctl.shared.i18n import t
+from lanctl.shared.protocol_names import normalize_protocol
 
 OPEN_PROTOCOLS = (
     "auto",

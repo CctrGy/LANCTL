@@ -319,12 +319,12 @@ def test_public_open_routes_password_only_in_memory(session, monkeypatch):
     ssh.subprocess.call.assert_not_called()
 
 
-def test_explicit_external_openssh_signature_stays_compatible(session, monkeypatch):
+def test_explicit_external_openssh_is_rejected_before_launch(session, monkeypatch):
     runner = Mock(return_value=4)
     monkeypatch.setattr(ssh.subprocess, "call", runner)
-    assert ssh.open_interactive("192.0.2.10", "user", session.profile) == 4
-    runner.assert_called_once_with(session.profile.openssh_arguments("192.0.2.10", "user"))
-    assert SECRET not in str(runner.call_args)
+    with pytest.raises(ValueError):
+        ssh.open_interactive("192.0.2.10", "user", session.profile)
+    runner.assert_not_called()
 
 
 def test_declared_legacy_algorithms_do_not_relax_other_profiles(session):

@@ -12,27 +12,22 @@ TerminalHandler = Callable[[Device, dict[str, str], dict[str, Any]], int]
 def _ssh_terminal(device: Device, credential: dict[str, str], config: dict[str, Any]) -> int:
     from lanctl.apps.ip.infrastructure.protocols.ssh import (
         SshProfile,
+        _reject_native_ssh,
         open_colored_interactive,
-        open_interactive,
-        verify_pinned_host,
     )
     from lanctl.apps.ip.infrastructure.terminals.ssh_color import terminal_theme
 
-    profile = SshProfile.from_options(device.protocol_options.get("ssh", {}))
     native = bool(config.get("nativeTerminal"))
-    legacy = (
-        verify_pinned_host(device.ip, profile)
-        if native
-        else bool(profile.host_key_algorithms or profile.kex_algorithms)
-    )
+    if native:
+        _reject_native_ssh()
+    profile = SshProfile.from_options(device.protocol_options.get("ssh", {}))
+    legacy = bool(profile.host_key_algorithms or profile.kex_algorithms)
     if legacy:
         print(t("LANCTL.UI.PRESENTATION.LEGACY_SSH_WARNING"))
     adapter = device.protocol_options.get("ssh", {}).get("terminalAdapter")
     if adapter == "esp32_rack_monitor":
         print(t("LANCTL.UI.PRESENTATION.RACK_ESP32_CONSOLE"))
         print(t("LANCTL.UI.PROMPT.MAIN_COMMANDS_INFO_SENS_READ_FAN_ALL_READ_LAN_SHOW_HELP"))
-    if native:
-        return open_interactive(device.ip, credential["username"], profile)
     print(t("LANCTL.UI.PROMPT.LANCTL_COLOR_LAYER_ACTIVE_USE_NATIVE_FOR_DIRECT_OPENSSH"))
     return open_colored_interactive(
         device.ip,

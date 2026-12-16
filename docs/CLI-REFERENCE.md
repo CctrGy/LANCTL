@@ -49,7 +49,8 @@ Management and information:
 
 ```text
 Usage: lanctl --deep-scan [-h] [--network CIDR] [--switch IP=DRIVER] [--timeout TIMEOUT]
-                          [--workers WORKERS] [--max-hosts MAX_HOSTS] [--output OUTPUT]
+                          [--workers WORKERS] [--max-hosts MAX_HOSTS] [--discover-networks]
+                          [--allow-discovered-network CIDR] [--output OUTPUT]
                           [--echo-scan | --no-echo-scan] [-broadcast | --echo-unicast]
                           [--echo-port ECHO_PORT] [--echo-timeout ECHO_TIMEOUT]
                           [--echo-attempts ECHO_ATTEMPTS]
@@ -65,6 +66,12 @@ Options:
                               second.
   --workers WORKERS           Concurrent host probes (1-128).
   --max-hosts MAX_HOSTS       Maximum total hosts in the authorized scope.
+  --discover-networks         Opt in to connected prefixes with explicit default VRF; requires
+                              --network, --switch and --allow-discovered-network. Queries precede
+                              the global host-budget check and probes.
+  --allow-discovered-network CIDR
+                              Allow a whole discovered IPv4 CIDR (repeatable); not itself a
+                              target. Requires --discover-networks; canonical CIDR, no /0.
   --output OUTPUT             Save the JSON report and topology.
   --echo-scan                 Enable the final LanEcho discovery phase
   --no-echo-scan              Disable the final LanEcho discovery phase
@@ -899,7 +906,7 @@ Options:
   -h, --help                  Show this help and exit.
   -p PROTOCOL, --protocol PROTOCOL
                               Protocol when multiple terminals are available.
-  --native                    Use the native SSH client without LANCTL's color layer.
+  --native                    Native SSH is temporarily unavailable; use 'lanip ssh ELEMENT open'.
   --database DATABASE         Element JSON file.
   --store STORE               Encrypted credential store.
 ```

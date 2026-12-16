@@ -151,6 +151,7 @@ def open_password_session(
         raise OSError(t("LANCTL.SSH.ERROR.DEPENDENCY_REQUIRED")) from None
 
     connection = transport = channel = None
+    primary_failed = False
     try:
         connection = socket.create_connection((host, profile.port), timeout=15)
         factory = transport_factory or paramiko.Transport
@@ -181,16 +182,27 @@ def open_password_session(
         with (terminal_factory or terminal_session)() as terminal:
             return relay(channel, terminal)
     except paramiko.AuthenticationException:
+        primary_failed = True
         raise PermissionError(t("LANCTL.SSH.ERROR.AUTHENTICATION_FAILED")) from None
     except (paramiko.SSHException, OSError, EOFError):
+        primary_failed = True
         raise OSError(t("LANCTL.SSH.ERROR.CONNECTION_FAILED")) from None
+    except BaseException:  # track this call's failure without inheriting the caller's except state
+        primary_failed = True
+        raise
     finally:
         failed = False
+        cleanup_cancel = None
         for resource in (channel, transport, connection):
             if resource is not None:
                 try:
                     resource.close()
-                except (OSError, EOFError, ValueError, paramiko.SSHException):
+                except BaseException as error:  # noqa: BLE001 - attempt all closes before preserving cancellation
                     failed = True
-        if failed and sys.exc_info()[0] is None:
-            raise OSError(t("LANCTL.SSH.ERROR.CONNECTION_FAILED")) from None
+                    if not isinstance(error, Exception) and cleanup_cancel is None:
+                        cleanup_cancel = error
+        if not primary_failed:
+            if cleanup_cancel is not None:
+                raise cleanup_cancel
+            if failed:
+                raise OSError(t("LANCTL.SSH.ERROR.CONNECTION_FAILED")) from None

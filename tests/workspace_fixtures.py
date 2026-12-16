@@ -10,6 +10,7 @@ def workspace(tmp_path, monkeypatch):
     marker.parent.mkdir(parents=True)
     marker.write_text("LANCTL-DATA-V2\n")
     monkeypatch.setenv("LANCTL_DATA_DIR", str(root))
+    monkeypatch.delenv("LANCTL_SECRET_DIR", raising=False)
     monkeypatch.setattr(config, "CONFIG_PATH", root / "config/config.json")
     cfg = config.load_config()
     cfg.update(

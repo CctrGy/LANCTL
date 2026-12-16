@@ -3,8 +3,9 @@
 Esta carpeta prepara la presentación de LANCTL en Victor.dev. No contiene
 plantillas del sitio ni publica páginas. El importador de este contrato en
 `CctrGy/cctrgy.github.io` sigue pendiente; hasta entonces se conserva la
-publicación manual y no se retiran los HTML existentes, incluido `info.html`
-en la raíz de LANCTL. La referencia de comandos conserva su generador propio.
+generación en el repositorio web independiente. Las páginas antiguas se
+conservan únicamente cuando lo requiere la compatibilidad de enlaces. La
+referencia de comandos mantiene su generador propio en LANCTL.
 
 ## Contrato y edición
 
@@ -39,20 +40,32 @@ Se conserva el slug exacto `lanctl` y el prefijo `https://cctrgy.github.io/lanct
 
 | Fuente | Destino existente |
 | --- | --- |
-| `content/es/overview.md` y resumen | `/lanctl/index.html` |
-| `content/es/specs.md` | `/lanctl/specs.html` |
-| Manifiesto e instalación | `/lanctl/info.html` |
-| Entrega seleccionada e instalación | `/lanctl/download.html` |
+| `content/es/overview.md` y resumen | `/lanctl/` |
+| `content/es/specs.md` | `/lanctl/specs` |
+| Manifiesto y requisitos | `/lanctl/specs` |
+| Entrega seleccionada e instalación | `/lanctl/download` |
+| Catálogo oficial del repositorio web | `/lanctl/plugins.html` |
 | Nombre, resumen, icono, tecnologías | `/projects.html` |
 | Canales | `/contact.html` |
-| Generador actual de Reference | `/lanctl/reference/` |
+| Generador actual de Reference | `/lanctl/reference` |
 
-El inventario del sitio se contrastó el 9 de diciembre de 2026 con su commit
-`4d9b3702602b78261e7910116e0d57e0e0008eda`. La ficha y las descargas aún
-contienen textos de 0.3.1-beta.2/v0.3.1-beta.1 y una descripción anterior de
-la GUI. Estas fuentes describen v0.3.3, contrastada ese día mediante la API de
-GitHub Releases; sus seis paquetes y hashes son enlaces reales publicados.
-La comprobación local valida el contrato, no vuelve a consultar la red.
+El sitio utiliza cinco páginas de proyecto al mismo nivel: `index.html`,
+`download.html`, `reference.html`, `specs.html` y `plugins.html`. Los enlaces
+públicos de la tabla son sus destinos canónicos. `info.html` y el directorio
+histórico `reference/` no son nuevos destinos de publicación; su recuperación
+se mantiene en el repositorio web para conservar enlaces anteriores.
+
+Las fuentes describen la suite CLI/TUI y seleccionan la entrega estable v0.3.5,
+publicada el 13 de diciembre de 2026 y contrastada con GitHub Releases el
+16 de diciembre de 2026. La versión de desarrollo del checkout se indica por
+separado en el README del proyecto. La comprobación local valida el contrato;
+no vuelve a consultar la red.
+
+La presentación vigente se genera en el repositorio web mediante
+`tools/build_lanctl.py`: Overview, Download, Reference, Specs y Plugins. El
+catálogo de plugins se sincroniza desde sus manifiestos mediante
+`tools/sync_lanctl_plugins.py`. El workflow del repositorio web regenera y
+publica el sitio; no importa automáticamente esta carpeta `.web/`.
 
 El importador futuro debe conservar esas URLs, transformar los enlaces Markdown,
 copiar los recursos seleccionados y respetar `<base href="../">`. Debe utilizar

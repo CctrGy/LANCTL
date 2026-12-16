@@ -29,7 +29,7 @@ def transfer(source: CredentialStore, target: CredentialStore, *, move=False) ->
 
 
 def audit_bindings(manager, *, repair=False):
-    from lanctl.apps.ip.domain.models import normalize_protocol
+    from lanctl.shared.protocol_names import normalize_protocol
 
     with locked_files([manager.store.path, manager.database.path]):
         entries = manager.store._load()["entries"]
