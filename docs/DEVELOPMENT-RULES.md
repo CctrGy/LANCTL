@@ -46,6 +46,10 @@ Al subir por primera vez una rama `stable/VERSION`, el workflow de Release:
 1. exige que `VERSION` coincida con `lanctl.__version__`;
 2. ejecuta pruebas, cobertura, formato, seguridad, referencias y catálogo de
    errores;
+   además exige el recorrido completo de aceptación CLI en Windows y Linux
+   con Python 3.10/3.11 y la batería completa de regresiones nativas de Windows
+   con ambas versiones de Python; tras compilar repite la aceptación contra Windows x64 y Linux
+   amd64/arm64. Ningún fallo puede ignorarse para llegar a la publicación;
 3. valida que `packaging/clink/lanctl.lua` cubra todos los launchers, comandos,
    alias y opciones publicados por los parsers de esa versión mediante
    `tests/test_clink.py`; el archivo queda congelado con la rama estable y se
@@ -105,6 +109,16 @@ python tools/generate_error_catalog.py --check
   explícitas. Nunca se interpreta corrupción como una colección vacía.
 - Al mover un contrato público se mantienen importaciones compatibles durante
   la transición y se añaden pruebas de regresión.
+
+La comparación de escaneos pertenece a `apps.ip.domain.scan_differences`.
+`core.differences` conserva el import histórico como adaptador, con identidad,
+anotaciones y ruta pickle compatibles; no contiene una segunda implementación.
+La implementación carga el namespace histórico después de definir los objetos,
+para que las anotaciones de clase resuelvan también al importar solo la ruta
+canónica. Ese enlace de compatibilidad requiere pruebas en ambos órdenes.
+
+Las utilidades puras de texto de terminal están en `core.terminal.text`;
+`core.layout` conserva dimensiones/viewport y sus imports históricos de texto.
 
 ## Archivos versionados, generados y locales
 

@@ -74,6 +74,7 @@ for _paths, _interfaces, _launchers in (
     ),
     ("ip.progress", {"cli"}, {"lanip"}),
     ("ip.listColumns", {"cli", "tui"}, {"lanip"}),
+    ("tui.theme", {"cli", "tui"}, {"lanip"}),
     (
         (
             "tui.panelLayout tui.cliHeightPercent tui.footerButtons "

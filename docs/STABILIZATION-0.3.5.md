@@ -1,5 +1,10 @@
 # Estabilización de 0.3.5
 
+> Las secciones de beta 1 a la promoción de 0.3.5 son un historial de sus
+> respectivas revisiones. La release `v0.3.5` ya está publicada; las condiciones
+> históricas sobre su creación no describen el estado actual. El candidato local
+> se documenta al final y no reemplaza esa entrega.
+
 Objetivo solicitado: llegar a `0.3.5` estable mediante revisiones
 `0.3.5-beta.N`. La primera revisión es `0.3.5-beta.1`, a partir del árbol
 local `0.3.5-alpha.1`, conservando los cambios previos de retirada de GUI.
@@ -207,3 +212,77 @@ Las limitaciones documentadas de herramientas opcionales, permisos de red y
 plugins heredados se conservan expresamente; no equivalen a funciones nuevas
 certificadas por esta estabilización. La evidencia oficial de una publicación
 es su tag, revisión, artefactos y sumas SHA-256 en GitHub Releases.
+
+
+## Identificación 0.3.5-beta.5
+
+Se corrige la numeración del checkpoint local a `0.3.5-beta.5`, dado que
+las betas 3 y 4 ya existían en el historial remoto. Este cambio de identificación
+no basta por sí mismo como certificación. Este candidato integra también las correcciones de main hasta 41d7872 y añade los gates completos de aceptación CLI. Conserva el README revisado y no sustituye la release 0.3.5 existente.
+
+
+## Candidato local 0.3.5-beta.8 — 16/12/2026
+
+Se ha elegido `0.3.5-beta.8` para identificar la siguiente entrega candidata de
+la serie local. La elección conserva los checkpoints beta.6 y beta.7; no
+renombra su historial ni implica una release publicada o una aprobación global.
+La base observada durante la conciliación es `6a5347e` más cambios locales. El
+commit final y su inventario deben fijarse antes de atribuirle verificaciones.
+
+La [release `v0.3.5`](https://github.com/CctrGy/LANCTL/releases/tag/v0.3.5)
+ya publicada conserva sus artefactos y su identidad. Las prereleases
+`0.3.5-beta.N` ordenan antes de `0.3.5` estable; este candidato no constituye una
+actualización superior de ese canal. La futura versión estable se decidirá por
+separado; no se reutilizarán ni moverán `v0.3.5` o `stable/0.3.5` para este árbol.
+
+### Evidencia local y fronteras revisadas
+
+| Revisión | Evidencia aceptada en su frontera | Lo que no certifica |
+| --- | --- | --- |
+| T05-06 | Checkpoint de integración de fuente: 2.620 casos aprobados, 57 omitidos y 691 subtests; 178 registros CLI correctos y diez checks registrados. | Commit limpio, cambios posteriores, CI remota, binarios, instalación o validación global. |
+| T12-12 | Delta de dos workflows con tres inserciones de `finish.sh`; ocho comprobaciones `bash -n` y dos módulos con 17 pruebas aprobadas. | ShellCheck real, semántica del Python embebido, señales, ejecución del helper o release. |
+
+Estas cifras proceden de informes locales de integración y revisión, no de una
+nueva ejecución al redactar esta sección. En T05-06 el JUnit tiene 2.677 nodos
+`testcase` (2.620 aprobados y 57 omitidos); su atributo `tests=3368` incluye los
+691 subtests. No deben presentarse como 3.368 pruebas independientes aprobadas.
+La procedencia acotada, las omisiones y la diferencia entre pytest usado en el
+checkpoint y el pin de CI permanecen declaradas en el expediente de revisión.
+
+Los 702 archivos fuente contrastados en esas revisiones no acreditan por sí
+solos los cambios documentales posteriores. T12-12 tampoco hereda la suite
+completa T05-06 como prueba de sus nuevos bytes de workflows. La consolidación
+debe fijar commit, diff, inventario y herramientas reales de la nueva frontera.
+
+### Condiciones pendientes para evaluar el candidato
+
+- Conciliar la rama de trabajo y `main`, preservando las modificaciones ajenas,
+  y regenerar las referencias después de consolidar parsers y documentación.
+  El catálogo web también incorpora resúmenes de `docs/BACKLOG.md`.
+- Ejecutar los gates sobre las fuentes finales: matriz Windows/Python 3.10 y
+  3.11, Linux según CI, aceptación CLI, cobertura y controles de formato,
+  seguridad, idiomas, catálogos, referencias e higiene. Registrar omisiones.
+- Disponer de una toolchain compatible y ejecutar ShellCheck real; `bash -n`
+  no lo sustituye. Construir y comprobar Setup/ZIP Windows y DEB/tarballs
+  Linux amd64/arm64 con sus propios hashes y recorridos de instalación,
+  actualización, desinstalación y conservación de datos.
+- La mitigación T03-20 deshabilita temporalmente SSH `--native` y mantiene la
+  sesión gestionada con huella fijada; está pendiente de revisión independiente.
+  Siguen pendientes las garantías de OpenSSH, cuentas/ACL y servidores reales.
+- Mantener explícitos los límites `trusted`: revocar acceso al Core no termina
+  automáticamente hilos heredados; la confirmación global y la migración de
+  paquetes no quedan certificadas por estas revisiones. Una identidad oficial
+  no sustituye un paquete firmado ni la confianza de su editor.
+- Mantener el descubrimiento profundo como resultado potencialmente parcial,
+  con VRF distinto de `default` fuera del alcance revisado y sin certificación
+  de topología física completa sobre switches o redes reales.
+
+Los resultados sintéticos de rendimiento y las pruebas de paletas no son
+mínimos universales ni certificación de toda terminal o plataforma. Las
+plataformas objetivo documentadas son Windows x64, Linux amd64/arm64 y Raspberry
+Pi OS de 64 bits; su mención no certifica los paquetes actuales. La matriz final
+y los problemas abiertos deben revisarse antes de declarar una nueva estable.
+
+Las fuentes públicas `.web/` conservan la selección de la release publicada
+`v0.3.5`. El sitio de presentación y su sincronización de plugins tienen un
+workflow independiente; una publicación web correcta no valida el producto.

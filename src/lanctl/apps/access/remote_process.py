@@ -51,6 +51,7 @@ def bounded_run(
     *,
     timeout,
     env=None,
+    cwd=None,
     stdin=subprocess.DEVNULL,
     shell=False,
     capture_output=True,
@@ -76,6 +77,7 @@ def bounded_run(
         stderr=subprocess.PIPE,
         stdin=stdin,
         env=env,
+        cwd=cwd,
         bufsize=0,
         start_new_session=os.name != "nt",
     )

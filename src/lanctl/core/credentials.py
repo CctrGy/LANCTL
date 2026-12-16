@@ -132,7 +132,7 @@ class CredentialStore:
 
     @staticmethod
     def identifier(device_id: str, protocol: str) -> str:
-        from lanctl.apps.ip.domain.models import normalize_protocol
+        from lanctl.shared.protocol_names import normalize_protocol
 
         if not isinstance(device_id, str) or not device_id.strip():
             from lanctl.shared.i18n import t
@@ -197,7 +197,7 @@ class CredentialStore:
 
     @transactional_method
     def set(self, device_id: str, protocol: str, username: str, password: str) -> str:
-        from lanctl.apps.ip.domain.models import normalize_protocol
+        from lanctl.shared.protocol_names import normalize_protocol
 
         protocol = normalize_protocol(protocol)
         self.identifier(device_id, protocol)  # Validate even before opening an empty store.
@@ -238,7 +238,7 @@ class CredentialStore:
         return credential_id
 
     def get(self, credential_id: str) -> dict[str, str]:
-        from lanctl.apps.ip.domain.models import normalize_protocol
+        from lanctl.shared.protocol_names import normalize_protocol
 
         entry = self._load()["entries"].get(credential_id)
         if entry is None:
@@ -247,7 +247,7 @@ class CredentialStore:
 
     def metadata(self) -> list[dict[str, str]]:
         """Lista metadatos seguros sin descifrar secretos fuera del almacén."""
-        from lanctl.apps.ip.domain.models import normalize_protocol
+        from lanctl.shared.protocol_names import normalize_protocol
 
         return [
             {

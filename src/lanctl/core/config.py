@@ -140,6 +140,7 @@ DOCUMENT_DEFAULTS = {
     },
     "tui": {
         "schemaVersion": 2,
+        "theme": "cyan",
         "panelLayout": "cli.bottom",
         "cliHeightPercent": 28,
         "columnWidths": {
@@ -287,6 +288,7 @@ DEFAULTS = {
     "dhcpLeaseTime": None,
     "settingsDownloadedAt": None,
     "radminViewer": None,
+    "tuiTheme": DOCUMENT_DEFAULTS["tui"]["theme"],
     "tuiKeyBindings": deepcopy(DOCUMENT_DEFAULTS["tui"]["keyBindings"]),
     "tuiFooterButtons": deepcopy(DOCUMENT_DEFAULTS["tui"]["footerButtons"]),
     "tuiPanelLayout": "cli.bottom",
@@ -414,6 +416,7 @@ _LEGACY_PATHS = {
     "listColumns": ("ip", "listColumns"),
     "ciscoProfiles": ("ip", "ciscoProfiles"),
     "radminViewer": ("ip", "radminViewer"),
+    "tuiTheme": ("tui", "theme"),
     "tuiKeyBindings": ("tui", "keyBindings"),
     "tuiFooterButtons": ("tui", "footerButtons"),
     "tuiPanelLayout": ("tui", "panelLayout"),

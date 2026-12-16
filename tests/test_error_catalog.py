@@ -61,3 +61,29 @@ def test_literal_runtime_error_ids_are_cataloged():
     entry = find_error(identifier, CATALOG)
     assert entry is not None
     assert entry.source == "src/lanctl/apps/monitor/commands.py"
+
+
+def test_shared_protocol_validation_keeps_model_level_and_real_origin():
+    import ast
+
+    from tools.generate_error_catalog import Collector, classify, make_error_id
+
+    path = "src/lanctl/shared/protocol_names.py"
+    tree = ast.parse((CATALOG.parent / path).read_text(encoding="utf-8"))
+    node = next(n for n in ast.walk(tree) if isinstance(n, ast.Raise))
+    assert classify("raise", node, path) == 33
+    assert classify("raise", node, "src/lanctl/shared/unrelated.py") == 36
+    assert classify("raise", node, "src/lanctl/shared/protocol_names_extra.py") == 36
+    collector = Collector(path)
+    collector.visit(tree)
+    points = [p for p in collector.points if p.kind == "raise"]
+    assert len(points) == 1
+    point = points[0]
+    assert point.path == path
+    assert point.origin == "src.lanctl.shared.protocol_names.normalize_protocol"
+    assert point.level == 33
+    identifier = make_error_id(f"{point.origin}.{point.kind}", point.signature)
+    assert identifier == "0e60158565"
+    rows = {r[0]: r for r in _rows()}
+    assert "0e2660BE4D" not in rows
+    assert rows[identifier] == [identifier, "33", path, str(node.lineno), point.origin, "raise"]

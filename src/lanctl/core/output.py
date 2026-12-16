@@ -1,19 +1,25 @@
 from __future__ import annotations
 
 import csv
-import html
 import io
 import ipaddress
-import json
 import os
 import sys
-import xml.etree.ElementTree as ET
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
 from colorama import Fore, Style, just_fix_windows_console
 
 from lanctl.apps.ip.domain.models import Device
+from lanctl.core.exports.csv_format import render_csv
+from lanctl.core.exports.document_formats import _export_value as _export_value
+from lanctl.core.exports.document_formats import _render_html as _render_html
+from lanctl.core.exports.document_formats import _render_json as _render_json
+from lanctl.core.exports.document_formats import _render_xml as _render_xml
+from lanctl.core.exports.document_formats import _render_yaml as _render_yaml
+from lanctl.core.exports.document_formats import _yaml_scalar as _yaml_scalar
+from lanctl.core.exports.table_cells import display_value, padded_value
+from lanctl.core.exports.table_ranges import range_boundaries
 from lanctl.core.layout import fit_text, shrink_widths, terminal_columns, wrapped_lines
 
 FIELDS = (
@@ -167,107 +173,14 @@ DARK_CNF_COLORS = {
 just_fix_windows_console()
 
 
-def _export_value(row: Mapping[str, object], key: str) -> str:
-    value = row.get(key, "")
-    if isinstance(value, list):
-        return ",".join(str(item) for item in value)
-    return str(value)
-
-
-def _render_json(rows, fields):
-    output_rows = (
-        [{field: row.get(field, "") for field in fields} for row in rows]
-        if fields is not None
-        else rows
-    )
-    return json.dumps(output_rows, indent=2, ensure_ascii=False) + "\n"
-
-
-def _yaml_scalar(value) -> str:
-    if value is None:
-        return "null"
-    if value is True:
-        return "true"
-    if value is False:
-        return "false"
-    if isinstance(value, (int, float)):
-        return str(value)
-    return json.dumps(str(value), ensure_ascii=False)
-
-
-def _render_yaml(rows, fields):
-    output_rows = (
-        [{field: row.get(field, "") for field in fields} for row in rows]
-        if fields is not None
-        else rows
-    )
-    lines: list[str] = []
-    for row in output_rows:
-        if not row:
-            lines.append("- {}")
-            continue
-        for index, (key, value) in enumerate(row.items()):
-            prefix = "- " if index == 0 else "  "
-            if isinstance(value, list):
-                rendered = "[" + ", ".join(_yaml_scalar(item) for item in value) + "]"
-            elif isinstance(value, dict):
-                rendered = json.dumps(value, ensure_ascii=False, separators=(", ", ": "))
-            else:
-                rendered = _yaml_scalar(value)
-            lines.append(f"{prefix}{key}: {rendered}")
-    return "\n".join(lines) + ("\n" if lines else "[]\n")
-
-
 def _render_csv(rows, fields):
-    buffer = io.StringIO(newline="")
-    writer = csv.DictWriter(
-        buffer,
-        fieldnames=fields or FIELDS,
-        lineterminator="\n",
-        extrasaction="ignore",
+    return render_csv(
+        rows, fields, get_io=lambda: io, get_csv=lambda: csv, get_fields=lambda: FIELDS
     )
-    writer.writeheader()
-    writer.writerows(rows)
-    return buffer.getvalue()
-
-
-def _render_html(rows, fields):
-    header_cells = "".join(f"<th>{html.escape(field)}</th>" for field in fields)
-    body_rows = "".join(
-        "<tr>"
-        + "".join(f"<td>{html.escape(_export_value(row, field))}</td>" for field in fields)
-        + "</tr>"
-        for row in rows
-    )
-    return (
-        '<!doctype html>\n<html><head><meta charset="utf-8">'
-        "<title>LANCTL</title></head><body><table><thead><tr>"
-        f"{header_cells}</tr></thead><tbody>{body_rows}</tbody></table></body></html>\n"
-    )
-
-
-def _render_xml(rows, fields):
-    root = ET.Element("lanctl")
-    for row in rows:
-        item = ET.SubElement(root, "element")
-        for field in fields:
-            ET.SubElement(item, field).text = _export_value(row, field)
-    ET.indent(root, space="  ")
-    return ET.tostring(root, encoding="unicode", xml_declaration=True) + "\n"
 
 
 def _display_value(row: Mapping[str, object], key: str) -> str:
-    value = row.get(key, "")
-    if key == "responseMs":
-        return "-" if value in (None, "") else f"{float(value):.1f}"
-    if key in ("GROUP", "protocols", "discoveryMethods") and isinstance(value, list):
-        items = (str(item).upper() for item in value) if key == "GROUP" else map(str, value)
-        return ",".join(items) or "-"
-    if key == "cnf":
-        if isinstance(value, bool):
-            return "O" if value else "X"
-        return str(value or "X").upper()
-    return str(value)
+    return display_value(row, key)
 
 
 def _table_columns(selected_columns, include_manufacturer):
@@ -289,34 +202,13 @@ def _table_widths(rows, fields, labels, max_width):
 
 
 def _range_boundaries(rows, section_ip_range):
-    if not section_ip_range:
-        return None, None
-    try:
-        raw_start, raw_end = section_ip_range.split("-", 1)
-        start = ipaddress.IPv4Address(raw_start.strip())
-        end = ipaddress.IPv4Address(raw_end.strip())
-    except ValueError:
-        return None, None
-
-    indexes = set()
-    for index, row in enumerate(rows):
-        try:
-            address = ipaddress.IPv4Address(str(row.get("IP", "")))
-        except ipaddress.AddressValueError:
-            continue
-        if start <= address <= end:
-            indexes.add(index)
-    return (min(indexes), max(indexes)) if indexes else (None, None)
+    return range_boundaries(rows, section_ip_range, get_ipaddress=lambda: ipaddress)
 
 
 def _padded_value(row, field, widths):
-    value = fit_text(_display_value(row, field), widths[field])
-    if field == "cnf":
-        return value.center(widths[field])
-    if field == "responseMs":
-        # Todos los valores tienen un decimal; el punto queda alineado.
-        return value.rjust(widths[field])
-    return value.ljust(widths[field])
+    return padded_value(
+        row, field, widths, get_fit=lambda: fit_text, get_display=lambda: _display_value
+    )
 
 
 def _row_color(field, row, index, inactive, color_rows):

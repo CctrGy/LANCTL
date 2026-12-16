@@ -9,13 +9,13 @@ from pathlib import Path
 
 from lanctl import __version__
 from lanctl.apps.access.credential_service import CredentialService
-from lanctl.apps.ip.domain.models import normalize_protocol
 from lanctl.core.config import load_config
 from lanctl.core.credentials import CredentialStore
 from lanctl.core.parser import LANCTLArgumentParser, normalize_help_arguments
 from lanctl.core.secret_input import read_secret
 from lanctl.core.session import coordinated_launcher
 from lanctl.shared.i18n import initialize_language, t
+from lanctl.shared.protocol_names import normalize_protocol
 
 
 def configure_utf8_stdio() -> None:

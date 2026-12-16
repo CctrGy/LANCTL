@@ -3,11 +3,11 @@
 import hashlib
 from contextlib import contextmanager
 
-from lanctl.apps.ip.domain.models import normalize_protocol
 from lanctl.core.credentials import CredentialStore
 from lanctl.core.database import DeviceDatabase
 from lanctl.core.file_transaction import atomic_write_bytes, locked_files
 from lanctl.core.storage_paths import require_distinct_stores
+from lanctl.shared.protocol_names import normalize_protocol
 
 
 class CredentialService:

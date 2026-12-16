@@ -11,12 +11,17 @@ los racks, las credenciales y la monitorización en proyectos compartidos.
 - **LANACCESS:** credenciales, almacenes cifrados y acceso remoto.
 - **LANMON:** monitorización, eventos e historial.
 
-La entrega estable v0.3.3 ofrece CLI/TUI en Windows y Linux, y GUI de LANIP
-en Windows. El prototipo de `experimental-gui` se desarrolla por separado;
-sus funciones no describen lo incluido en esta entrega.
+La suite actual utiliza CLI, consola y TUI en Windows, Linux y Raspberry Pi OS.
+Las interfaces gráficas de escritorio y de administración web han sido retiradas.
+La web pública presenta el proyecto y su documentación.
 
-Consulta la [referencia de comandos](https://cctrgy.github.io/lanctl/reference/)
-y el [repositorio](https://github.com/CctrGy/LANCTL).
+| Recurso | Contenido |
+| --- | --- |
+| [Descargas](https://cctrgy.github.io/lanctl/download) | Instaladores, portables y comprobación SHA-256 |
+| [Referencia técnica](https://cctrgy.github.io/lanctl/reference) | Comandos, parámetros y guías por acciones |
+| [Especificaciones](https://cctrgy.github.io/lanctl/specs) | Plataformas, arquitectura y seguridad |
+| [Plugins oficiales](https://cctrgy.github.io/lanctl/plugins.html) | Versiones, compatibilidad, permisos y fuentes |
+| [Repositorio](https://github.com/CctrGy/LANCTL) | Código, documentación y seguimiento |
 
 El proyecto no tiene una licencia explícita. Que el código sea visible no
 equivale a conceder permisos de reutilización.

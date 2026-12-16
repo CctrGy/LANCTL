@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import sys
 from contextlib import suppress
 
 from lanctl import __version__
 from lanctl.core.parser import (
     LANCTLArgumentParser,
+    LANCTLHelpFormatter,
     has_help_argument,
     normalize_help_arguments,
 )
@@ -24,6 +26,48 @@ _LAUNCHERS = {
 }
 
 
+class _SuiteHelpFormatter(LANCTLHelpFormatter):
+    """Group the root command list without changing parsing or accepted aliases."""
+
+    def __init__(self, prog):
+        super().__init__(prog)
+        # Account for the extra category indentation when aligning descriptions.
+        self._action_max_length = 26
+
+    def _format_action_invocation(self, action):
+        if any(
+            option in action.option_strings
+            for option in ("--cli", "--tui", "--web", "--github", "--reference")
+        ):
+            action = copy.copy(action)
+            action.option_strings = [
+                option for option in action.option_strings if option.startswith("--")
+            ]
+        return super()._format_action_invocation(action)
+
+    def _format_action(self, action):
+        if not isinstance(action, argparse._SubParsersAction):
+            return super()._format_action(action)
+        sections = (
+            (t("LANCTL.SUITE.HELP.APPLICATIONS"), set(_LAUNCHERS) | {"plugin"}),
+            (t("LANCTL.SUITE.HELP.OTHER_COMMANDS"), None),
+        )
+        children = list(action._get_subactions())
+        content = []
+        for title, names in sections:
+            selected = [
+                child for child in children if (child.dest in sections[0][1]) == (names is not None)
+            ]
+            self._indent()
+            content.append(" " * self._current_indent + title + ":\n")
+            self._indent()
+            for child in selected:
+                content.append(super()._format_action(child))
+            self._dedent()
+            self._dedent()
+        return "".join(content)
+
+
 def configure_utf8_stdio() -> None:
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
@@ -35,6 +79,7 @@ def configure_utf8_stdio() -> None:
 def build_parser() -> LANCTLArgumentParser:
     parser = LANCTLArgumentParser(
         prog="LANCTL",
+        formatter_class=_SuiteHelpFormatter,
         description=t("LANCTL.UI.TEXT.ROOT_ORCHESTRATOR_FOR_THE_LANCTL_SUITE_APPLICATIONS"),
     )
     parser.add_argument(
@@ -43,7 +88,8 @@ def build_parser() -> LANCTLArgumentParser:
         version=f"%(prog)s {__version__}",
         help=t("LANCTL.UI.TEXT.SHOW_THE_COMMON_SUITE_VERSION_AND_EXIT"),
     )
-    mode = parser.add_mutually_exclusive_group()
+    execution = parser.add_argument_group(t("LANCTL.SUITE.HELP.EXECUTION"))
+    mode = execution.add_mutually_exclusive_group()
     mode.add_argument(
         "--deep-scan",
         action="store_true",
@@ -53,17 +99,18 @@ def build_parser() -> LANCTLArgumentParser:
         "--cli", "-cli", action="store_true", help=t("LANCTL.UI.TEXT.OPEN_THE_MAIN_CONSOLE")
     )
     mode.add_argument(
-        "-tui", "--tui", action="store_true", help=t("LANCTL.UI.TEXT.OPEN_THE_MAIN_TUI")
+        "--tui", "-tui", action="store_true", help=t("LANCTL.UI.TEXT.OPEN_THE_MAIN_TUI")
     )
-    links = parser.add_mutually_exclusive_group()
+    management = parser.add_argument_group(t("LANCTL.SUITE.HELP.MANAGEMENT"))
+    management.add_argument("--git", action="store_true", help=t("LANCTL.SUITE.GIT.HELP"))
     for key, label in (
         ("web", t("LANCTL.SUITE.LINK.WEBSITE")),
         ("github", "GitHub"),
         ("reference", t("LANCTL.SUITE.LINK.REFERENCE")),
     ):
-        links.add_argument(
-            f"-{key}",
+        management.add_argument(
             f"--{key}",
+            f"-{key}",
             action="store_true",
             help=t("LANCTL.SUITE.LINK.HELP", label=label),
         )
@@ -111,6 +158,8 @@ def build_parser() -> LANCTLArgumentParser:
         help=t("LANCTL.UI.TEXT.REGISTER_OR_REMOVE_CLINK_COMPLETION_FOR_THE_CURRENT_USER"),
     )
     completions.add_argument("action", choices=("install", "uninstall"))
+    # Presentation only: argparse still owns the same actions and aliases.
+    parser._action_groups = [parser._positionals, execution, parser._optionals, management]
     return parser
 
 
@@ -135,11 +184,54 @@ def _run_launcher(name: str, arguments: list[str]) -> int:
     return application(arguments)
 
 
+def _run_management(arguments: list[str]) -> tuple[list[str], int | None]:
+    flags = {"--git": "git"}
+    for key in ("web", "github", "reference"):
+        flags.update({f"-{key}": key, f"--{key}": key})
+    # Only consume root options: child commands own their argument values.
+    boundary = next(
+        (i for i, word in enumerate(arguments) if not word.startswith("-")), len(arguments)
+    )
+    requested = list(dict.fromkeys(flags[word] for word in arguments[:boundary] if word in flags))
+    if not requested or has_help_argument(arguments):
+        return arguments, None
+    remaining = [word for i, word in enumerate(arguments) if i >= boundary or word not in flags]
+    if remaining and remaining[0] not in {"--deep-scan", "--admin"}:
+        parser = build_parser()
+        parsed, unknown = parser.parse_known_args(remaining)
+        if unknown and not parsed.launcher:
+            parser.error("unrecognized arguments: " + " ".join(unknown))
+    import webbrowser
+
+    from lanctl.core.official_links import get_official_links, open_official_link
+
+    for key in requested:
+        if key == "git":
+            from lanctl.core.git_info import print_git_info
+
+            print_git_info()
+            continue
+        print(get_official_links()[key])
+        try:
+            open_official_link(key)
+        except (OSError, webbrowser.Error) as exc:
+            from lanctl.core.errors import errors
+
+            errors.from_exception(
+                exc, origin="LANCTL.Suite.Links.Open", code="SUITE.LINK.OPEN.FAILED", level=24
+            )
+            return remaining, 2
+    return remaining, None if remaining else 0
+
+
 @coordinated_launcher("lanctl")
 def main(argv: list[str] | None = None) -> int:
     initialize_language()
     configure_utf8_stdio()
     arguments = normalize_help_arguments(list(sys.argv[1:] if argv is None else argv))
+    arguments, management_result = _run_management(arguments)
+    if management_result is not None:
+        return management_result
     if arguments and arguments[0] in {"-plugin", "--plugin", "-plugins", "--plugins", "plugins"}:
         arguments[0] = "plugin"
     if arguments == ["plugin"]:
@@ -208,32 +300,6 @@ def main(argv: list[str] | None = None) -> int:
         return build_parser().parse_args(arguments)
     if arguments and arguments[0].casefold() in launcher_names:
         return _run_launcher(arguments[0].casefold(), arguments[1:])
-    if any(
-        word in {"-web", "--web", "-github", "--github", "-reference", "--reference"}
-        for word in arguments
-    ):
-        import webbrowser
-
-        from lanctl.core.official_links import get_official_links, open_official_link
-
-        parser = build_parser()
-        args = parser.parse_args(arguments)
-        if args.launcher or args.cli or args.tui or args.admin:
-            parser.error("usa el enlace oficial sin otros modos ni comandos")
-        key = next(key for key in get_official_links() if getattr(args, key))
-        # Plain complete URLs are clickable in capable terminals and remain useful
-        # when redirected; no escape sequences or shell interpolation are needed.
-        print(get_official_links()[key])
-        try:
-            open_official_link(key)
-        except (OSError, webbrowser.Error) as exc:
-            from lanctl.core.errors import errors
-
-            errors.from_exception(
-                exc, origin="LANCTL.Suite.Links.Open", code="SUITE.LINK.OPEN.FAILED", level=24
-            )
-            return 2
-        return 0
     if not arguments or arguments[0] in {"--cli", "-cli", "--tui", "-tui"}:
         from lanctl.apps.suite.interfaces import run_console
 

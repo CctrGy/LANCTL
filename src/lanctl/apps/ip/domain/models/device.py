@@ -7,6 +7,8 @@ from collections.abc import Iterator, Mapping, MutableMapping
 from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
+from lanctl.shared.protocol_names import normalize_protocol as normalize_protocol
+
 MAC_PATTERN = re.compile(r"^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$")
 CNF_STATES = ("O", "X", "-", "S", "F")
 RESERVED_DEVICE_DEFAULTS = {
@@ -85,13 +87,6 @@ def device_identifier(mac: str, ip: str) -> str:
     source = normalize_mac(mac) if mac else f"ip:{ip.strip().casefold()}"
     digest = hashlib.sha256(source.encode("utf-8")).hexdigest()[:20]
     return f"dev_{digest}"
-
-
-def normalize_protocol(value: str) -> str:
-    normalized = value.strip().casefold().replace("_", "-")
-    if not re.fullmatch(r"[a-z][a-z0-9+.-]{0,31}", normalized):
-        raise ValueError(f"protocolo no válido: {value}")
-    return normalized
 
 
 def normalize_cnf(value: Any) -> str:

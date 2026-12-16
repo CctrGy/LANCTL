@@ -38,6 +38,8 @@ def text(node: ast.AST | None) -> str:
 
 
 def classify(kind: str, node: ast.AST, path: str) -> int:
+    if path == "src/lanctl/shared/protocol_names.py":
+        path = "src/lanctl/apps/ip/domain/models/protocol_names.py"
     logical_path = path
     prefixes = {
         "src/lanctl/apps/ip/interfaces/cli/commands/": "src/commands/",

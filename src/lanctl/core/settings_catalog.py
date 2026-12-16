@@ -75,6 +75,7 @@ def _assign(document, path, value):
 
 
 VALUE_CHOICES = {
+    "tui.theme": ("cyan", "green", "magenta"),
     "startup.interface": ("cli", "tui"),
     "ip.discovery": ("icmp", "arp", "hybrid"),
     "ip.scanProfile": ("fast", "normal", "accurate"),
@@ -92,6 +93,8 @@ VALUE_CHOICES = {
 
 
 def validate_value(path, value, default):
+    if path == "tui.theme" and value not in VALUE_CHOICES[path]:
+        raise ValueError(t("LANCTL.TUI.THEME.INVALID"))
     if path.startswith("ip.echo"):
         from lanctl.apps.ip.infrastructure.services.echo import EchoOptions
 

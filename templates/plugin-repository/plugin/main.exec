@@ -1,5 +1,5 @@
 def activate(api):
-    api.log("ACTIVATE", "Hello LANCTL")
+    api.log("ACTIVATE: Hello LANCTL")
 
 
 def deactivate():

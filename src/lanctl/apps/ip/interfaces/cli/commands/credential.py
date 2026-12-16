@@ -3,13 +3,13 @@ from __future__ import annotations
 import argparse
 import json
 
-from lanctl.apps.ip.domain.models import normalize_protocol
 from lanctl.core.config import load_config
 from lanctl.core.console import ok
 from lanctl.core.credentials import CredentialStore
 from lanctl.core.database import DeviceDatabase
 from lanctl.core.secret_input import read_secret
 from lanctl.shared.i18n import t
+from lanctl.shared.protocol_names import normalize_protocol
 
 
 def register_credential_command(commands: argparse._SubParsersAction) -> None:

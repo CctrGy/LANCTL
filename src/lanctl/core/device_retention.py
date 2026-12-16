@@ -1,11 +1,16 @@
 from __future__ import annotations
 
-import ipaddress
+import ipaddress as ipaddress
 from dataclasses import dataclass
 from pathlib import Path
 
 from lanctl.apps.ip.domain.models import Device
-from lanctl.apps.ip.domain.models.device import reserved_device_role
+from lanctl.apps.ip.domain.models.device import reserved_device_role as reserved_device_role
+from lanctl.apps.ip.domain.retention_policy import _copy_device as _copy_device
+from lanctl.apps.ip.domain.retention_policy import _identity as _identity
+from lanctl.apps.ip.domain.retention_policy import _ip_in_range as _ip_in_range
+from lanctl.apps.ip.domain.retention_policy import _matches as _matches
+from lanctl.apps.ip.domain.retention_policy import _sorted as _sorted
 
 RETENTION_MODES = ("permanent", "session", "forget")
 RETENTION_TARGETS = ("unconfirmed", "all")
@@ -129,47 +134,3 @@ def apply_retention(
         [device.copy() for device in persistent],
         removed=tuple(device.copy() for device in affected),
     )
-
-
-def _matches(device: Device, target: str, scope: str, dhcp_range: str | None) -> bool:
-    if reserved_device_role(device.alias, device.default_alias):
-        return False
-    if target == "unconfirmed" and device.cnf != "X":
-        return False
-    return scope != "dhcp" or _ip_in_range(device.ip, dhcp_range)
-
-
-def _ip_in_range(value: str, configured_range: str | None) -> bool:
-    if not configured_range:
-        return False
-    try:
-        raw_start, raw_end = configured_range.split("-", 1)
-        address = ipaddress.IPv4Address(value)
-        start = ipaddress.IPv4Address(raw_start.strip())
-        end = ipaddress.IPv4Address(raw_end.strip())
-    except (ValueError, ipaddress.AddressValueError):
-        return False
-    return start <= address <= end
-
-
-def _identity(device: Device) -> str:
-    return (
-        str(getattr(device, "device_id", ""))
-        or str(getattr(device, "mac", "")).upper()
-        or str(getattr(device, "ip", ""))
-    )
-
-
-def _copy_device(device: Device) -> Device:
-    copier = getattr(device, "copy", None)
-    return copier() if callable(copier) else device
-
-
-def _sorted(devices: list[Device]) -> list[Device]:
-    def key(device: Device) -> tuple[int, int, str]:
-        try:
-            return 0, int(ipaddress.IPv4Address(device.ip)), ""
-        except ipaddress.AddressValueError:
-            return 1, 0, _identity(device)
-
-    return sorted(devices, key=key)

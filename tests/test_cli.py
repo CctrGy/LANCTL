@@ -12,6 +12,7 @@ from colorama import Fore, Style
 
 from lanctl import __version__
 from lanctl.apps.ip.domain.models import Device, normalize_cnf, normalize_mac
+from lanctl.apps.ip.domain.scan_differences import compare_scan
 from lanctl.apps.ip.infrastructure.protocols.ssh import (
     SSH_PROFILES,
     SshProfile,
@@ -30,7 +31,6 @@ from lanctl.apps.ip.interfaces.cli.main import build_parser
 from lanctl.core.config import normalize_dhcp_range
 from lanctl.core.credentials import CredentialStore
 from lanctl.core.database import DeviceDatabase
-from lanctl.core.differences import compare_scan
 from lanctl.core.group_database import GroupDatabase
 from lanctl.core.log_cleanup import cleanup_old_logs
 from lanctl.core.logger import write_database_log, write_log

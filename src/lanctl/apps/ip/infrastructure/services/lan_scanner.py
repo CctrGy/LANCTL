@@ -8,6 +8,7 @@ import re
 import socket
 import subprocess
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from dataclasses import replace
 from itertools import islice
 from time import perf_counter
 
@@ -481,6 +482,7 @@ class LanScanner:
         registered_total: int = 0,
         registered_identities: dict[str, str] | None = None,
         echo_options=None,
+        link_local: bool = True,
     ) -> list[Device]:
         discovery = discovery.casefold()
         if discovery not in DISCOVERY_MODES:
@@ -502,6 +504,13 @@ class LanScanner:
                     print_output=False,
                 )
             resolve_names, extra_methods = False, ()
+        if not link_local:
+            # L2 probes, neighbor caches and structural LAN rows do not describe
+            # hosts behind a router. Keep explicit routed discovery unicast.
+            discovery = "icmp"
+            include_unknown, include_arp_cache, extra_methods = True, False, ()
+            if echo_options is not None and echo_options.broadcast:
+                echo_options = replace(echo_options, broadcast=False)
         self.discovery_methods = {}
         self.confirmed_devices = set()
         self.response_times_ms = {}
@@ -540,7 +549,7 @@ class LanScanner:
             extra_methods, attempts, active_arp, progress
         )
 
-        arp_entries = self._read_arp_table()
+        arp_entries = self._read_arp_table() if link_local else {}
         cached_ips = self._cached_ips(arp_entries, active_ips, active_arp, include_arp_cache)
         records = self._discovery_records(
             active_ips,
@@ -553,8 +562,9 @@ class LanScanner:
             include_arp_cache,
         )
 
-        self._include_local_device(records)
-        records = self._include_special_devices(records, arp_entries)
+        if link_local:
+            self._include_local_device(records)
+            records = self._include_special_devices(records, arp_entries)
         self._enrich_records(records, resolve_names, len(host_strings), progress)
         if echo_options is not None and echo_options.enabled:
             self._discover_echo(records, host_strings, echo_options, progress)

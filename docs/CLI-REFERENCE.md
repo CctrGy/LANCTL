@@ -6,44 +6,51 @@ No lo edites manualmente; ejecuta `python tools/generate_cli_reference.py`.
 ## `LANCTL`
 
 ```text
-Usage: LANCTL [-h] [--version] [--deep-scan | --cli | -tui] [-web | -github | -reference]
-              [--admin]
+Usage: LANCTL [-h] [--version] [--deep-scan | --cli | --tui] [--git] [--web] [--github]
+              [--reference] [--admin]
               LAUNCHER ...
 
 Root orchestrator for the LANCTL suite applications.
 
 Arguments:
-  LAUNCHER
-    lanip (ip)             Logical inventory, discovery, IP, MAC and services.
-    lanwire (wire)         Wiring, ports, panels and physical topology.
-    lanrack (rack)         Technical rooms, racks, rack units and equipment.
-    lanaccess (access)     Users, credentials and remote access.
-    lanmon (monitor)       Monitoring, events, incidents and history.
-    plugin (plugins)       Shared suite administration.
-    settings               Shared suite administration.
-    language               Shared suite administration.
-    backend                Shared suite administration.
-    shortcut               Preview or create a desktop shortcut.
-    setup-defaults         Initialize installation preferences without overwriting existing ones.
-    completions            Register or remove Clink completion for the current user.
+    Applications and plugins:
+      lanip (ip)            Logical inventory, discovery, IP, MAC and services.
+      lanwire (wire)        Wiring, ports, panels and physical topology.
+      lanrack (rack)        Technical rooms, racks, rack units and equipment.
+      lanaccess (access)    Users, credentials and remote access.
+      lanmon (monitor)      Monitoring, events, incidents and history.
+      plugin (plugins)      Shared suite administration.
+    Other management commands:
+      settings              Shared suite administration.
+      language              Shared suite administration.
+      backend               Shared suite administration.
+      shortcut              Preview or create a desktop shortcut.
+      setup-defaults        Initialize installation preferences without overwriting existing ones.
+      completions           Register or remove Clink completion for the current user.
+
+Execution modes:
+  --deep-scan               L2/L3 discovery and physical topology by evidence; --deep-scan --help
+  --cli                     Open the main console.
+  --tui                     Open the main TUI.
 
 Options:
-  -h, --help               Show this help and exit.
-  --version                Show the common suite version and exit.
-  --deep-scan              L2/L3 discovery and physical topology by evidence; --deep-scan --help
-  --cli, -cli              Open the main console.
-  -tui, --tui              Open the main TUI.
-  -web, --web              Show and open the official website.
-  -github, --github        Show and open the official GitHub.
-  -reference, --reference  Show and open the official reference.
-  --admin                  Explicitly request UAC for an installed launcher on Windows.
+  -h, --help                Show this help and exit.
+  --version                 Show the common suite version and exit.
+  --admin                   Explicitly request UAC for an installed launcher on Windows.
+
+Management and information:
+  --git                     Show repository, branch, commit and local/build changes.
+  --web                     Show and open the official website.
+  --github                  Show and open the official GitHub.
+  --reference               Show and open the official reference.
 ```
 
 ## `LANCTL --deep-scan`
 
 ```text
 Usage: lanctl --deep-scan [-h] [--network CIDR] [--switch IP=DRIVER] [--timeout TIMEOUT]
-                          [--workers WORKERS] [--max-hosts MAX_HOSTS] [--output OUTPUT]
+                          [--workers WORKERS] [--max-hosts MAX_HOSTS] [--discover-networks]
+                          [--allow-discovered-network CIDR] [--output OUTPUT]
                           [--echo-scan | --no-echo-scan] [-broadcast | --echo-unicast]
                           [--echo-port ECHO_PORT] [--echo-timeout ECHO_TIMEOUT]
                           [--echo-attempts ECHO_ATTEMPTS]
@@ -59,6 +66,12 @@ Options:
                               second.
   --workers WORKERS           Concurrent host probes (1-128).
   --max-hosts MAX_HOSTS       Maximum total hosts in the authorized scope.
+  --discover-networks         Opt in to connected prefixes with explicit default VRF; requires
+                              --network, --switch and --allow-discovered-network. Queries precede
+                              the global host-budget check and probes.
+  --allow-discovered-network CIDR
+                              Allow a whole discovered IPv4 CIDR (repeatable); not itself a
+                              target. Requires --discover-networks; canonical CIDR, no /0.
   --output OUTPUT             Save the JSON report and topology.
   --echo-scan                 Enable the final LanEcho discovery phase
   --no-echo-scan              Disable the final LanEcho discovery phase
@@ -893,7 +906,7 @@ Options:
   -h, --help                  Show this help and exit.
   -p PROTOCOL, --protocol PROTOCOL
                               Protocol when multiple terminals are available.
-  --native                    Use the native SSH client without LANCTL's color layer.
+  --native                    Native SSH is temporarily unavailable; use 'lanip ssh ELEMENT open'.
   --database DATABASE         Element JSON file.
   --store STORE               Encrypted credential store.
 ```

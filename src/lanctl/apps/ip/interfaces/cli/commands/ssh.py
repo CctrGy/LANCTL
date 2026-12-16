@@ -140,7 +140,9 @@ def run_ssh(args: argparse.Namespace) -> int:
     if args.action == "open":
         if args.remote_command:
             raise ValueError("ssh open no acepta un comando remoto")
-        return open_interactive(device.ip, credential["username"], profile)
+        return open_interactive(
+            device.ip, credential["username"], profile, password=credential["password"]
+        )
     command = " ".join(args.remote_command).strip()
     if not command:
         raise ValueError("indica una consulta, por ejemplo: ssh SWITCH show show system")

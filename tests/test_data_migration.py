@@ -10,6 +10,24 @@ from lanctl.core.file_transaction import atomic_write_bytes, locked_file
 
 
 class DataMigrationTests(unittest.TestCase):
+    def test_explicit_secret_root_is_respected_by_layout_initializer(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary).resolve()
+            data, secrets = base / "data", base / "private-secrets"
+            with (
+                patch(
+                    "lanctl.core.data_migration.application_directory", return_value=base / "app"
+                ),
+                patch.dict(
+                    "os.environ",
+                    {"LANCTL_DATA_DIR": str(data), "LANCTL_SECRET_DIR": str(secrets)},
+                    clear=True,
+                ),
+            ):
+                self.assertEqual(ensure_data_layout(), data)
+            self.assertTrue(secrets.is_dir())
+            self.assertFalse((data / "access").exists())
+
     def test_interrupted_copy_does_not_import_the_source_completion_marker(self):
         with tempfile.TemporaryDirectory() as temporary:
             installed = Path(temporary).resolve() / "installed"
@@ -66,7 +84,7 @@ class DataMigrationTests(unittest.TestCase):
                 patch(
                     "lanctl.core.data_migration.application_directory", return_value=Path(temporary)
                 ),
-                patch.dict("os.environ", {"LANCTL_DATA_DIR": str(root)}, clear=False),
+                patch.dict("os.environ", {"LANCTL_DATA_DIR": str(root)}, clear=True),
             ):
                 current = ensure_data_layout()
 

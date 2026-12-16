@@ -332,13 +332,16 @@ def test_runtime_failure_never_reports_cleanup_success_or_allows_new_generation(
     runtime = plugin.isolated_runtime
     process = runtime.process
     stop = runtime.stop
-    monkeypatch.setattr(runtime, "stop", Mock(side_effect=OSError("termination unavailable")))
+    failed_stop = Mock(side_effect=OSError("termination unavailable"))
+    monkeypatch.setattr(runtime, "stop", failed_stop)
     manager.disable("test.process")
     state = settled_status()
     assert state["cleanupError"] and not state["terminationConfirmed"]
     assert state["processId"] == process.pid and process.is_alive()
+    failed_stop.assert_called_once()
     with pytest.raises(RuntimeError, match="desactivación anterior"):
         manager.enable("test.process")
+    failed_stop.assert_called_once()
     monkeypatch.setattr(runtime, "stop", stop)
     manager.disable("test.process")
     state = settled_status()
