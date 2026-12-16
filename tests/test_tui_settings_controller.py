@@ -29,12 +29,24 @@ def test_exit_tab_skips_editor_and_translation(monkeypatch):
 
     class Trap:
         def __getattribute__(self, name):
+            if name == "__class__":
+                return object.__getattribute__(self, name)
             raise AssertionError("editor must not be accessed")
 
-    monkeypatch.setattr(main, "SettingsEditor", Trap())
-    monkeypatch.setattr(main, "t", Mock(side_effect=AssertionError("translation must not run")))
+    trap = Trap()
+    assert not isinstance(trap, str)
+    with pytest.raises(AssertionError, match="editor must not be accessed"):
+        trap.handle_key
+    translation = Mock(side_effect=AssertionError("translation must not run"))
+    monkeypatch.setattr(main, "SettingsEditor", trap)
+    monkeypatch.setattr(main, "t", translation)
     tui._handle_modal_key("ENTER")
     tui._handle_settings_exit_key.assert_called_once_with(tui.modal, "ENTER")
+    translation.assert_not_called()
+    tui.modal.tab_index = 0
+    with pytest.raises(AssertionError, match="editor must not be accessed"):
+        tui._handle_modal_key("ENTER")
+    translation.assert_not_called()
 
 
 def test_entering_exit_preserves_previous_tab_and_late_translation(monkeypatch):
